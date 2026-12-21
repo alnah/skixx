@@ -1,13 +1,22 @@
 package egress
 
 import (
+	"context"
+	"errors"
+	"net"
 	"net/http"
+	"time"
 )
 
+const pinnedDialTimeout = 30 * time.Second
+
 // GuardTransport validates every HTTP request, including redirect hops.
+// When the base transport resolves hostnames, GuardedClient pins dialing to the
+// addresses already validated by the egress policy.
 type GuardTransport struct {
 	Base   http.RoundTripper
 	Policy Policy
+	pinned http.RoundTripper
 }
 
 // RoundTrip validates the request destination before delegating to Base.
@@ -15,11 +24,21 @@ func (transport GuardTransport) RoundTrip(request *http.Request) (*http.Response
 	if _, err := transport.Policy.ValidateURL(request.Context(), request.URL.String()); err != nil {
 		return nil, err
 	}
+	return transport.roundTripper().RoundTrip(request)
+}
+
+func (transport GuardTransport) roundTripper() http.RoundTripper {
+	if transport.pinned != nil {
+		return transport.pinned
+	}
 	base := transport.Base
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	return base.RoundTrip(request)
+	if httpTransport, ok := base.(*http.Transport); ok {
+		return pinnedTransport(httpTransport, transport.Policy)
+	}
+	return base
 }
 
 // GuardedClient copies base, preserves its settings, and guards its transport.
@@ -32,6 +51,62 @@ func GuardedClient(base *http.Client, policy Policy) *http.Client {
 	if transport == nil {
 		transport = http.DefaultTransport
 	}
-	client.Transport = GuardTransport{Base: transport, Policy: policy}
+	guarded := GuardTransport{Base: transport, Policy: policy}
+	if httpTransport, ok := transport.(*http.Transport); ok {
+		guarded.pinned = pinnedTransport(httpTransport, policy)
+	}
+	client.Transport = guarded
 	return &client
+}
+
+// pinnedTransport clones an HTTP transport and pins dialing to addresses
+// validated by the egress policy. Proxying and custom TLS dialers stay disabled
+// because both would resolve the destination outside the policy check.
+func pinnedTransport(base *http.Transport, policy Policy) *http.Transport {
+	pinned := base.Clone()
+	pinned.Proxy = nil
+	pinned.DialTLSContext = nil
+	//nolint:staticcheck // The deprecated fields can bypass destination pinning when cloned.
+	pinned.DialTLS = nil
+	//nolint:staticcheck // The deprecated dialer can bypass destination pinning when cloned.
+	pinned.Dial = nil
+
+	dial := pinned.DialContext
+	if dial == nil {
+		dialer := &net.Dialer{Timeout: pinnedDialTimeout, KeepAlive: pinnedDialTimeout}
+		dial = dialer.DialContext
+	}
+	pinned.DialContext = validatedDialContext(policy, dial)
+	return pinned
+}
+
+// validatedDialContext resolves and validates the destination immediately
+// before dialing one of the returned addresses, so a second DNS answer cannot
+// redirect the connection to a blocked address.
+func validatedDialContext(
+	policy Policy,
+	dial func(context.Context, string, string) (net.Conn, error),
+) func(context.Context, string, string) (net.Conn, error) {
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, err
+		}
+		addrs, err := policy.ResolveHost(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		var lastErr error
+		for _, addr := range addrs {
+			conn, dialErr := dial(ctx, network, net.JoinHostPort(addr.String(), port))
+			if dialErr == nil {
+				return conn, nil
+			}
+			lastErr = dialErr
+		}
+		if lastErr == nil {
+			return nil, errors.New("no destination address")
+		}
+		return nil, lastErr
+	}
 }

@@ -19,7 +19,7 @@ files all run or live locally.
 | Local user reads daemon token or state | Medium | Owner-only files and socket permissions | Same-user access remains possible |
 | Browser process outlives daemon | High | Leakless guard, PID plus start-time identity, reaper | Kernel or guard failure |
 | Container escape | High | Rootless container, read-only FS, seccomp, no Docker socket | Runtime vulnerability |
-| Egress bypass | High | Proxy allowlist, redirect validation, private IP blocking | DNS or proxy bug |
+| Egress bypass | High | Proxy allowlist, redirect validation, private IP blocking, dial pinned to validated addresses | Runtime or resolver vulnerability |
 | Secret in logs or errors | High | Environment-only credentials, URL/query redaction | Third-party tool output |
 | State corruption after crash | Medium | Atomic writes, lifecycle version, backups | Manual restore needed |
 | Process ID (PID) reuse kills an unrelated process | High | Verify start time and executable before kill | Clock granularity on some platforms |
