@@ -84,10 +84,10 @@ func TestArtifactOutputFileTightensExistingFilePermissions(t *testing.T) {
 func createLooseOutputFile(t *testing.T, path string) {
 	t.Helper()
 
-	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil { //nolint:gosec // loose test fixture
 		t.Fatalf("create loose output file: %v", err)
 	}
-	if err := os.Chmod(path, 0o644); err != nil {
+	if err := os.Chmod(path, 0o644); err != nil { //nolint:gosec // loose test fixture
 		t.Fatalf("chmod loose output file: %v", err)
 	}
 }
