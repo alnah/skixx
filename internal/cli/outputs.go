@@ -304,6 +304,14 @@ func writeResultDocument(output outputFlags, value any) error {
 
 // writeOutputFile writes one artifact file with owner-only permissions.
 // It creates no directory: callers prepare the destination with prepareArtifactFile.
+// It forces the mode after the write because truncating an existing file keeps
+// its earlier permissions.
 func writeOutputFile(path string, data []byte) error {
-	return os.WriteFile(path, data, artifactFileMode)
+	if err := os.WriteFile(path, data, artifactFileMode); err != nil {
+		return err
+	}
+	if err := os.Chmod(path, artifactFileMode); err != nil {
+		return fmt.Errorf("secure artifact permissions: %w", err)
+	}
+	return nil
 }

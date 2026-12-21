@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -41,6 +42,54 @@ func TestOutputPathCreatesParentDirectoriesAndSuppressesStdout(t *testing.T) {
 	}
 
 	assertContentPackFile(t, outputPath)
+}
+
+func TestOutputPathTightensExistingFilePermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix permission bits are not enforced on Windows")
+	}
+
+	outputPath := filepath.Join(t.TempDir(), "result.json")
+	createLooseOutputFile(t, outputPath)
+	harness := newCommandHarness()
+
+	stdout, stderr, err := harness.execute("--output", outputPath, "web", "search", "skixx")
+	if err != nil {
+		t.Fatalf("execute command with loose output file: %v\nstderr: %s", err, stderr)
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout when --output writes JSON", stdout)
+	}
+	requirePathMode(t, outputPath, 0o600)
+}
+
+func TestArtifactOutputFileTightensExistingFilePermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix permission bits are not enforced on Windows")
+	}
+
+	outputPath := filepath.Join(t.TempDir(), "document.txt")
+	createLooseOutputFile(t, outputPath)
+	harness := newCommandHarness()
+
+	_, stderr, err := harness.execute(
+		"pdf", "extract-text", "document.pdf", "--output-file", outputPath,
+	)
+	if err != nil {
+		t.Fatalf("execute pdf extract-text with loose output file: %v\nstderr: %s", err, stderr)
+	}
+	requirePathMode(t, outputPath, 0o600)
+}
+
+func createLooseOutputFile(t *testing.T, path string) {
+	t.Helper()
+
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatalf("create loose output file: %v", err)
+	}
+	if err := os.Chmod(path, 0o644); err != nil {
+		t.Fatalf("chmod loose output file: %v", err)
+	}
 }
 
 func assertContentPackFile(t *testing.T, path string) {
