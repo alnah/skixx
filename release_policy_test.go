@@ -116,6 +116,29 @@ func TestReleaseWorkflowRequiresGatesBeforePublishing(t *testing.T) {
 	}
 }
 
+func TestReleaseWorkflowPassesUntrustedInputsThroughEnv(t *testing.T) {
+	workflowPath := filepath.Join(".github", "workflows", "release.yml")
+	//nolint:gosec // Test reads a fixed repository workflow path.
+	content, err := os.ReadFile(workflowPath)
+	if err != nil {
+		t.Fatalf("os.ReadFile(%s) error = %v", workflowPath, err)
+	}
+	text := string(content)
+
+	if hits := releaseWorkflowRunInterpolationLines(text); len(hits) > 0 {
+		t.Fatalf("%s must pass expressions to shell steps through env; interpolations:\n%s", workflowPath, strings.Join(hits, "\n"))
+	}
+	for line := range strings.SplitSeq(text, "\n") {
+		trimmedLine := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmedLine, "ref:") || !strings.Contains(trimmedLine, "inputs.tag") {
+			continue
+		}
+		if !strings.Contains(trimmedLine, "refs/tags/") {
+			t.Fatalf("%s checkout ref must restrict inputs.tag to tag refs: %s", workflowPath, trimmedLine)
+		}
+	}
+}
+
 func TestReleaseWorkflowRejectsNonV0TagPatterns(t *testing.T) {
 	for _, pattern := range []string{"v1.*.*", "v2.*.*", "v[1-9]*.*.*"} {
 		t.Run(pattern, func(t *testing.T) {
@@ -161,6 +184,42 @@ func releaseWorkflowPolicyError(text string) string {
 		return "must run " + releaseGuardScriptPath + " before release publishing"
 	}
 	return ""
+}
+
+func releaseWorkflowRunInterpolationLines(text string) []string {
+	var hits []string
+	runIndent := -1
+
+	for line := range strings.SplitSeq(text, "\n") {
+		trimmedLine := strings.TrimSpace(line)
+		if trimmedLine == "" || strings.HasPrefix(trimmedLine, "#") {
+			continue
+		}
+
+		indent := len(line) - len(strings.TrimLeft(line, " "))
+		if runIndent >= 0 {
+			if indent > runIndent {
+				if strings.Contains(trimmedLine, "${{ ") {
+					hits = append(hits, trimmedLine)
+				}
+				continue
+			}
+			runIndent = -1
+		}
+
+		after, ok := strings.CutPrefix(trimmedLine, "run:")
+		if !ok {
+			continue
+		}
+		value := strings.TrimSpace(after)
+		if strings.Contains(value, "${{ ") {
+			hits = append(hits, trimmedLine)
+		}
+		if strings.HasPrefix(value, "|") || strings.HasPrefix(value, ">") {
+			runIndent = indent
+		}
+	}
+	return hits
 }
 
 func releaseWorkflowJobBlock(text, name string) string {
