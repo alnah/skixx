@@ -15,7 +15,78 @@ permissions:
   contents: read
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
+        with:
+          go-version-file: go.mod
+
+      - name: Lint workflows
+        run: go tool actionlint .github/workflows/ci.yml .github/workflows/release.yml
+
+      - name: Check modules
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      - name: Check gofmt
+        run: test -z "$(gofmt -l .)"
+
+      - name: Check goimports
+        run: |
+          output="$(go tool goimports -l -local github.com/alnah/skixx .)"
+          if [ -n "$output" ]; then
+            printf '%s\n' "$output"
+            exit 1
+          fi
+
+      - name: Check go fix
+        run: make fix-check
+
+      - name: Verify golangci-lint config
+        run: go tool golangci-lint config verify
+
+      - name: Run golangci-lint
+        run: go tool golangci-lint run
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Race test
+        run: go test -race ./...
+
+      - name: Check Go vulnerabilities
+        run: go tool govulncheck ./...
+
+      - name: Browser tests
+        env:
+          SKIXX_BROWSER_REQUIRED: "1"
+          ROD_NO_SANDBOX: "1"
+        run: go test -p 1 -tags browser -count=1 ./internal/browser ./internal/cli
+
+      - name: Check GoReleaser config
+        uses: goreleaser/goreleaser-action@ec59f474b9834571250b370d4735c50f8e2d1e29 # v7.0.0
+        with:
+          version: "~> v2"
+          args: check
+
   release:
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write

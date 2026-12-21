@@ -79,6 +79,43 @@ func TestReleaseWorkflowRestrictsAndGuardsTags(t *testing.T) {
 	}
 }
 
+func TestReleaseWorkflowRequiresGatesBeforePublishing(t *testing.T) {
+	workflowPath := filepath.Join(".github", "workflows", "release.yml")
+	//nolint:gosec // Test reads a fixed repository workflow path.
+	content, err := os.ReadFile(workflowPath)
+	if err != nil {
+		t.Fatalf("os.ReadFile(%s) error = %v", workflowPath, err)
+	}
+	text := string(content)
+
+	releaseBlock := releaseWorkflowJobBlock(text, "release")
+	if releaseBlock == "" {
+		t.Fatalf("%s must define a release job", workflowPath)
+	}
+	needs := releaseWorkflowNeeds(releaseBlock)
+	if len(needs) == 0 {
+		t.Fatalf("%s release job must depend on a gate job; content:\n%s", workflowPath, text)
+	}
+
+	var gateText strings.Builder
+	for _, need := range needs {
+		gateText.WriteString(releaseWorkflowJobBlock(text, need))
+	}
+	gates := gateText.String()
+	for _, command := range []string{
+		"go test ./...",
+		"go test -race ./...",
+		"go vet ./...",
+		"go build ./...",
+		"go tool golangci-lint run",
+		"go tool govulncheck ./...",
+	} {
+		if !strings.Contains(gates, command) {
+			t.Fatalf("%s gate job must run %q; gate content:\n%s", workflowPath, command, gates)
+		}
+	}
+}
+
 func TestReleaseWorkflowRejectsNonV0TagPatterns(t *testing.T) {
 	for _, pattern := range []string{"v1.*.*", "v2.*.*", "v[1-9]*.*.*"} {
 		t.Run(pattern, func(t *testing.T) {
@@ -124,6 +161,76 @@ func releaseWorkflowPolicyError(text string) string {
 		return "must run " + releaseGuardScriptPath + " before release publishing"
 	}
 	return ""
+}
+
+func releaseWorkflowJobBlock(text, name string) string {
+	inJobs := false
+	jobsIndent := -1
+	jobIndent := -1
+	current := ""
+	var block strings.Builder
+
+	for line := range strings.SplitSeq(text, "\n") {
+		trimmedLine := strings.TrimSpace(line)
+		if trimmedLine == "" || strings.HasPrefix(trimmedLine, "#") {
+			continue
+		}
+
+		indent := len(line) - len(strings.TrimLeft(line, " "))
+		if !inJobs {
+			if trimmedLine == "jobs:" {
+				inJobs = true
+				jobsIndent = indent
+			}
+			continue
+		}
+		if indent <= jobsIndent {
+			break
+		}
+		if jobIndent == -1 {
+			jobIndent = indent
+		}
+		if indent == jobIndent && strings.HasSuffix(trimmedLine, ":") {
+			if current == name {
+				break
+			}
+			current = strings.TrimSuffix(trimmedLine, ":")
+			continue
+		}
+		if current == name {
+			block.WriteString(line)
+			block.WriteString("\n")
+		}
+	}
+	return block.String()
+}
+
+func releaseWorkflowNeeds(block string) []string {
+	var needs []string
+	inNeeds := false
+	for line := range strings.SplitSeq(block, "\n") {
+		trimmedLine := strings.TrimSpace(line)
+		if after, ok := strings.CutPrefix(trimmedLine, "needs:"); ok {
+			inNeeds = true
+			raw := strings.TrimSpace(after)
+			if raw != "" {
+				for value := range strings.SplitSeq(strings.Trim(raw, "[]"), ",") {
+					if value = strings.Trim(strings.TrimSpace(value), "'\""); value != "" {
+						needs = append(needs, value)
+					}
+				}
+			}
+			continue
+		}
+		if inNeeds {
+			if value, ok := strings.CutPrefix(trimmedLine, "- "); ok {
+				needs = append(needs, strings.Trim(strings.TrimSpace(value), "'\""))
+				continue
+			}
+			inNeeds = false
+		}
+	}
+	return needs
 }
 
 func releaseWorkflowTagPatterns(text string) []string {
