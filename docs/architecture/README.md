@@ -1,0 +1,76 @@
+# Architecture
+
+Skixx is a local JSON-first CLI. It combines HTTP acquisition, provider API
+clients, external local tools, and an isolated browser daemon.
+
+```mermaid
+flowchart LR
+  accTitle: Skixx runtime components
+  accDescr: CLI, local daemon, isolated browser container, egress sidecar, providers, and local tools.
+
+  User[User or agent] --> CLI[skixx CLI]
+  CLI --> Config[Config and environment]
+  CLI --> HTTP[Guarded HTTP download]
+  CLI --> Tools[External local tools]
+  CLI --> Daemon[Local daemon]
+  CLI --> Artifacts[Owner-only artifacts]
+
+  HTTP --> Egress[Egress policy]
+  Egress --> Providers[Provider APIs and websites]
+
+  Daemon --> Browser[Persistent browser in container]
+  Daemon --> Audit[Audit log]
+  Daemon --> EgressProxy[Egress proxy sidecar]
+  EgressProxy --> Providers
+  Daemon --> State[Owner-only state files]
+
+  Tools --> Files[Local input files and media]
+  Tools --> Artifacts
+```
+
+## Runtime boundaries
+
+| Boundary | Responsibility | Location |
+| --- | --- | --- |
+| CLI | Parse flags and config, validate limits, render one JSON document, map exit codes. | `cmd/skixx`, `internal/cli` |
+| Configuration | Load explicit JSON config and environment credentials. Reject unknown fields. | `internal/config` |
+| HTTP acquisition | Bounded downloads, retries, cache, content type checks, extraction. | `internal/httpdownload`, `internal/httpclient`, `internal/webfetch`, `internal/extract` |
+| Egress policy | Validate scheme, port, host allowlist, and resolved addresses. Guard redirect hops. | `internal/egress` |
+| Providers | Search, YouTube, podcast, RSS, and transcription adapters. | `internal/websearch`, `internal/youtube`, `internal/podcast`, `internal/rssfeed`, `internal/transcription` |
+| Local tools | Discover and invoke `yt-dlp`, `ffmpeg`, `ffprobe`, `pdftotext`, `ocrmypdf`, and `tesseract`. | `internal/tools`, `internal/ytdlp`, `internal/pdf2txt`, `internal/audio` |
+| Daemon | Authenticated local protocol, browser lifecycle, approval, audit, browser requests. | `internal/supervisor`, `internal/audit` |
+| Browser | Container or explicit host browser, profiles, pages, capture, policy enforcement. | `internal/browser`, `internal/oci` |
+| Containers | Browser image and egress sidecar definitions and runtime specs. | `docker/`, `internal/oci`, `internal/browser` |
+
+## Main flows
+
+- Plain fetch: CLI validates request, downloader validates every hop through
+  egress policy, response is bounded and normalized, CLI prints one content pack.
+- Browser command: CLI calls the local daemon with its token, daemon applies
+  mode and approval policy, records audit events, and manages the browser
+  container and egress sidecar.
+- External tool: tool resolution reports missing dependencies explicitly, then
+  the adapter runs the executable with bounded inputs and writes owner-only
+  artifacts.
+- Release: a `v0.Y.Z` tag runs the release verification job, then GoReleaser
+  publishes archives, source, and checksums.
+
+## Invariants
+
+- One JSON document per run. Errors stay off stdout.
+- Credentials come from the environment only.
+- Browser container is the default; missing runtime fails instead of host
+  fallback.
+- State, audit logs, caches, and artifacts use owner-only permissions where
+  documented.
+- Egress policy applies to plain HTTP, redirects, metadata probes, feeds, and
+  browser container traffic.
+- Generated contract surfaces stay authoritative: `skixx schema`,
+  `skixx help`, and `go doc`.
+
+## Update rule
+
+Update this diagram and the affected boundary in the same change that changes
+component structure, process ownership, trust boundaries, or data flow. Keep
+one diagram for one question. If a document and the code disagree, the code
+wins; fix the document.

@@ -5,16 +5,15 @@
 [![Codecov](https://codecov.io/gh/alnah/skixx/graph/badge.svg)](https://codecov.io/gh/alnah/skixx)
 [![Go Reference](https://pkg.go.dev/badge/github.com/alnah/skixx.svg)](https://pkg.go.dev/github.com/alnah/skixx)
 
-> Skixx is a command-line tool for education. It finds, fetches, extracts,
-> transcribes, and normalizes web and media content as JSON.
+> Skixx is a command-line tool for content acquisition. It finds, fetches,
+> extracts, transcribes, and normalizes web and media content as JSON.
 
 Skixx makes provider API calls, captures pages in a browser, and runs local
 tools from one CLI.
-It returns JSON by default, so coding agents can read the output. Skixx keeps
-no provider response cache and no database, to respect content creators and
-providers. Teachers, schools, publishers, and learners can pair Skixx with
-[Ogmi](https://github.com/alnah/ogmi) to build educational materials from
-authentic documents.
+It returns JSON by default, so coding agents and scripts can read the output.
+Skixx keeps no provider response cache and no database, to respect content
+creators and providers. Use it in local scripts and trusted job runners;
+downstream tools consume the JSON output.
 
 **Who it is for:** developers, maintainers, and coding agents.
 
@@ -396,6 +395,9 @@ checks, not general rankings.
 
 | Document | Purpose |
 | --- | --- |
+| [`docs/spec.md`](docs/spec.md) | Project goals, requirements, constraints, acceptance |
+| [`docs/design/`](docs/design/README.md) | Design rules for boundaries, types, dependencies |
+| [`docs/architecture/`](docs/architecture/README.md) | Runtime components, boundaries, main flows |
 | [`docs/browser.md`](docs/browser.md) | Browser isolation, state, daemon, maintenance |
 | [`docs/youtube-metadata.md`](docs/youtube-metadata.md) | YouTube metadata provider contract |
 | [`docs/risks.md`](docs/risks.md) | Threat model, risks, mitigations, limits |

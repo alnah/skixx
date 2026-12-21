@@ -91,6 +91,8 @@ The README is the entry point, not the reference.
   content from a generated reference; it stays stable across releases; it is too
   long for the README.
 - Update `docs/README.md` when adding a note.
+- Keep `docs/spec.md`, `docs/design/README.md`, and `docs/architecture/README.md`
+  current when goals, design rules, or components change.
 - Record architectural decisions under `docs/adr/`, one decision per record.
 - Update docs in the same change as the code.
 - Write in plain language: short sentences, active voice, one term per concept.
