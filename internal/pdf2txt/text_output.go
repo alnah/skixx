@@ -57,7 +57,7 @@ func truncateAtWord(text string, maxBytes int) string {
 		return ""
 	}
 	cut := min(maxBytes, len(text))
-	for cut > 0 && !utf8.RuneStart(text[cut]) {
+	for cut > 0 && cut < len(text) && !utf8.RuneStart(text[cut]) {
 		cut--
 	}
 	prefix := text[:cut]
