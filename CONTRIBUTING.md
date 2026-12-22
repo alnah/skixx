@@ -52,7 +52,7 @@ make lint             # golangci-lint
 make vet              # go vet
 make test             # unit tests
 make test-race        # race tests
-make cover            # coverage profile and summary
+make cover            # coverage profile, summary, and >90% gate
 make test-browser     # browser-tag integration tests
 make cover-browser    # browser-tag coverage
 make govulncheck      # reachable vulnerabilities
@@ -65,6 +65,7 @@ setting to a local machine.
 
 `make check` runs a pinned GoReleaser through `go run`, so no separate binary
 install is required. Set `GORELEASER=/path/to/goreleaser` to test a local build.
+`make cover` fails when overall statement coverage is not strictly above 90%.
 
 ## Style
 

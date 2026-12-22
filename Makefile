@@ -3,6 +3,7 @@ SHELL := /bin/sh
 GO ?= go
 # GoReleaser stays outside go.mod; pin the local check version here.
 GORELEASER ?= $(GO) run github.com/goreleaser/goreleaser/v2@v2.20.6
+COVERAGE_MIN ?= 90
 
 GOIMPORTS_LOCAL := github.com/alnah/skixx
 BROWSER_TEST_ENV := SKIXX_BROWSER_REQUIRED=1
@@ -71,9 +72,10 @@ test-integration: ## Run optional integration tests that require external tools.
 	$(GO) test -tags integration ./...
 
 .PHONY: cover
-cover: ## Run coverage and print summary.
+cover: ## Run coverage, print summary, and enforce the threshold.
 	$(GO) test -coverprofile=coverage.out ./...
 	$(GO) tool cover -func=coverage.out
+	./scripts/check-coverage.sh coverage.out $(COVERAGE_MIN)
 
 .PHONY: cover-browser
 cover-browser: ## Run browser-tag coverage and print summary.

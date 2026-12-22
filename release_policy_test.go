@@ -103,7 +103,7 @@ func TestReleaseWorkflowRequiresGatesBeforePublishing(t *testing.T) {
 	}
 	gates := gateText.String()
 	for _, command := range []string{
-		"go test ./...",
+		"make cover",
 		"go test -race ./...",
 		"go vet ./...",
 		"go build ./...",

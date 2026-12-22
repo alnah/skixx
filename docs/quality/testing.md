@@ -22,7 +22,7 @@ go test -race ./...                   # race detector
 go test -tags browser ./internal/...  # browser integration tests
 make quick                            # format check, lint, tests, build
 make check                            # CI-equivalent local checks
-make cover                            # coverage profile and summary
+make cover                            # coverage profile, summary, and >90% gate
 ```
 
 See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the full target list and
@@ -64,8 +64,10 @@ weaken production egress checks to make a fixture pass.
 
 Coverage finds untested paths. It does not prove that assertions are useful.
 Keep meaningful coverage in `internal/...`; keep `cmd/...` thin and test its
-wiring, flags, startup, shutdown, and error paths. Codecov reports diff and
-trend signals; inspect uncovered changed lines before merge.
+wiring, flags, startup, shutdown, and error paths. `make cover` fails when
+overall statement coverage is not strictly above 90%; the check uses exact
+statement counts, not the rounded summary. Codecov reports diff and trend
+signals; inspect uncovered changed lines before merge.
 
 Use the scripts under `scripts/` for local benchmarks. Paid provider
 benchmarks are smoke checks and never run in CI.
