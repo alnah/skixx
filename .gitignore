@@ -48,6 +48,9 @@ cover.out
 coverage.out
 coverage-browser.out
 
+# Local TDD gate
+.tdd/
+
 # Agents
 .claude/
 .codex/
