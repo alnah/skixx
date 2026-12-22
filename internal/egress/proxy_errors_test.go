@@ -1,5 +1,4 @@
-//nolint:lll // Test fixtures and table assertions keep explicit one-line cases.
-package egress
+package egress_test
 
 import (
 	"bufio"
@@ -10,6 +9,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/alnah/skixx/internal/egress"
 )
 
 type failingResponseWriter struct {
@@ -30,7 +31,7 @@ func (writer *failingResponseWriter) Write([]byte) (int, error) {
 }
 
 func TestProxyForwardRejectsUnsupportedSchemeAndCopyErrors(t *testing.T) {
-	proxy := &Proxy{Policy: *TestPolicy()}
+	proxy := &egress.Proxy{Policy: *egress.TestPolicy()}
 	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "ftp://example.test/file", nil)
 	recorder := httptest.NewRecorder()
 	proxy.ServeHTTP(recorder, request)
@@ -52,13 +53,18 @@ func TestProxyForwardRejectsUnsupportedSchemeAndCopyErrors(t *testing.T) {
 	}
 }
 
-func TestProxySplitAuthorityAndDialErrors(t *testing.T) {
+func TestProxyRejectsMalformedConnectAuthorityAndDialAddress(t *testing.T) {
+	proxy := &egress.Proxy{Policy: *egress.TestPolicy()}
 	for _, authority := range []string{"[]", "a:b:c", ""} {
-		if _, _, err := splitAuthority(authority); err == nil {
-			t.Fatalf("splitAuthority(%q) error = nil, want error", authority)
+		request := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://proxy", nil)
+		request.Host = authority
+		request.URL.Host = ""
+		recorder := httptest.NewRecorder()
+		proxy.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusBadRequest {
+			t.Fatalf("CONNECT authority %q status = %d, want 400", authority, recorder.Code)
 		}
 	}
-	proxy := &Proxy{Policy: *TestPolicy()}
 	if _, err := proxy.DialContext(context.Background(), "tcp", "bad-address"); err == nil {
 		t.Fatal("DialContext(bad address) error = nil, want error")
 	}
@@ -95,11 +101,29 @@ func (conn failingConn) Write([]byte) (int, error) { return 0, errors.New("write
 func (conn failingConn) Close() error              { return nil }
 
 func TestProxyConnectHijackAndWriteFailures(t *testing.T) {
-	target, _ := startEchoServer(t)
+	var listenConfig net.ListenConfig
+	listener, err := listenConfig.Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen echo server: %v", err)
+	}
+	defer func() { _ = listener.Close() }()
+	go func() {
+		for {
+			conn, acceptErr := listener.Accept()
+			if acceptErr != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = conn.Close() }()
+				_, _ = io.Copy(conn, conn)
+			}()
+		}
+	}()
+
 	request := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://proxy", nil)
-	request.Host = target
+	request.Host = listener.Addr().String()
 	request.URL.Host = ""
-	proxy := &Proxy{Policy: *TestPolicy()}
+	proxy := &egress.Proxy{Policy: *egress.TestPolicy()}
 
 	proxy.ServeHTTP(&hijackWriter{err: errors.New("hijack failed")}, request)
 
@@ -109,6 +133,9 @@ func TestProxyConnectHijackAndWriteFailures(t *testing.T) {
 	if writer.conn == nil {
 		t.Fatal("hijack writer connection was cleared")
 	}
-	flushWriter := &hijackWriter{conn: conn, rw: bufio.NewReadWriter(bufio.NewReader(conn), bufio.NewWriterSize(conn, 1024))}
+	flushWriter := &hijackWriter{
+		conn: conn,
+		rw:   bufio.NewReadWriter(bufio.NewReader(conn), bufio.NewWriterSize(conn, 1024)),
+	}
 	proxy.ServeHTTP(flushWriter, request)
 }

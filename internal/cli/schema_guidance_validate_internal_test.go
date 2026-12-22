@@ -1,3 +1,6 @@
+// Internal validator contract: the malformed-guidance branches have no public
+// CLI input because the published guidance is static; tests mutate the fixture
+// directly to keep every validation rule covered.
 package cli
 
 import (
