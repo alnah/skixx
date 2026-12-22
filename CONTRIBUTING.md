@@ -48,6 +48,7 @@ make fmt              # format Go files and imports
 make fmt-check        # check formatting
 make fix              # apply Go modernizer fixes
 make fix-check        # check pending modernizer fixes
+make docs-check       # Markdown text and documentation drift
 make lint             # golangci-lint
 make vet              # go vet
 make test             # unit tests
@@ -118,13 +119,13 @@ Use clear commit prefixes such as `feat:`, `fix:`, `refactor:`, `test:`, `docs:`
 `ci:`, `chore:`, and `build:`. GoReleaser fallback notes exclude low-signal
 prefixes; published release notes come from `CHANGELOG.md`.
 
-Releases use `v0.Y.Z` tags. `scripts/ensure-v0-release-tag.sh` validates each
+Releases use `v0.Y.Z` tags. `go run ./scripts/ensure-v0-release-tag` validates each
 tag. Release procedure:
 
 1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [0.Y.Z] - YYYY-MM-DD`.
 2. Commit the changelog and confirm CI passes.
 3. Tag `v0.Y.Z` and push the tag.
-4. The release workflow extracts the section with `scripts/release-notes.sh`
+4. The release workflow extracts the section with `go run ./scripts/release-notes`
    and GoReleaser publishes the release notes with the assets.
 5. Add an empty `## [Unreleased]` back on the default branch after publication.
 

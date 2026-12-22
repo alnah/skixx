@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const releaseNotesScriptPath = "scripts/release-notes.sh"
+const releaseNotesScriptPath = "./scripts/release-notes"
 
 const releaseNotesFixture = `# Changelog
 
@@ -32,19 +32,19 @@ const releaseNotesFixture = `# Changelog
 
 func runReleaseNotes(t *testing.T, changelog string, args ...string) (string, error) {
 	t.Helper()
-	script, err := filepath.Abs(releaseNotesScriptPath)
-	if err != nil {
-		t.Fatalf("filepath.Abs(release notes script) error = %v", err)
-	}
 	changelogPath := filepath.Join(t.TempDir(), "CHANGELOG.md")
 	if writeErr := os.WriteFile(changelogPath, []byte(changelog), 0o600); writeErr != nil {
 		t.Fatalf("write changelog fixture: %v", writeErr)
 	}
-	commandArgs := append([]string{script, "--changelog", changelogPath, "--repo", "alnah/skixx"}, args...)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	commandArgs := append([]string{
+		"run", releaseNotesScriptPath,
+		"--changelog", changelogPath,
+		"--repo", "alnah/skixx",
+	}, args...)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	//nolint:gosec // Test executes the repository release notes script with controlled arguments.
-	cmd := exec.CommandContext(ctx, "sh", commandArgs...)
+	//nolint:gosec // Test executes the repository release notes command with controlled arguments.
+	cmd := exec.CommandContext(ctx, "go", commandArgs...)
 	output, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
 		t.Fatalf("release notes script timed out: %v; output:\n%s", ctx.Err(), output)

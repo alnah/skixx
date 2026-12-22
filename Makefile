@@ -16,7 +16,7 @@ help: ## Show available targets.
 quick: fmt-check lint test build ## Run fast local checks.
 
 .PHONY: check
-check: actionlint mod-check fmt-check fix-check lint vet build goreleaser-check test test-race cover govulncheck ## Run CI-equivalent checks.
+check: actionlint mod-check fmt-check fix-check docs-check lint vet build goreleaser-check test test-race cover govulncheck ## Run CI-equivalent checks.
 
 .PHONY: ci
 ci: check test-browser cover-browser ## Run all required CI checks, including browser-tag checks.
@@ -47,6 +47,16 @@ mod-check: ## Check go.mod and go.sum are tidy.
 	$(GO) mod tidy
 	git diff --exit-code go.mod go.sum
 
+.PHONY: docs-check
+docs-check: ## Check Markdown text and documentation drift.
+	@set -e; \
+	pairs="$${DOC_DRIFT_PAIRS:-}"; \
+	if [ -z "$$pairs" ]; then \
+		pairs=$$(awk '!/^[[:space:]]*#/ && NF { printf "%s ", $$0 }' scripts/doc-drift-pairs.txt); \
+	fi; \
+	$(GO) run ./scripts/check-text; \
+	if [ -n "$$pairs" ]; then $(GO) run ./scripts/check-doc-drift $$pairs; fi
+
 .PHONY: lint
 lint: ## Run golangci-lint.
 	$(GO) tool golangci-lint run
@@ -75,7 +85,7 @@ test-integration: ## Run optional integration tests that require external tools.
 cover: ## Run coverage, print summary, and enforce the threshold.
 	$(GO) test -coverprofile=coverage.out ./...
 	$(GO) tool cover -func=coverage.out
-	./scripts/check-coverage.sh coverage.out $(COVERAGE_MIN)
+	$(GO) run ./scripts/check-coverage coverage.out $(COVERAGE_MIN)
 
 .PHONY: cover-browser
 cover-browser: ## Run browser-tag coverage and print summary.

@@ -97,7 +97,7 @@
   - `go test -cover ./...`
   - `go test -coverprofile=coverage.out ./...`
   - `go tool cover -func=coverage.out`
-  - `./scripts/check-coverage.sh coverage.out 90`
+  - `go run ./scripts/check-coverage coverage.out 90`
   - `go vet ./...`
   - `go tool golangci-lint run`
   - `go build ./...`

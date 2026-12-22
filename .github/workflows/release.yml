@@ -34,7 +34,7 @@ jobs:
         if: ${{ inputs.tag != '' || startsWith(github.ref, 'refs/tags/') }}
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-        run: ./scripts/ensure-v0-release-tag.sh "$RELEASE_TAG"
+        run: go run ./scripts/ensure-v0-release-tag "$RELEASE_TAG"
 
       - name: Lint workflows
         run: go tool actionlint .github/workflows/ci.yml .github/workflows/release.yml
@@ -113,7 +113,7 @@ jobs:
         if: ${{ inputs.tag != '' || startsWith(github.ref, 'refs/tags/') }}
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-        run: ./scripts/release-notes.sh "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
+        run: go run ./scripts/release-notes "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
 
       - name: Determine GoReleaser args
         id: goreleaser-args

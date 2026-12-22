@@ -4,7 +4,7 @@ project_name: skixx
 
 before:
   hooks:
-    - ./scripts/ensure-v0-release-tag.sh
+    - go run ./scripts/ensure-v0-release-tag
 
 builds:
   - id: skixx

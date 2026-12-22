@@ -6,19 +6,35 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 )
 
-const releaseGuardScriptPath = "scripts/ensure-v0-release-tag.sh"
+const releaseGuardScriptPath = "scripts/ensure-v0-release-tag"
+
+func buildReleaseGuard(t *testing.T) string {
+	t.Helper()
+	name := "ensure-v0-release-tag"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	binary := filepath.Join(t.TempDir(), name)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	//nolint:gosec // Test builds a repository-local command with controlled arguments.
+	cmd := exec.CommandContext(ctx, "go", "build", "-o", binary, "./"+releaseGuardScriptPath)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("build release tag guard: %v\n%s", err, output)
+	}
+	return binary
+}
 
 func TestReleaseTagGuardAllowsOnlyV0SemverTags(t *testing.T) {
-	script, err := filepath.Abs(releaseGuardScriptPath)
-	if err != nil {
-		t.Fatalf("filepath.Abs(release tag guard) error = %v", err)
-	}
+	guard := buildReleaseGuard(t)
 
 	tests := []struct {
 		name                 string
@@ -44,8 +60,8 @@ func TestReleaseTagGuardAllowsOnlyV0SemverTags(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 
-			//nolint:gosec // Test executes a repository-local release guard with controlled table inputs.
-			cmd := exec.CommandContext(ctx, "sh", append([]string{script}, tt.args...)...)
+			//nolint:gosec // Test executes the repository-local release guard with controlled table inputs.
+			cmd := exec.CommandContext(ctx, guard, tt.args...)
 			cmd.Dir = t.TempDir()
 			cmd.Env = append(os.Environ(), "GITHUB_REF_NAME=", "GORELEASER_CURRENT_TAG="+tt.goreleaserCurrentTag)
 			output, err := cmd.CombinedOutput()

@@ -11,14 +11,9 @@ import (
 	"time"
 )
 
-const coverageGuardScriptPath = "scripts/check-coverage.sh"
+const coverageGuardScriptPath = "./scripts/check-coverage"
 
 func TestCoverageGuardEnforcesStrictThreshold(t *testing.T) {
-	script, err := filepath.Abs(coverageGuardScriptPath)
-	if err != nil {
-		t.Fatalf("filepath.Abs(coverage guard) error = %v", err)
-	}
-
 	tests := []struct {
 		name      string
 		covered   int
@@ -36,7 +31,7 @@ func TestCoverageGuardEnforcesStrictThreshold(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			profile := writeCoverageProfile(t, tt.covered, tt.uncovered)
-			output, err := runCoverageGuard(t, script, profile, tt.minimum)
+			output, err := runCoverageGuard(t, profile, tt.minimum)
 			if tt.wantPass && err != nil {
 				t.Fatalf("coverage guard error = %v, want success; output:\n%s", err, output)
 			}
@@ -51,14 +46,9 @@ func TestCoverageGuardEnforcesStrictThreshold(t *testing.T) {
 }
 
 func TestCoverageGuardRejectsMissingEmptyAndMalformedProfiles(t *testing.T) {
-	script, err := filepath.Abs(coverageGuardScriptPath)
-	if err != nil {
-		t.Fatalf("filepath.Abs(coverage guard) error = %v", err)
-	}
-
 	dir := t.TempDir()
 	missing := filepath.Join(dir, "missing.out")
-	if output, err := runCoverageGuard(t, script, missing, "90"); err == nil {
+	if output, err := runCoverageGuard(t, missing, "90"); err == nil {
 		t.Fatalf("coverage guard(missing) succeeded, want failure; output:\n%s", output)
 	}
 
@@ -66,7 +56,7 @@ func TestCoverageGuardRejectsMissingEmptyAndMalformedProfiles(t *testing.T) {
 	if err := os.WriteFile(empty, []byte("mode: set\n"), 0o600); err != nil {
 		t.Fatalf("write empty coverage profile: %v", err)
 	}
-	if output, err := runCoverageGuard(t, script, empty, "90"); err == nil {
+	if output, err := runCoverageGuard(t, empty, "90"); err == nil {
 		t.Fatalf("coverage guard(empty) succeeded, want failure; output:\n%s", output)
 	}
 
@@ -74,7 +64,7 @@ func TestCoverageGuardRejectsMissingEmptyAndMalformedProfiles(t *testing.T) {
 	if err := os.WriteFile(malformed, []byte("mode: set\nbroken\n"), 0o600); err != nil {
 		t.Fatalf("write malformed coverage profile: %v", err)
 	}
-	if output, err := runCoverageGuard(t, script, malformed, "90"); err == nil {
+	if output, err := runCoverageGuard(t, malformed, "90"); err == nil {
 		t.Fatalf("coverage guard(malformed) succeeded, want failure; output:\n%s", output)
 	}
 }
@@ -83,7 +73,7 @@ func TestCoverageGateIsWiredIntoChecks(t *testing.T) {
 	makefile := readPolicyFile(t, "Makefile")
 	for _, want := range []string{
 		"COVERAGE_MIN ?= 90",
-		"./scripts/check-coverage.sh coverage.out $(COVERAGE_MIN)",
+		"$(GO) run ./scripts/check-coverage coverage.out $(COVERAGE_MIN)",
 	} {
 		if !strings.Contains(makefile, want) {
 			t.Fatalf("Makefile missing coverage gate wiring %q", want)
@@ -124,14 +114,14 @@ func writeCoverageProfile(t *testing.T, covered, uncovered int) string {
 	return path
 }
 
-func runCoverageGuard(t *testing.T, script, profile, minimum string) (string, error) {
+func runCoverageGuard(t *testing.T, profile, minimum string) (string, error) {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	//nolint:gosec // Test executes a repository-local script with controlled inputs.
-	cmd := exec.CommandContext(ctx, "sh", script, profile, minimum)
+	//nolint:gosec // Test executes the repository-local coverage guard with controlled inputs.
+	cmd := exec.CommandContext(ctx, "go", "run", coverageGuardScriptPath, profile, minimum)
 	output, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
 		t.Fatalf("coverage guard timed out: %v; output:\n%s", ctx.Err(), output)

@@ -52,6 +52,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Go
@@ -77,6 +78,9 @@ jobs:
 
       - name: Check go fix
         run: make fix-check
+
+      - name: Check documentation
+        run: make docs-check
 
       - name: Verify golangci-lint config
         run: go tool golangci-lint config verify

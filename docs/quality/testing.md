@@ -30,6 +30,16 @@ concurrency paths. Write or update tests with each behaviour change.
   tests only for paths that need a real browser or local tool.
 - Add a regression test with every bug fix.
 
+## Text checks
+
+`make docs-check` runs `go run ./scripts/check-text` on tracked and non-ignored
+Markdown files. It enforces plain typography and a conservative set of prose
+patterns: stretched vocabulary, inflated importance, superficial analysis,
+promotional tone, rigid conclusions, vague attribution, chat leftovers, and
+negative parallelism. Fenced code blocks are skipped for prose checks so
+examples and command output stay untouched. Common technical words stay
+allowed and the rule list rejects only distinctive patterns.
+
 ## Commands
 
 ```sh
@@ -38,6 +48,7 @@ go test -race ./...                   # race detector
 go test -tags browser ./internal/...  # browser integration tests
 make quick                            # format check, lint, tests, build
 make check                            # CI-equivalent local checks
+make docs-check                       # Markdown text and documentation drift
 make cover                            # coverage profile, summary, and >90% gate
 ```
 
