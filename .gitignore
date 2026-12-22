@@ -59,5 +59,10 @@ coverage-browser.out
 .opencode/
 .pi/
 
+# Secrets
+.env
+.env.*
+!.env.example
+
 # Private docs
 /docs/_*.md
