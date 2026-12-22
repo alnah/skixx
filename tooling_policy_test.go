@@ -11,7 +11,10 @@ func TestGoReleaserVersionMatchesMakefile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read Makefile: %v", err)
 	}
-	pin := regexp.MustCompile(`(?m)^GORELEASER \?= \$\(GO\) run github\.com/goreleaser/goreleaser/v2@(\S+)$`).FindSubmatch(makefile)
+	pattern := regexp.MustCompile(
+		`(?m)^GORELEASER \?= \$\(GO\) run github\.com/goreleaser/goreleaser/v2@(\S+)$`,
+	)
+	pin := pattern.FindSubmatch(makefile)
 	if len(pin) != 2 {
 		t.Fatal("Makefile has no pinned GoReleaser version")
 	}
