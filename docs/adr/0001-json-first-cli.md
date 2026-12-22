@@ -6,7 +6,7 @@ Accepted.
 
 ## Context
 
-Coding agents and scripts consume Skixx, not only humans. Callers need one
+Coding agents and scripts consume Skixx, and humans call it too. Callers need one
 stable document per run, machine-readable errors, and exit codes they can check
 without parsing prose.
 
