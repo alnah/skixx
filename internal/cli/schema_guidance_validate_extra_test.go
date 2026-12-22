@@ -1,4 +1,3 @@
-//nolint:lll // Test fixtures and table assertions keep explicit one-line cases.
 package cli
 
 import (
@@ -57,7 +56,6 @@ func TestValidateSchemaGuidanceRejectsMalformedNextAndRecipes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			catalog, next, recipes := guidanceValidationFixture(t)
-			_ = catalog
 			tt.mutate(next, recipes)
 			if err := validateSchemaGuidance(catalog, next, recipes); err == nil {
 				t.Fatal("validateSchemaGuidance() error = nil, want error")
@@ -66,32 +64,36 @@ func TestValidateSchemaGuidanceRejectsMalformedNextAndRecipes(t *testing.T) {
 	}
 }
 
-//nolint:gocyclo // Coverage test keeps branch assertions explicit.
-func TestSchemaGuidanceHelpersCoverErrorsAndParsing(t *testing.T) {
+func TestSchemaGuidanceHelpersParseReferences(t *testing.T) {
 	if got := schemaGuidanceCommandName("  "); got != "" {
 		t.Fatalf("schemaGuidanceCommandName(blank) = %q, want empty", got)
 	}
 	if got := schemaGuidanceCommandName("web.fetch --raw"); got != "web.fetch" {
 		t.Fatalf("schemaGuidanceCommandName() = %q, want web.fetch", got)
 	}
-	if got := schemaGuidanceCitedFlags("web.fetch --raw --limit=2 plain"); len(got) != 2 || got[0] != "raw" || got[1] != "limit" {
-		t.Fatalf("schemaGuidanceCitedFlags() = %#v, want [raw limit]", got)
+	flags := schemaGuidanceCitedFlags("web.fetch --raw --limit=2 plain")
+	if len(flags) != 2 || flags[0] != "raw" || flags[1] != "limit" {
+		t.Fatalf("schemaGuidanceCitedFlags() = %#v, want [raw limit]", flags)
 	}
 	if got := schemaGuidanceCitedFlags("--"); len(got) != 0 {
 		t.Fatalf("schemaGuidanceCitedFlags(--) = %#v, want empty", got)
 	}
-	if got := schemaGuidanceCitedWarnings("warning low_relevance, warning or"); len(got) != 1 || got[0] != "low_relevance" {
-		t.Fatalf("schemaGuidanceCitedWarnings() = %#v, want [low_relevance]", got)
+	warnings := schemaGuidanceCitedWarnings("warning low_relevance, warning or")
+	if len(warnings) != 1 || warnings[0] != "low_relevance" {
+		t.Fatalf("schemaGuidanceCitedWarnings() = %#v, want [low_relevance]", warnings)
 	}
-	if got := schemaGuidanceCitedErrors("error invalid_arguments; error"); len(got) != 1 || got[0] != "invalid_arguments" {
-		t.Fatalf("schemaGuidanceCitedErrors() = %#v, want [invalid_arguments]", got)
+	errors := schemaGuidanceCitedErrors("error invalid_arguments; error")
+	if len(errors) != 1 || errors[0] != "invalid_arguments" {
+		t.Fatalf("schemaGuidanceCitedErrors() = %#v, want [invalid_arguments]", errors)
 	}
 	if !schemaNextContains([]schemaNext{{Command: "web.fetch --raw"}}, "web.fetch") {
 		t.Fatal("schemaNextContains() = false, want true")
 	}
+}
 
-	warnings := schemaPublishedWarnings()
-	errors := schemaPublishedErrorCodes()
+func TestValidateSchemaWhen(t *testing.T) {
+	publishedWarnings := schemaPublishedWarnings()
+	publishedErrors := schemaPublishedErrorCodes()
 	whenCases := []struct {
 		when string
 		ok   bool
@@ -106,12 +108,14 @@ func TestSchemaGuidanceHelpersCoverErrorsAndParsing(t *testing.T) {
 		{when: "unknown prose", ok: false},
 	}
 	for _, tc := range whenCases {
-		err := validateSchemaWhen(tc.when, warnings, errors)
+		err := validateSchemaWhen(tc.when, publishedWarnings, publishedErrors)
 		if (err == nil) != tc.ok {
 			t.Errorf("validateSchemaWhen(%q) error = %v, want ok=%v", tc.when, err, tc.ok)
 		}
 	}
+}
 
+func TestValidateSchemaNextSourcesJSONAndRecipeFields(t *testing.T) {
 	if err := validateSchemaNextSources(map[string][]schemaNext{"orphan": {{Command: "web.fetch"}}}, nil); err == nil {
 		t.Fatal("validateSchemaNextSources(orphan) error = nil, want error")
 	}
@@ -121,7 +125,14 @@ func TestSchemaGuidanceHelpersCoverErrorsAndParsing(t *testing.T) {
 	if raw, err := json.Marshal(schemaNext{Command: "web.fetch", When: "always", Why: "x"}); err != nil || len(raw) == 0 {
 		t.Fatalf("schemaNext JSON = %s, %v", raw, err)
 	}
-	recipe := schemaRecipe{ID: "dup", Goal: "g", Steps: []schemaRecipeStep{{Command: "web.fetch"}}, Signals: []string{"low_relevance"}, Cost: "c", Failure: "f"}
+	recipe := schemaRecipe{
+		ID:      "dup",
+		Goal:    "g",
+		Steps:   []schemaRecipeStep{{Command: "web.fetch"}},
+		Signals: []string{"low_relevance"},
+		Cost:    "c",
+		Failure: "f",
+	}
 	if err := validateSchemaRecipeFields(recipe, 0, map[string]bool{"dup": true}); err == nil {
 		t.Fatal("validateSchemaRecipeFields(duplicate) error = nil, want error")
 	}

@@ -8,6 +8,17 @@ concurrency paths. Write or update tests with each behaviour change.
 
 - Assert observable behaviour and stable contracts. Avoid coupling to private
   structure, call order, or incidental formatting.
+- Prefer external test packages (`package foo_test`) for new tests. Use the
+  package under test through its exported API, CLI, daemon protocol, or fixture
+  boundary.
+- Keep a same-package test only for a complex unexported parser, security
+  check, or lifecycle unit that has no public seam. Document the reason in the
+  test file and keep it focused on behaviour, not branch padding.
+- Do not test a private helper that only wraps exported behaviour. Exercise the
+  exported command or client path instead.
+- Do not add dead assertions, test-local reimplementations of production logic,
+  or file-level `//nolint:lll`. Split tests instead of adding
+  `//nolint:gocyclo` to a test function.
 - Cover happy paths, failure paths, boundaries, error propagation, cleanup,
   and concurrency where relevant.
 - Keep most tests small and deterministic. Use browser-tag and integration

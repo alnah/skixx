@@ -9,16 +9,13 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-
-	"github.com/alnah/skixx/internal/content"
 )
 
 type coverageErrWriter struct{}
 
 func (coverageErrWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
 
-//nolint:gocyclo // Coverage test keeps branch assertions explicit.
-func TestArtifactDestinationEdgeCases(t *testing.T) {
+func TestArtifactDestinationPathNaming(t *testing.T) {
 	if got, err := prepareArtifactFile(""); err != nil || got != "" {
 		t.Fatalf("prepareArtifactFile(empty) = (%q, %v), want empty nil", got, err)
 	}
@@ -52,7 +49,9 @@ func TestArtifactDestinationEdgeCases(t *testing.T) {
 	if got := isPortableArtifactNameRune('é'); got {
 		t.Fatal("isPortableArtifactNameRune(é) = true, want false")
 	}
+}
 
+func TestArtifactDestinationDirectoryErrors(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "file")
 	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
 		t.Fatalf("write blocker: %v", err)
@@ -89,10 +88,13 @@ func TestRawFetchOutputHelpersCoverErrorAndFallbackPaths(t *testing.T) {
 	if len(pack.Items) != 1 || pack.Items[0].Metadata == nil {
 		t.Fatalf("rawFetchPack(empty type) = %#v, want pack", pack)
 	}
-	if got := packContentType(pack); got != defaultArtifactContentType {
-		t.Fatalf("rawFetchPack content type = %q, want default", got)
+	artifacts, ok := pack.Items[0].Metadata["artifacts"].([]artifactFile)
+	if !ok || len(artifacts) != 1 || artifacts[0].ContentType != defaultArtifactContentType {
+		t.Fatalf("rawFetchPack artifacts = %#v, want default content type", pack.Items[0].Metadata["artifacts"])
 	}
+}
 
+func TestRawFetchBodyWritePaths(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "dir")
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatalf("mkdir non-empty target: %v", err)
@@ -115,15 +117,4 @@ func TestRawFetchOutputHelpersCoverErrorAndFallbackPaths(t *testing.T) {
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("mode = %v, err = %v, want 0600", info.Mode().Perm(), err)
 	}
-}
-
-func packContentType(pack content.Pack) string {
-	if len(pack.Items) == 0 || len(pack.Items[0].Metadata) == 0 {
-		return ""
-	}
-	artifacts, _ := pack.Items[0].Metadata["artifacts"].([]artifactFile)
-	if len(artifacts) == 0 {
-		return ""
-	}
-	return artifacts[0].ContentType
 }

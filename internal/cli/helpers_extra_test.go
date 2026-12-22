@@ -1,4 +1,3 @@
-//nolint:lll // Test fixtures and table assertions keep explicit one-line cases.
 package cli
 
 import (
@@ -33,7 +32,8 @@ func TestVerboseErrorHelpersCoverEdgeBranches(t *testing.T) {
 	if got := redactVerboseURL("http://%zz"); got != "http://%zz" {
 		t.Fatalf("redactVerboseURL(malformed) = %q, want raw", got)
 	}
-	if got := redactVerboseURL("https://example.test/path?token=a&keep=b"); strings.Contains(got, "token") || !strings.Contains(got, "keep=b") {
+	got := redactVerboseURL("https://example.test/path?token=a&keep=b")
+	if strings.Contains(got, "token") || !strings.Contains(got, "keep=b") {
 		t.Fatalf("redactVerboseURL(sensitive) = %q, want redacted token and kept keep", got)
 	}
 	if got := commandProvider("skixx"); got != "" {
@@ -66,8 +66,6 @@ func TestStdinHelpersCoverErrorBranches(t *testing.T) {
 	if got := stdinReadLimit(math.MaxInt64); got != math.MaxInt64 {
 		t.Fatalf("stdinReadLimit(max) = %d, want MaxInt64", got)
 	}
-	cmd := &cobraCommandStdin{reader: strings.NewReader("payload")}
-	_ = cmd
 	withLocalInputCmd := &cobra.Command{}
 	withLocalInputCmd.SetIn(strings.NewReader("payload"))
 	gotPath := ""
@@ -83,12 +81,6 @@ func TestStdinHelpersCoverErrorBranches(t *testing.T) {
 type errorReader struct{}
 
 func (errorReader) Read([]byte) (int, error) { return 0, errors.New("read failed") }
-
-type cobraCommandStdin struct {
-	reader io.Reader
-}
-
-func (cmd *cobraCommandStdin) InOrStdin() io.Reader { return cmd.reader }
 
 func TestSchemaAndArtifactHelpersCoverFallbackBranches(t *testing.T) {
 	if got := newSchemaInput(nil); string(got) != "{}" {

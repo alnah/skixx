@@ -1,14 +1,14 @@
-package egress
+package egress_test
 
 import (
 	"context"
-	"errors"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"testing"
+
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestGuardTransportFallbackAndPinnedDialBranches(t *testing.T) {
@@ -17,8 +17,8 @@ func TestGuardTransportFallbackAndPinnedDialBranches(t *testing.T) {
 	}))
 	defer target.Close()
 
-	policy := *TestPolicy()
-	transport := GuardTransport{Base: &http.Transport{}, Policy: policy}
+	policy := *egress.TestPolicy()
+	transport := egress.GuardTransport{Base: &http.Transport{}, Policy: policy}
 	request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, target.URL, nil)
 	if err != nil {
 		t.Fatalf("NewRequest() error = %v", err)
@@ -37,23 +37,17 @@ func TestGuardTransportFallbackAndPinnedDialBranches(t *testing.T) {
 		called = true
 		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, nil
 	})
-	transport = GuardTransport{Base: base, Policy: policy}
+	transport = egress.GuardTransport{Base: base, Policy: policy}
 	response, err = transport.RoundTrip(request)
 	if err != nil || !called || response.StatusCode != http.StatusNoContent {
 		t.Fatalf("GuardTransport.custom RoundTrip() = (%#v, %v, called=%v), want delegated", response, err, called)
 	}
 	_ = response.Body.Close()
 
-	dial := validatedDialContext(policy, func(context.Context, string, string) (net.Conn, error) {
-		return nil, errors.New("unexpected dial")
-	})
-	if _, err := dial(context.Background(), "tcp", "bad-address"); err == nil {
-		t.Fatal("validatedDialContext(bad address) error = nil, want error")
-	}
-
-	selected := &Policy{allowAll: true, Resolver: &fakeResolver{addrs: []netip.Addr{netip.MustParseAddr("127.0.0.1")}}}
+	selected := egress.TestPolicy()
+	selected.Resolver = staticResolver{addrs: []netip.Addr{netip.MustParseAddr("127.0.0.1")}}
 	if _, err := selected.ResolveHost(context.Background(), "host"); err != nil {
-		t.Fatalf("ResolveHost(allowAll) error = %v, want nil", err)
+		t.Fatalf("ResolveHost(test policy) error = %v, want nil", err)
 	}
 }
 
@@ -61,4 +55,12 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (fn roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
 	return fn(request)
+}
+
+type staticResolver struct {
+	addrs []netip.Addr
+}
+
+func (resolver staticResolver) LookupNetIP(context.Context, string, string) ([]netip.Addr, error) {
+	return resolver.addrs, nil
 }

@@ -19,6 +19,10 @@ handle formatting, lint, types, and mechanical checks.
 
 - Does the change meet its goal and acceptance criteria?
 - Do tests cover the new behaviour, failure paths, and edge cases?
+- Do new tests use an external `_test` package and the public boundary unless
+  an internal unit is justified?
+- Do new tests avoid dead assertions, branch padding, and broad nolint
+  comments?
 - Does the evidence match the commands that produced it?
 - Does the change expose secrets, unsafe input handling, permission gaps, or
   new dependencies?

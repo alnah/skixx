@@ -1,12 +1,16 @@
-package tools
+package tools_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/alnah/skixx/internal/tools"
+)
 
 func TestAllToolNamesListsEverySupportedName(t *testing.T) {
-	names := AllToolNames()
-	want := []ToolName{
-		ToolYTDLP, ToolFFmpeg, ToolFFprobe, ToolPDFToText,
-		ToolOCRMyPDF, ToolTesseract, ToolTrafilatura, ToolChromium,
+	names := tools.AllToolNames()
+	want := []tools.ToolName{
+		tools.ToolYTDLP, tools.ToolFFmpeg, tools.ToolFFprobe, tools.ToolPDFToText,
+		tools.ToolOCRMyPDF, tools.ToolTesseract, tools.ToolTrafilatura, tools.ToolChromium,
 	}
 	if len(names) != len(want) {
 		t.Fatalf("AllToolNames() len = %d, want %d: %#v", len(names), len(want), names)
@@ -19,11 +23,11 @@ func TestAllToolNamesListsEverySupportedName(t *testing.T) {
 }
 
 func TestParseToolNameIsExact(t *testing.T) {
-	if tool, ok := ParseToolName("ffmpeg"); !ok || tool != ToolFFmpeg {
+	if tool, ok := tools.ParseToolName("ffmpeg"); !ok || tool != tools.ToolFFmpeg {
 		t.Fatalf("ParseToolName(ffmpeg) = (%q, %v), want (ffmpeg, true)", tool, ok)
 	}
 	for _, raw := range []string{"", "FFmpeg", " ffmpeg", "unknown"} {
-		if tool, ok := ParseToolName(raw); ok || tool != "" {
+		if tool, ok := tools.ParseToolName(raw); ok || tool != "" {
 			t.Errorf("ParseToolName(%q) = (%q, %v), want (\"\", false)", raw, tool, ok)
 		}
 	}

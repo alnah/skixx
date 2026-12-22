@@ -1,4 +1,3 @@
-//nolint:lll // Test fixtures and table assertions keep explicit one-line cases.
 package cli
 
 import (
@@ -29,8 +28,7 @@ func (fake *coverageYTDLP) ExtractAudio(context.Context, ytdlp.AudioRequest) (yt
 	return ytdlp.AudioFile{}, nil
 }
 
-//nolint:gocyclo // Coverage test keeps branch assertions explicit.
-func TestYouTubeMetadataHelpersCoverFallbacks(t *testing.T) {
+func TestYouTubeMetadataPresenceAndWatchURL(t *testing.T) {
 	if !hasMissingMetadataField(map[string]any{"duration_seconds": 1}, []string{"duration_seconds", "channel"}) {
 		t.Fatal("hasMissingMetadataField() = false, want true")
 	}
@@ -40,13 +38,17 @@ func TestYouTubeMetadataHelpersCoverFallbacks(t *testing.T) {
 	if got := youtubeMetadataWatchURL(content.Item{}); got != "" {
 		t.Fatalf("youtubeMetadataWatchURL(empty) = %q, want empty", got)
 	}
-	if got := youtubeMetadataWatchURL(content.Item{Metadata: map[string]any{"video_id": "abc"}}); got != youtubeWatchBaseURL+"abc" {
+	item := content.Item{Metadata: map[string]any{"video_id": "abc"}}
+	if got := youtubeMetadataWatchURL(item); got != youtubeWatchBaseURL+"abc" {
 		t.Fatalf("youtubeMetadataWatchURL(video_id) = %q, want watch URL", got)
 	}
-	if got := youtubeMetadataWatchURL(content.Item{URL: "https://example.test/watch"}); got != "https://example.test/watch" {
+	item = content.Item{URL: "https://example.test/watch"}
+	if got := youtubeMetadataWatchURL(item); got != "https://example.test/watch" {
 		t.Fatalf("youtubeMetadataWatchURL(url) = %q, want item URL", got)
 	}
+}
 
+func TestYouTubeFallbackValueCases(t *testing.T) {
 	if value, ok := youtubeFallbackValue(map[string]any{"duration_seconds": 12}, "duration_seconds"); !ok || value != 12 {
 		t.Fatalf("youtubeFallbackValue(duration) = (%v, %v), want (12, true)", value, ok)
 	}
@@ -56,7 +58,8 @@ func TestYouTubeMetadataHelpersCoverFallbacks(t *testing.T) {
 	if value, ok := youtubeFallbackValue(map[string]any{"channel": "Channel"}, "channel"); !ok || value != "Channel" {
 		t.Fatalf("youtubeFallbackValue(channel) = (%v, %v), want (Channel, true)", value, ok)
 	}
-	if value, ok := youtubeFallbackValue(map[string]any{"uploader": "Uploader", "channel": "Channel"}, "channel"); !ok || value != "Uploader" {
+	both := map[string]any{"uploader": "Uploader", "channel": "Channel"}
+	if value, ok := youtubeFallbackValue(both, "channel"); !ok || value != "Uploader" {
 		t.Fatalf("youtubeFallbackValue(uploader) = (%v, %v), want (Uploader, true)", value, ok)
 	}
 	if _, ok := youtubeFallbackValue(map[string]any{"uploader": ""}, "channel"); ok {
@@ -68,7 +71,9 @@ func TestYouTubeMetadataHelpersCoverFallbacks(t *testing.T) {
 	if _, ok := youtubeFallbackValue(map[string]any{}, "unknown"); ok {
 		t.Fatal("youtubeFallbackValue(unknown key) ok = true, want false")
 	}
+}
 
+func TestNormalizeYTDLPDate(t *testing.T) {
 	dateCases := []struct {
 		raw  string
 		want string

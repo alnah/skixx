@@ -35,7 +35,9 @@ func (fn podcastCoverageTransport) RoundTrip(request *http.Request) (*http.Respo
 }
 
 func TestPodcastClientErrorBranches(t *testing.T) {
-	_ = NewClient(Config{}).baseURL
+	if got := NewClient(Config{}).baseURL; got != defaultPodcastIndexBaseURL {
+		t.Fatalf("NewClient(default).baseURL = %q, want %q", got, defaultPodcastIndexBaseURL)
+	}
 
 	client := NewClient(Config{
 		BaseURL: "http://[::1",

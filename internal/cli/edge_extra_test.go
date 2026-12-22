@@ -30,9 +30,6 @@ func TestMiscCLIHelperBranches(t *testing.T) {
 			t.Fatal("nextArtifactPath(unreadable dir) error = nil, want error")
 		}
 	}
-	group := newCommandGroup("group", "short")
-	group.SetOut(coverageErrWriter{})
-	_ = group.RunE(group, nil)
 	cmd := &cobra.Command{Use: "root"}
 	markWithoutDependencies(cmd)
 	cmd.Flags().String("output-file", "", "")

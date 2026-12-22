@@ -178,3 +178,12 @@ func TestGuardedClientPreservesHostHeaderWhileDialingValidatedAddress(t *testing
 		t.Fatalf("Host header = %q, want %q", hostHeader, wantHost)
 	}
 }
+
+func TestValidatedDialContextRejectsMalformedAddress(t *testing.T) {
+	dial := validatedDialContext(*TestPolicy(), func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("unexpected dial")
+	})
+	if _, err := dial(context.Background(), "tcp", "bad-address"); err == nil {
+		t.Fatal("validatedDialContext(bad address) error = nil, want error")
+	}
+}

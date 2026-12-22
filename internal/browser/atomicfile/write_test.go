@@ -1,18 +1,20 @@
-package atomicfile
+package atomicfile_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/alnah/skixx/internal/browser/atomicfile"
 )
 
 func TestWriteFileReplacesExistingFileWithOwnerOnlyMode(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "nested", "state.json")
-	if err := WriteFile(path, []byte("first"), 0o600); err != nil {
+	if err := atomicfile.WriteFile(path, []byte("first"), 0o600); err != nil {
 		t.Fatalf("WriteFile(first) error = %v, want nil", err)
 	}
-	if err := WriteFile(path, []byte("second"), 0o600); err != nil {
+	if err := atomicfile.WriteFile(path, []byte("second"), 0o600); err != nil {
 		t.Fatalf("WriteFile(second) error = %v, want nil", err)
 	}
 
@@ -45,7 +47,7 @@ func TestWriteFileReportsDirectoryAndReplaceErrors(t *testing.T) {
 	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
 		t.Fatalf("write blocker: %v", err)
 	}
-	if err := WriteFile(filepath.Join(blocker, "state.json"), []byte("x"), 0o600); err == nil {
+	if err := atomicfile.WriteFile(filepath.Join(blocker, "state.json"), []byte("x"), 0o600); err == nil {
 		t.Fatal("WriteFile(parent is file) error = nil, want error")
 	}
 
@@ -53,7 +55,7 @@ func TestWriteFileReportsDirectoryAndReplaceErrors(t *testing.T) {
 	if err := os.Mkdir(dir, 0o750); err != nil {
 		t.Fatalf("mkdir target: %v", err)
 	}
-	if err := WriteFile(dir, []byte("x"), 0o600); err == nil {
+	if err := atomicfile.WriteFile(dir, []byte("x"), 0o600); err == nil {
 		t.Fatal("WriteFile(target is directory) error = nil, want error")
 	}
 }
