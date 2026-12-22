@@ -90,6 +90,26 @@ func TestGuardedClientRejectsUnpinnedTransport(t *testing.T) {
 	}
 }
 
+func TestGuardedClientDisablesEnvironmentProxy(t *testing.T) {
+	base := &http.Transport{Proxy: http.ProxyFromEnvironment}
+	client := GuardedClient(&http.Client{Transport: base}, DefaultPolicy())
+
+	guarded, ok := client.Transport.(GuardTransport)
+	if !ok {
+		t.Fatalf("GuardedClient() transport = %T, want GuardTransport", client.Transport)
+	}
+	pinned, ok := guarded.pinned.(*http.Transport)
+	if !ok {
+		t.Fatalf("GuardedClient() pinned transport = %T, want *http.Transport", guarded.pinned)
+	}
+	if pinned.Proxy != nil {
+		t.Fatal("GuardedClient() kept a proxy resolver, want proxy disabled")
+	}
+	if base.Proxy == nil {
+		t.Fatal("GuardedClient() mutated base transport proxy")
+	}
+}
+
 func TestGuardedClientDialsValidatedAddress(t *testing.T) {
 	policy := DefaultPolicy()
 	policy.Resolver = &scriptedResolver{answers: [][]netip.Addr{

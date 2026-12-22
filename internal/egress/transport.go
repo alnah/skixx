@@ -69,8 +69,9 @@ func GuardedClient(base *http.Client, policy Policy) *http.Client {
 }
 
 // pinnedTransport clones an HTTP transport and pins dialing to addresses
-// validated by the egress policy. Proxying and custom TLS dialers stay disabled
-// because both would resolve the destination outside the policy check.
+// validated by the egress policy. Proxying, including HTTP_PROXY and
+// HTTPS_PROXY, and custom TLS dialers stay disabled because both would resolve
+// the destination outside the policy check.
 func pinnedTransport(base *http.Transport, policy Policy) *http.Transport {
 	pinned := base.Clone()
 	pinned.Proxy = nil

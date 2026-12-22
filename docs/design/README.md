@@ -56,6 +56,9 @@ network use.
 - Credentials come from the environment only.
 - Egress policy checks scheme, userinfo, port, host allowlists, and resolved
   addresses before network use.
+- Guarded HTTP clients ignore `HTTP_PROXY` and `HTTPS_PROXY`. A proxy would
+  resolve destinations outside the egress policy, so the pinned transport
+  disables proxying and keeps every dial validated.
 - Browser isolation defaults to a container. Host mode is explicit.
 - Approval rules and audit recording stay on the daemon boundary.
 - Do not let an agent approve, merge, or deploy its own change.
