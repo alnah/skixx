@@ -20,7 +20,7 @@ func TestGoReleaserVersionMatchesMakefile(t *testing.T) {
 	}
 
 	for _, path := range []string{".github/workflows/ci.yml", ".github/workflows/release.yml"} {
-		workflow, err := os.ReadFile(path)
+		workflow, err := os.ReadFile(path) //nolint:gosec // Test reads fixed repository workflow files.
 		if err != nil {
 			t.Fatalf("read workflow %s: %v", path, err)
 		}
