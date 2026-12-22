@@ -10,6 +10,8 @@ these notes cover the details that would make it too long.
 | [`architecture/`](architecture/README.md) | Runtime components, boundaries, and main flows. |
 | [`quality/testing.md`](quality/testing.md) | Test strategy, boundaries, commands, and evidence. |
 | [`quality/tdd-gate.md`](quality/tdd-gate.md) | Local TDD phase gate, evidence, and review handoff. |
+| [`agents/ai-workflow.md`](agents/ai-workflow.md) | Agent workflow, evidence, and reference repository protocol. |
+| [`agents/go-repos.md`](agents/go-repos.md) | Go repositories, roles, and clone-first reading map. |
 | [`quality/review.md`](quality/review.md) | Review flow, checklist, and AI review rules. |
 | [`browser.md`](browser.md) | Browser isolation, state, daemon, maintenance, troubleshooting. |
 | [`youtube-metadata.md`](youtube-metadata.md) | YouTube metadata provider contract and field mapping. |

@@ -3,27 +3,55 @@
 ## Principles
 
 - KISS: keep it simple and stupid.
+- YAGNI: no speculative feature, dependency, or abstraction.
+- AHA: avoid hasty abstractions; wait for evidence.
+- Rule of Three: extract after three real repetitions; data stays WET.
 - DRY: on behaviors.
 - WET: on data structure.
+- Order: KISS and YAGNI first; use Rule of Three and AHA before abstractions; apply SOLID at proven boundaries.
+- Boy Scout Rule: leave touched code and docs better; keep the change scoped.
+- Clear is better than clever.
+- Happy path to the left: early returns and minimal indentation.
+- Principle of Least Astonishment: behavior follows existing conventions and names.
+- Tell, Don't Ask: after boundary parsing, objects own their decisions.
+- Principle of Least Knowledge: avoid reaching through object chains.
+- Composition over inheritance: compose behavior; Go has no class inheritance, use embedding only for behavior or interface forwarding.
+- SOLID: apply SRP, OCP, LSP, ISP, and DIP by behavior and boundaries, not ceremony or speculative interfaces.
+- Accept interfaces, return structs.
+- Define interfaces at the consumer.
+- The bigger the interface, the weaker the abstraction.
+- A little copying is better than a little dependency: copy data or tiny helpers; never duplicate behavior.
+- Parse, Don't Validate: parse at boundaries into valid types before domain logic.
+- Fail Fast: reject invalid input at boundaries with returned errors; panic only for programmer invariants.
+- Errors are values: wrap with context and `%w`; handle errors once.
+- Make the zero value useful.
+- Don't communicate by sharing memory; share memory by communicating.
+- Package names carry context; avoid stutter.
+- Keep main thin: wiring only; logic lives in `internal/`.
 
 ## Source of truth
 
-- Explore: always audit codebase, documentation, and stack before jumping into a task; respect language or tech idioms.
-- Codebase: codebase's root.
+- Explore: audit codebase, documentation, and reference sources before a task; respect language and tech idioms.
+- Codebase: repository root.
 - Documentation: `README.md`, `docs/`.
-- Stack: `~/workspace/repos/` contains local source-of-truth clones named `owner.repo`; use `~/workspace/repos/maps/<TECH>.md` as navigation map when available.
-- Go: always start with `~/workspace/repos/maps/GO.md` to choose task-relevant local sources; prefer lookup in stack and maps to orientate yourself.
-- Go stack roles:
-  - `golang.go` = spec, memory model, stdlib, toolchain, API diffs;
-  - `golang.website` = go.dev docs, blog, tutorials, release notes;
-  - `golang.go.wiki` = wiki history;
-  - `golang.tour` = Tour only;
-  - `golang.pkgsite` = pkg.go.dev implementation only.
-- Go behavior truth: always project version/deps, source, tests, examples, release notes, API diffs, official prose; prefer web search last.
-- Go practice truth: Go wiki review/test/concurrency comments and official blog are good sources; verify exact behavior in source, docs, tests, spec, memory model, and API diffs when relevant.
-- Go reading rule: read only task-relevant sources; spec for language questions, memory model for concurrency, release/API diffs for version/runtime behavior, stdlib docs/source/tests for touched packages.
-- Go caution: never treat `Effective Go` as sufficient or current on its own or current; always be curious about other sources of truth.
-- Go practices: use Go wiki review/test/concurrency comments as good sources; prefer consumer-side interfaces unless strong reason; wrap errors with context and `%w`; use `panic` only for truly exceptional cases; pass `context.Context` as first parameter and do not store it casually; make goroutine and resource lifetimes explicit; reuse documented concurrency-safe clients, pools, transports, and compiled objects; close or stop owned resources; pass context to logging and telemetry when available, etc.
+- Go sources: `docs/agents/go-repos.md`; clone reference repositories into system temp per `docs/agents/ai-workflow.md`, never into the repository.
+- Truth order: exact project version and deps, source, tests, examples, release notes, API diffs, official prose; web search last.
+- Reading rule: read task-relevant sources; spec for language, memory model for concurrency, release and API diffs for version behavior, stdlib docs, source, and tests for touched packages.
+- Caution: never treat `Effective Go` as sufficient or current on its own.
+- Practices: use Go wiki review, test, and concurrency comments; prefer consumer interfaces; wrap errors with context and `%w`; `panic` only for exceptional invariants; pass `context.Context` first; make goroutine and resource lifetimes explicit; reuse documented concurrency-safe clients, pools, transports, and compiled objects; close or stop owned resources; pass context to logging and telemetry when available.
+
+## Skills
+
+- Catalog: `.agents/README.md`.
+- Plan: `.agents/skills/project-plan/SKILL.md`.
+- Code and TDD: `.agents/skills/project-code/SKILL.md`; gate `go run ./scripts/tdd-gate`; see `docs/quality/tdd-gate.md`.
+- Commit: `.agents/skills/project-commit/SKILL.md`.
+- Docs: `.agents/skills/project-docs/SKILL.md`.
+- Verify: `.agents/skills/project-verify/SKILL.md`.
+- Deliver: `.agents/skills/project-deliver/SKILL.md`.
+- Text: `.agents/skills/project-text/SKILL.md`.
+- Workflow: `docs/agents/ai-workflow.md`.
+- Follow the skill checks; report gaps against repository rules.
 
 ## Files
 
@@ -45,59 +73,8 @@
 
 - Style: always short, specific, behavior-driven, about contract, clear on inputs/outputs/side-efects/edge cases, state units and formats.
 
-## Test-Driven Development
+## Verification
 
-- Specs: always toward GRASP architecture; input = user + codebase; output = specs + todos; 1 session = 1 agent Architect; audit package boundaries, contracts, existing tests, release-note deltas first; use `rg`, `go doc`, `gopls symbols`, `gopls definition`, `gopls references`; never do Red.
-- Red: always write failing tests; input = specs + todos; output = red tests; 1 session = 1 agent QA; follow `testing`, `httptest`, `fstest`, `slogtest`, fuzz, coverage, race guidance when relevant; use `go test` modes to prove failure first; never touch Specs, never do Green. Tests must be refactor-resistant: assert public behavior, contracts, boundaries, happy paths, sad paths, and edge cases; avoid coupling to incidental implementation details.
-- Green: always make it work/correct to satisfy specs; input = red tests + specs; output = code; 1 session = 1 agent Dev; prefer minimal code, stdlib-first, consumer-side interfaces, explicit errors and context propagation; use `go doc`, `gopls definition`, `gopls references`, `gopls implementation`; never touch Red, never do Refactor.
-- Refactor-code: always toward SOLID design; input = code; output = clean code; 1 session = 1 agent Expert Dev; use `gopls symbols`, `gopls definition`, `gopls references`, `gopls implementation`, `gopls prepare_rename`, `gopls rename`; never rename symbols by raw search/replace when semantic rename applies; never do Refactor-test.
-- Refactor-tests: always toward SOLID design; input = tests; output = clean tests; 1 session = 1 agent Expert QA; use `gopls symbols`, `gopls definition`, `gopls references`, `gopls prepare_rename`, `gopls rename`; keep fixtures small, failures explicit, helpers intention-revealing; keep tests refactor-resistant and behavior-focused; never touch Refactor-code, never do Expand.
-- Expand: when feature done, always tests for safety, edge cases, regressions; input = user + codebase; output = new TDD cycle; 1 session = 1 agent Architect; use bugs, missed branches, fuzz seeds, race findings, coverage gaps as inputs; the loop goes on.
-
-## Go refactor tools
-
-- Symbols: use `gopls symbols <file>`.
-- Definition: use `gopls definition <file>:<line>:<column>`.
-- References: use `gopls references <file>:<line>:<column>`.
-- Implementation: use `gopls implementation <file>:<line>:<column>`.
-- Rename-check: use `gopls prepare_rename <file>:<line>:<column>` before rename.
-- Rename: use `gopls rename -w <file>:<line>:<column> <new-name>` for semantic rename.
-- Rename rule: never use raw search/replace for symbol rename when `gopls rename` applies.
-- Imports: use `gopls imports <file>` or `goimports -w .`.
-- Format: use `gopls format <file>` or `gofmt -w .`.
-- Diagnostics: use `gopls check <file>`, `go vet ./...`, `go tool golangci-lint run`.
-
-## Coverage and Codecov
-
-- Coverage threshold: require >90% meaningful coverage for changed packages and overall project unless explicitly waived with rationale.
-- Coverage focus: prioritize meaningful coverage in `internal/...`; keep `cmd/...` thin and test wiring, flags, config loading, startup, shutdown, exit paths, and error propagation.
-- Test quality: coverage must include happy paths, sad paths, edge cases, boundaries, error wrapping/propagation, parsing/serialization contracts, resource cleanup, and concurrency/race behavior when relevant.
-- Refactor resistance: tests should assert observable behavior and stable contracts, not private implementation details, call order, or incidental structure.
-- Coverage: use `go test -cover ./...` for quick signal.
-- Coverage profile: use `go test -coverprofile=coverage.out ./...`.
-- Coverage report: use `go tool cover -func=coverage.out` and `go tool cover -html=coverage.out`.
-- Codecov: use as diff and trend signal, never as substitute for test design.
-- Codecov review: always inspect uncovered changed lines, especially in `internal/...`; also inspect critical paths, error paths, concurrency paths, and regressions in `cmd/...` wiring.
-- Codecov rule: never chase percent only; prefer meaningful coverage on behavior, boundaries, and failure modes.
-- Codecov architecture rule: never move logic into `cmd/` to avoid tests; if logic grows, extract it into `internal/` and test it there.
-
-## Before a commit
-
-- Build: `go build ./...` always pass.
-- Testing: all tests always pass, include race detector when applicable.
-- Lint: always lint with `go vet ./...` and `go tool golangci-lint run`; then fix.
-- Format: always format with `gofmt`; then fix imports with `goimports -local github.com/alnah/skixx`.
-- Modernize: always check `go fix -diff ./...`; apply safe fixes atomically.
-- Scripts:
-  - `gofmt -w .`
-  - `goimports -w -local github.com/alnah/skixx .`
-  - `go fix -diff ./...`
-  - `go test ./...`
-  - `go test -race ./...`
-  - `go test -cover ./...`
-  - `go test -coverprofile=coverage.out ./...`
-  - `go tool cover -func=coverage.out`
-  - `go run ./scripts/check-coverage coverage.out 90`
-  - `go vet ./...`
-  - `go tool golangci-lint run`
-  - `go build ./...`
+- Checks: `make check`; see `.agents/skills/project-verify/SKILL.md` and `docs/quality/testing.md`.
+- Coverage: `make cover`; require >90% meaningful coverage for changed packages and overall project unless waived with rationale.
+- Text and docs: `make docs-check`; see `docs/agents/ai-workflow.md`.

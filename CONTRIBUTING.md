@@ -89,6 +89,12 @@ boundaries, edge cases, fixtures, race checks, coverage, and evidence.
 - Keep coverage meaningful in `internal/...`; keep `cmd/...` thin.
 - Add a regression test with every bug fix.
 
+## Agent workflow
+
+Contributors using coding agents follow `.agents/README.md` and
+[docs/agents/ai-workflow.md](docs/agents/ai-workflow.md). Read the matching
+skill before the task and keep evidence from its checks.
+
 ## Review
 
 Follow [docs/quality/review.md](docs/quality/review.md). Open a small pull
