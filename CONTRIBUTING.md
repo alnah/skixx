@@ -63,6 +63,9 @@ CI runs the browser job with `ROD_NO_SANDBOX=1` on GitHub Actions, because the
 hosted Linux runner cannot use Chrome's sandbox in this setup. Do not copy that
 setting to a local machine.
 
+`make check` runs a pinned GoReleaser through `go run`, so no separate binary
+install is required. Set `GORELEASER=/path/to/goreleaser` to test a local build.
+
 ## Style
 
 - Format with `gofmt` and `goimports -local github.com/alnah/skixx`.

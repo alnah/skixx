@@ -1,7 +1,8 @@
 SHELL := /bin/sh
 
 GO ?= go
-GORELEASER ?= goreleaser
+# GoReleaser stays outside go.mod; pin the local check version here.
+GORELEASER ?= $(GO) run github.com/goreleaser/goreleaser/v2@v2.20.6
 
 GOIMPORTS_LOCAL := github.com/alnah/skixx
 BROWSER_TEST_ENV := SKIXX_BROWSER_REQUIRED=1
