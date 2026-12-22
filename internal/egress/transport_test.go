@@ -70,6 +70,26 @@ func TestGuardedClientRejectsDNSRebindingAtDial(t *testing.T) {
 	}
 }
 
+func TestGuardedClientRejectsUnpinnedTransport(t *testing.T) {
+	base := &fakeRoundTripper{}
+	client := GuardedClient(&http.Client{Transport: base}, DefaultPolicy())
+
+	request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://93.184.216.34/", nil)
+	if err != nil {
+		t.Fatalf("NewRequest() error = %v", err)
+	}
+	response, err := client.Do(request)
+	if response != nil {
+		_ = response.Body.Close()
+	}
+	if !errors.Is(err, ErrUnpinnedTransport) {
+		t.Fatalf("Do() error = %v, want ErrUnpinnedTransport", err)
+	}
+	if base.calls != 0 {
+		t.Fatalf("base calls = %d, want 0 before rejection", base.calls)
+	}
+}
+
 func TestGuardedClientDialsValidatedAddress(t *testing.T) {
 	policy := DefaultPolicy()
 	policy.Resolver = &scriptedResolver{answers: [][]netip.Addr{

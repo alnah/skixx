@@ -191,7 +191,7 @@ func TestTestPolicyAllowsLoopbackForFixtures(t *testing.T) {
 
 func TestGuardTransportValidatesBeforeBase(t *testing.T) {
 	base := &fakeRoundTripper{}
-	transport := GuardTransport{Base: base, Policy: DefaultPolicy()}
+	transport := GuardTransport{Base: base, Policy: *TestPolicy()}
 
 	request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "https://93.184.216.34/", nil)
 	if err != nil {
@@ -206,7 +206,7 @@ func TestGuardTransportValidatesBeforeBase(t *testing.T) {
 		t.Fatalf("base calls = %d, want 1", base.calls)
 	}
 
-	blocked, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1/", nil)
+	blocked, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "file:///etc/passwd", nil)
 	if err != nil {
 		t.Fatalf("NewRequest(blocked) error = %v", err)
 	}

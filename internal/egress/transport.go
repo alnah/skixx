@@ -3,6 +3,7 @@ package egress
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"time"
@@ -11,8 +12,9 @@ import (
 const pinnedDialTimeout = 30 * time.Second
 
 // GuardTransport validates every HTTP request, including redirect hops.
-// When the base transport resolves hostnames, GuardedClient pins dialing to the
-// addresses already validated by the egress policy.
+// GuardedClient pins dialing to the addresses already validated by the egress
+// policy and rejects a base transport that cannot be pinned. TestPolicy keeps
+// deterministic fake transports usable in fixtures.
 type GuardTransport struct {
 	Base   http.RoundTripper
 	Policy Policy
@@ -24,21 +26,28 @@ func (transport GuardTransport) RoundTrip(request *http.Request) (*http.Response
 	if _, err := transport.Policy.ValidateURL(request.Context(), request.URL.String()); err != nil {
 		return nil, err
 	}
-	return transport.roundTripper().RoundTrip(request)
+	roundTripper, err := transport.roundTripper()
+	if err != nil {
+		return nil, err
+	}
+	return roundTripper.RoundTrip(request)
 }
 
-func (transport GuardTransport) roundTripper() http.RoundTripper {
+func (transport GuardTransport) roundTripper() (http.RoundTripper, error) {
 	if transport.pinned != nil {
-		return transport.pinned
+		return transport.pinned, nil
 	}
 	base := transport.Base
 	if base == nil {
 		base = http.DefaultTransport
 	}
 	if httpTransport, ok := base.(*http.Transport); ok {
-		return pinnedTransport(httpTransport, transport.Policy)
+		return pinnedTransport(httpTransport, transport.Policy), nil
 	}
-	return base
+	if transport.Policy.allowAll {
+		return base, nil
+	}
+	return nil, fmt.Errorf("%w: %T", ErrUnpinnedTransport, base)
 }
 
 // GuardedClient copies base, preserves its settings, and guards its transport.
