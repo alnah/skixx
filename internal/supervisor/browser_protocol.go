@@ -225,7 +225,8 @@ type BrowserMetadataParams struct {
 	PageID         string `json:"page_id,omitempty"`
 }
 
-// BrowserMaintenanceParams describes a browser maintenance request.
+// BrowserMaintenanceParams describes one maintenance request. All is required
+// for browser.reap and ignored by browser.prune.
 type BrowserMaintenanceParams struct {
 	Profile string `json:"profile,omitempty"`
 	All     bool   `json:"all,omitempty"`

@@ -138,6 +138,8 @@ stopped. The command is idempotent.
 | `skixx browser maintenance reap --all` | Same non-killing work plus verified stale owned process kills. |
 
 `reap` without `--all` fails with `invalid_arguments` and points at `prune`.
+The daemon enforces the same contract for `browser.reap`: `all: false` fails
+with `daemon_protocol_error` and leaves maintenance untouched.
 Both accept `--dry-run` and `--strict`, and both honor the global `--yes`.
 
 The daemon `reaps` metric counts successful non-dry `browser.prune` and

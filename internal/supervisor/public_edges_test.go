@@ -374,6 +374,43 @@ func TestServerLifecycleAndHandlerValidationViaPublicServer(t *testing.T) {
 	}
 }
 
+func TestBrowserReapRequiresAllAtDaemon(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	writeBrowserMaintenanceState(t, dirs.Local, map[string]any{
+		"debug_url":   "ws://dead",
+		"chrome_pid":  0,
+		"owned":       true,
+		"instance_id": "dead-instance",
+	})
+	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		PersistentServiceFactory: newBrowserTestFactory(
+			&browserTestLauncher{},
+			newBrowserTestConnector(nil),
+			nil,
+		),
+	})
+	headers := browserRequestMetadata(t, cwd, dirs.Local, dirs.Global)
+	reply := callBrowserServer(t, httpServer, supervisor.MethodBrowserReap,
+		supervisor.BrowserMaintenanceParams{}, headers)
+	if reply.Error == nil || reply.Error.Code != supervisor.CodeProtocolError {
+		t.Fatalf("browser.reap(all=false) error = %#v, want code %q",
+			reply.Error, supervisor.CodeProtocolError)
+	}
+	message := strings.ToLower(reply.Error.Message)
+	if !strings.Contains(message, "all") || !strings.Contains(message, "prune") {
+		t.Fatalf("browser.reap(all=false) message = %q, want all and prune", reply.Error.Message)
+	}
+	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); err != nil {
+		t.Fatalf("state after rejected reap error = %v, want untouched state", err)
+	}
+	health := decodeBrowserResult[supervisor.Health](t, callBrowserServer(
+		t, httpServer, supervisor.MethodHealth, nil, nil,
+	))
+	if health.Metrics.Reaps != 0 {
+		t.Fatalf("health.Metrics.Reaps = %d, want 0 after rejected reap", health.Metrics.Reaps)
+	}
+}
+
 func TestClientValidationAndCanceledCalls(t *testing.T) {
 	client := supervisor.NewClient(supervisor.ClientOptions{WorkingDir: "bad\npath"})
 	if _, err := client.Prune(context.Background(), browser.MaintenanceOptions{}); err == nil {

@@ -435,6 +435,12 @@ func (server *Server) handleBrowserReap(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	if !params.All {
+		return nil, fmt.Errorf(
+			"%w: browser.reap requires all=true; use browser.prune for non-killing maintenance",
+			errInvalidParams,
+		)
+	}
 	var report browser.ReapReport
 	var err error
 	if server.browserIsolation == browser.IsolationContainer {

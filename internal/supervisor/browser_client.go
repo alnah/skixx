@@ -461,7 +461,7 @@ func (client *Client) Prune(
 	return newBrowserReapReport(result), nil
 }
 
-// ReapAll runs one reaper pass and optionally kills verified stale owned browsers.
+// ReapAll runs one killing reaper pass; options.All must be true.
 func (client *Client) ReapAll(
 	ctx context.Context,
 	options browser.ReapOptions,
