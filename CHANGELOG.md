@@ -12,3 +12,7 @@ rename the section to `## [X.Y.Z] - YYYY-MM-DD` and add a fresh empty
 by `scripts/release-notes.sh`.
 
 ## [Unreleased]
+
+### Fixed
+
+- Count each successful non-dry maintenance command once in the daemon `reaps` metric.

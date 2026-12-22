@@ -421,8 +421,7 @@ func (server *Server) handleBrowserPrune(
 	if err != nil {
 		return nil, err
 	}
-	server.metrics.reaps.Add(1)
-	server.metrics.reaps.Add(1)
+	server.metrics.recordReap(params.DryRun)
 	server.logReapReport("manual", report, nil)
 	return marshalResult(newBrowserMaintenanceResult(report))
 }
@@ -457,6 +456,7 @@ func (server *Server) handleBrowserReap(
 	if err != nil {
 		return nil, err
 	}
+	server.metrics.recordReap(params.DryRun)
 	server.logReapReport("manual", report, nil)
 	return marshalResult(newBrowserMaintenanceResult(report))
 }

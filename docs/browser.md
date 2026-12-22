@@ -140,6 +140,10 @@ stopped. The command is idempotent.
 `reap` without `--all` fails with `invalid_arguments` and points at `prune`.
 Both accept `--dry-run` and `--strict`, and both honor the global `--yes`.
 
+The daemon `reaps` metric counts successful non-dry `browser.prune` and
+`browser.reap` commands once each. Dry runs, failed commands, and automatic
+daemon lifecycle passes do not increment it.
+
 ## Approval
 
 `browser.mode` accepts `readonly`, `interactive`, and `approval`:
