@@ -1,4 +1,4 @@
-package youtube
+package youtube_test
 
 import (
 	"bytes"
@@ -18,6 +18,7 @@ import (
 	"github.com/alnah/skixx/internal/config"
 	"github.com/alnah/skixx/internal/content"
 	"github.com/alnah/skixx/internal/httpclient"
+	"github.com/alnah/skixx/internal/youtube"
 )
 
 const youtubeTestAPIKey = "youtube-test-key"
@@ -82,7 +83,7 @@ func TestSearchVideosSendsDocumentedRequestAndMapsVideoItems(t *testing.T) {
 
 	client := newYouTubeTestClient(server.URL)
 
-	result, err := client.SearchVideos(context.Background(), SearchOptions{
+	result, err := client.SearchVideos(context.Background(), youtube.SearchOptions{
 		Query:             "go conference",
 		MaxResults:        5,
 		RegionCode:        "US",
@@ -148,7 +149,7 @@ func TestSearchVideosReportsHasMoreFromNextPageToken(t *testing.T) {
 
 			client := newYouTubeTestClient(server.URL)
 
-			result, err := client.SearchVideos(context.Background(), SearchOptions{Query: "has more"})
+			result, err := client.SearchVideos(context.Background(), youtube.SearchOptions{Query: "has more"})
 			if err != nil {
 				t.Fatalf("SearchVideos error = %v, want nil", err)
 			}
@@ -193,7 +194,7 @@ func TestVideoDetailsSendsDocumentedRequestAndMapsDurationChannelDate(t *testing
 
 	client := newYouTubeTestClient(server.URL)
 
-	result, err := client.VideoDetails(context.Background(), VideoDetailsOptions{
+	result, err := client.VideoDetails(context.Background(), youtube.VideoDetailsOptions{
 		IDs: []string{"dQw4w9WgXcQ", "abcDEF12345"},
 	})
 	if err != nil {
@@ -244,7 +245,7 @@ func TestVideoDetailsPreservesYouTubeISO8601DurationEdges(t *testing.T) {
 
 	client := newYouTubeTestClient(server.URL)
 
-	result, err := client.VideoDetails(context.Background(), VideoDetailsOptions{IDs: ids})
+	result, err := client.VideoDetails(context.Background(), youtube.VideoDetailsOptions{IDs: ids})
 	if err != nil {
 		t.Fatalf("VideoDetails error = %v, want nil", err)
 	}
@@ -278,7 +279,7 @@ func TestSearchVideosReturnsProviderErrorWithoutLeakingAPIKey(t *testing.T) {
 
 	client := newYouTubeTestClient(server.URL)
 
-	_, err := client.SearchVideos(context.Background(), SearchOptions{Query: "quota", MaxResults: 1})
+	_, err := client.SearchVideos(context.Background(), youtube.SearchOptions{Query: "quota", MaxResults: 1})
 	if err == nil {
 		t.Fatal("SearchVideos provider error = nil, want error")
 	}
@@ -294,7 +295,7 @@ func TestSearchVideosReturnsTransportErrorWithoutLeakingAPIKey(t *testing.T) {
 	transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		return nil, fmt.Errorf("dial failed for %s: %w", r.URL.String(), sentinel)
 	})
-	client := NewClient(Config{
+	client := youtube.NewClient(youtube.Config{
 		Credentials: config.Credentials{YouTubeAPIKey: youtubeTestAPIKey},
 		BaseURL:     "https://youtube.example.test",
 		HTTPClient: httpclient.New(httpclient.Options{
@@ -303,7 +304,7 @@ func TestSearchVideosReturnsTransportErrorWithoutLeakingAPIKey(t *testing.T) {
 		}),
 	})
 
-	_, err := client.SearchVideos(context.Background(), SearchOptions{Query: "transport", MaxResults: 1})
+	_, err := client.SearchVideos(context.Background(), youtube.SearchOptions{Query: "transport", MaxResults: 1})
 	if err == nil {
 		t.Fatal("SearchVideos transport error = nil, want error")
 	}
@@ -327,7 +328,7 @@ func TestSearchVideosReturnsDecodeErrorForMalformedJSON(t *testing.T) {
 
 	client := newYouTubeTestClient(server.URL)
 
-	_, err := client.SearchVideos(context.Background(), SearchOptions{Query: "bad-json"})
+	_, err := client.SearchVideos(context.Background(), youtube.SearchOptions{Query: "bad-json"})
 	if err == nil {
 		t.Fatal("SearchVideos malformed JSON error = nil, want decode error")
 	}
@@ -342,9 +343,9 @@ func TestSearchVideosFailsBeforeRequestWhenAPIKeyMissing(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := NewClient(Config{BaseURL: server.URL})
+	client := youtube.NewClient(youtube.Config{BaseURL: server.URL})
 
-	_, err := client.SearchVideos(context.Background(), SearchOptions{Query: "go"})
+	_, err := client.SearchVideos(context.Background(), youtube.SearchOptions{Query: "go"})
 	if err == nil {
 		t.Fatal("SearchVideos missing API key error = nil, want error")
 	}
@@ -359,7 +360,9 @@ func TestVideoDetailsRejectsInvalidIDsBeforeRequest(t *testing.T) {
 
 	client := newYouTubeTestClient(server.URL)
 
-	_, err := client.VideoDetails(context.Background(), VideoDetailsOptions{IDs: []string{"dQw4w9WgXcQ", "bad id"}})
+	_, err := client.VideoDetails(context.Background(), youtube.VideoDetailsOptions{
+		IDs: []string{"dQw4w9WgXcQ", "bad id"},
+	})
 	if err == nil {
 		t.Fatal("VideoDetails invalid ID error = nil, want error")
 	}
@@ -367,8 +370,8 @@ func TestVideoDetailsRejectsInvalidIDsBeforeRequest(t *testing.T) {
 	assertYouTubeErrorContains(t, err, "video id")
 }
 
-func newYouTubeTestClient(baseURL string) *Client {
-	return NewClient(Config{
+func newYouTubeTestClient(baseURL string) *youtube.Client {
+	return youtube.NewClient(youtube.Config{
 		Credentials: config.Credentials{YouTubeAPIKey: youtubeTestAPIKey},
 		BaseURL:     baseURL,
 	})

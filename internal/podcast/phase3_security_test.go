@@ -1,4 +1,4 @@
-package podcast
+package podcast_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 func TestAudioDownloaderBlocksLoopbackFeedByDefault(t *testing.T) {
@@ -19,8 +20,8 @@ func TestAudioDownloaderBlocksLoopbackFeedByDefault(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()})
-	_, err := downloader.DownloadEpisodeAudio(context.Background(), AudioDownloadOptions{
+	downloader := podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{HTTPClient: server.Client()})
+	_, err := downloader.DownloadEpisodeAudio(context.Background(), podcast.AudioDownloadOptions{
 		FeedURL:     server.URL + "/feed.xml",
 		EpisodeGUID: "episode-17",
 	})

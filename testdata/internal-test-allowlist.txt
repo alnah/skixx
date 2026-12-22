@@ -1,0 +1,367 @@
+# Legacy same-package test ledger.
+# Format: path | reason. Remove an entry when the test moves to an external _test package.
+# Do not add entries: new tests must use package foo_test and a public boundary.
+internal/audit/approver_test.go | exercises unexported audit retention, redaction, or approval helpers
+internal/audit/event_test.go | exercises unexported audit retention, redaction, or approval helpers
+internal/audit/recorder_test.go | exercises unexported audit retention, redaction, or approval helpers
+internal/audit/retention_characterization_test.go | exercises unexported audit retention, redaction, or approval helpers
+internal/browser/atomic_file_characterization_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/atomic_file_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/atomic_file_unix_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/blocked_destination_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/blocked_destination_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/browser_state_recovery_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/capture_limits_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/capture_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/container_fakes_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/container_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/container_launcher_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/container_leak_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/container_pool_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/container_reaper_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/container_reaper_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/defaults_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/domain_scheduler_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/domain_surface_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/download_bytes_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/download_paths_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/download_timeout_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/extraction_accessibility_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/interaction_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/internal_error_paths_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/lifecycle_persistence_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/maintenance_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/manager_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/manager_reaper_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/manager_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/metadata_challenge_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/navigation_policy_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/options_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/page_extraction_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/page_status_json_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/page_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/page_warnings_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_lifecycle_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_lifecycle_prune_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_lifecycle_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_maintenance_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_only_worker_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_context_red_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_limit_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_list_active_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_normalization_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_resolution_characterization_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_resolution_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_reuse_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_targeting_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_page_visibility_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_policy_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_process_unix_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_rod_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_service_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_service_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_service_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_slice3_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_start_stop_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/persistent_status_scope_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/phase3_security_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/policy_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/pool_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/pool_factory_retry_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/pool_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/profile_migration_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/request_policy_options_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_accessibility_actions_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_accessibility_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_capture_metadata_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_connection_wrappers_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_download_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_helpers_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_integration_helpers_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_interaction_accessibility_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_metadata_fields_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_metadata_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_operation_failure_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_page_not_found_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_page_options_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_page_status_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_policy_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_request_policy_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_screenshot_scale_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_session_integration_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/rod_worker_launcher_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/session_affinity_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/session_close_removal_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/session_open_failure_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/session_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/surface_capability_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/surface_errors_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/surface_worker_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/test_helpers_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/browser/version_server_test.go | exercises internal browser worker, session, process, or Rod seam
+internal/cli/argument_errors_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/artifact_absolute_paths_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/artifact_manifest_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/artifact_output_directories_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/artifact_targets_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_accessibility_actions_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_accessibility_json_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_approval_context_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_approval_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_capture_current_page_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_capture_scale_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_download_timeout_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_assertions_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_env_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_hardkill_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_lifecycle_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_main_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_process_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_process_unix_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_process_windows_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_server_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_integration_signals_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_interaction_errors_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_isolation_error_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_isolation_help_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_maintenance_catalog_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_maintenance_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_maintenance_mode_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_maintenance_reap_guard_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_maintenance_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_max_depth_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_metadata_json_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_modes_help_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_navigation_policy_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_page_limit_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_page_not_found_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_page_status_json_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_profile_security_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_profile_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_service_commands_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_supervisor_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_tree_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_wait_state_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/browser_wait_timeout_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/catalog_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/catalog_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/config_file_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/config_help_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/content_pack_warnings_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/contract_invariant_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_commands_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_config_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_egress_blocked_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_navigation_failed_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_process_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_signals_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_spawn_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_spawn_unix_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_status_readiness_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/daemon_test_helpers_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/downloader_retry_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/egress_proxy_lifecycle_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/egress_proxy_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/enum_flag_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/error_guidance_hints_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/error_message_duplication_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/exit_codes_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/exit_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/external_tool_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_blocked_destination_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_cache_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_default_text_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_extractor_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_limit_flag_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_links_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_max_text_bytes_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_multiple_urls_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_output_file_requires_raw_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_page_warnings_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_partial_batch_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_raw_output_dir_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_raw_stdout_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_raw_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_raw_text_combination_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_text_budget_config_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/fetch_text_budget_metadata_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/freshness_flag_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/global_limits_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/global_yes_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/help_artifact_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/help_artifacts_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/help_json_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/help_json_warning_codes_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/help_streams_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/help_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/interaction_safety_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/limit_bounds_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/limit_defaults_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/local_failure_exit_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/local_input_taxonomy_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/no_results_warning_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/non_tty_stdin_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/orchestration_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/output_flag_docs_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/output_globals_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/output_kind_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/output_modes_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/output_stdout_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/output_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/output_write_errors_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/page_warnings_heuristics_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/pdf_extract_text_metadata_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/pdf_extract_text_url_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/pdf_pages_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/pdf_pages_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/podcast_audio_timings_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/podcast_feed_id_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/podcast_transcribe_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/podcast_transcript_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/provider_commands_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/removed_global_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/render_isolation_help_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/result_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/root_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_artifact_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_artifacts_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_command_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_dotted_selection_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_error_codes_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_global_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_group_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_guidance_golden_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_guidance_move_characterization_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_guidance_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_guidance_validate_internal_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_guidance_validate_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/schema_warning_codes_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/search_input_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/search_relevance_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/search_strict_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/simple_commands_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/stdin_input_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/supervisor_fetch_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/test_helpers_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/text_accounting_metadata_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/tools_check_diagnostics_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/tools_check_tool_filter_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/tools_check_warning_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/tools_dir_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/tools_doctor_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/transcribe_flags_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/transcribe_openai_compatibility_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/transcribe_provider_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/transcription_help_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/transcription_metadata_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/unknown_command_help_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/verbose_logging_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/verbose_redaction_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/verbose_started_once_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/version_flag_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_audio_max_filesize_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_audio_silent_max_filesize_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_command_errors_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_cursor_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_default_artifact_dir_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_input_contract_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_max_bytes_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_metadata_fallback_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_metadata_input_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_named_failures_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_rate_limited_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_search_language_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_subtitle_discovery_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_subtitle_fallback_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_subtitle_language_validation_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/youtube_subtitle_language_warning_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/cli/ytdlp_runtime_discovery_test.go | exercises unexported command constructors, schema guidance, or CLI helpers
+internal/egress/policy_test.go | exercises unexported proxy, tunnel, or transport security internals
+internal/egress/proxy_test.go | exercises unexported proxy, tunnel, or transport security internals
+internal/egress/proxy_tunnel_characterization_test.go | exercises unexported proxy, tunnel, or transport security internals
+internal/egress/transport_test.go | exercises unexported proxy, tunnel, or transport security internals
+internal/extract/trafilatura_output_characterization_test.go | exercises unexported Trafilatura decoding helpers
+internal/oci/helpers_test.go | exercises unexported OCI validation, argument, or parser helpers
+internal/oci/runtime_test.go | exercises unexported OCI validation, argument, or parser helpers
+internal/oci/selection_test.go | exercises unexported OCI validation, argument, or parser helpers
+internal/oci/spec_test.go | exercises unexported OCI validation, argument, or parser helpers
+internal/oci/spec_validate_characterization_test.go | exercises unexported OCI validation, argument, or parser helpers
+internal/pagewarn/password_characterization_test.go | exercises unexported password-field detection helper
+internal/pdf2txt/extractor_integration_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/extractor_metadata_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/extractor_missing_input_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/extractor_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/item_characterization_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/no_text_warning_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/page_range_validation_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/runner_error_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/text_accounting_test.go | exercises unexported PDF extraction or runner helpers
+internal/pdf2txt/truncation_test.go | exercises unexported PDF extraction or runner helpers
+internal/podcast/audio_downloader_streaming_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/audio_downloader_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/client_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/episode_not_found_document_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/plain_text_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/provider_error_document_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/transcript_compat_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/transcript_decode_characterization_test.go | exercises unexported provider, transcript, or audio helpers
+internal/podcast/transcript_test.go | exercises unexported provider, transcript, or audio helpers
+internal/supervisor/approval_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/browser_accessibility_wire_internal_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/browser_internals_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/browser_page_limit_contract_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/browser_page_not_found_contract_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/browser_page_status_contract_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/browser_policy_internal_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/egress_blocked_internal_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/fetch_internals_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/internals_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/log_file_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/metrics_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/navigation_failed_internal_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/process_windows_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/server_idle_race_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/server_move_characterization_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/shutdown_budget_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/supervisor/transport_windows_test.go | exercises internal daemon server, client, or protocol lifecycle seam
+internal/tools/runner_redaction_characterization_test.go | exercises unexported tool diagnostic redaction helpers
+internal/transcription/assemblyai_defaults_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/chunk_plan_characterization_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/chunk_transcriber_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/chunker_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/client_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/metadata_contract_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/metadata_presence_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/openai_metadata_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/openai_text_response_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/segment_json_test.go | exercises unexported transcription chunking or provider helpers
+internal/transcription/test_helpers_test.go | exercises unexported transcription chunking or provider helpers
+internal/webfetch/download_characterization_test.go | exercises unexported fetch cache and extraction helpers
+internal/websearch/client_auth_test.go | exercises unexported search parsing or client helpers
+internal/websearch/client_errors_test.go | exercises unexported search parsing or client helpers
+internal/websearch/client_images_test.go | exercises unexported search parsing or client helpers
+internal/websearch/client_rate_limit_test.go | exercises unexported search parsing or client helpers
+internal/websearch/client_test.go | exercises unexported search parsing or client helpers
+internal/websearch/client_videos_test.go | exercises unexported search parsing or client helpers
+internal/websearch/client_web_test.go | exercises unexported search parsing or client helpers
+internal/websearch/freshness_test.go | exercises unexported search parsing or client helpers
+internal/websearch/image_format_test.go | exercises unexported search parsing or client helpers
+internal/websearch/snippet_text_test.go | exercises unexported search parsing or client helpers
+internal/websearch/transport_characterization_test.go | exercises unexported search parsing or client helpers
+internal/youtube/duration_characterization_test.go | exercises unexported YouTube duration parsing helpers
+internal/ytdlp/failure_sentinels_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/max_bytes_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/max_filesize_channels_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/max_filesize_refusal_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/rate_limited_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/silent_max_filesize_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/subtitle_absolute_paths_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/subtitle_discovery_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/subtitle_fallback_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/subtitle_paths_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/subtitles_characterization_test.go | exercises unexported yt-dlp parsing or artifact helpers
+internal/ytdlp/wrapper_test.go | exercises unexported yt-dlp parsing or artifact helpers

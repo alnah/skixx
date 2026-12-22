@@ -1,28 +1,30 @@
-package audit
+package audit_test
 
 import (
 	"bytes"
 	"context"
 	"io"
 	"testing"
+
+	"github.com/alnah/skixx/internal/audit"
 )
 
 // TestScriptedApprovalReadsExplicitMarker pins the explicit consent marker.
 // An unmarked context stays unapproved and a marked context approves itself
 // and every context derived from it.
 func TestScriptedApprovalReadsExplicitMarker(t *testing.T) {
-	if ScriptedApproval(context.Background()) {
+	if audit.ScriptedApproval(context.Background()) {
 		t.Fatal("ScriptedApproval(background) = true, want false")
 	}
 
-	marked := WithScriptedApproval(context.Background())
-	if !ScriptedApproval(marked) {
+	marked := audit.WithScriptedApproval(context.Background())
+	if !audit.ScriptedApproval(marked) {
 		t.Fatal("ScriptedApproval(marked) = false, want true")
 	}
 
 	child, cancel := context.WithCancel(marked)
 	defer cancel()
-	if !ScriptedApproval(child) {
+	if !audit.ScriptedApproval(child) {
 		t.Fatal("ScriptedApproval(child) = false, want inherited marker")
 	}
 }
@@ -32,15 +34,15 @@ func TestScriptedApprovalReadsExplicitMarker(t *testing.T) {
 func TestTTYApproverAcceptsScriptedApprovalWithoutPrompt(t *testing.T) {
 	reader := &countingReader{}
 	var out bytes.Buffer
-	approver := NewTTYApprover(TTYApproverOptions{
+	approver := audit.NewTTYApprover(audit.TTYApproverOptions{
 		In:         reader,
 		Out:        &out,
 		IsTerminal: func() bool { return false },
 	})
 
 	err := approver.Approve(
-		WithScriptedApproval(context.Background()),
-		ApprovalRequest{Action: "open", Method: "POST", Host: "example.org"},
+		audit.WithScriptedApproval(context.Background()),
+		audit.ApprovalRequest{Action: "open", Method: "POST", Host: "example.org"},
 	)
 	if err != nil {
 		t.Fatalf("Approve(scripted) error = %v, want nil", err)

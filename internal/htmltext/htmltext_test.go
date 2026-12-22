@@ -1,6 +1,10 @@
-package htmltext
+package htmltext_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/alnah/skixx/internal/htmltext"
+)
 
 func TestPlainFlattensFragments(t *testing.T) {
 	t.Parallel()
@@ -27,7 +31,7 @@ func TestPlainFlattensFragments(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := Plain(test.fragment); got != test.want {
+			if got := htmltext.Plain(test.fragment); got != test.want {
 				t.Fatalf("Plain(%q) = %q, want %q", test.fragment, got, test.want)
 			}
 		})

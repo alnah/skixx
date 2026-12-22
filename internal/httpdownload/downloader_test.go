@@ -1,4 +1,4 @@
-package httpdownload
+package httpdownload_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpdownload"
 )
 
 func TestDownloadReturnsBodyWhenContentTypeAndSizeAreAllowed(t *testing.T) {
@@ -27,7 +28,7 @@ func TestDownloadReturnsBodyWhenContentTypeAndSizeAreAllowed(t *testing.T) {
 	defer server.Close()
 
 	downloader := newTestDownloader(server.Client())
-	got, err := downloader.Download(context.Background(), Request{
+	got, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:                 server.URL + "/paper.pdf",
 		AllowedContentTypes: []string{"application/pdf"},
 		MaxBytes:            64,
@@ -56,7 +57,7 @@ func TestDownloadRejectsUnexpectedContentType(t *testing.T) {
 	defer server.Close()
 
 	downloader := newTestDownloader(server.Client())
-	_, err := downloader.Download(context.Background(), Request{
+	_, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"application/pdf"},
 		MaxBytes:            1024,
@@ -66,7 +67,7 @@ func TestDownloadRejectsUnexpectedContentType(t *testing.T) {
 	if err == nil {
 		t.Fatal("Download(text/html) error = nil, want unsupported content type")
 	}
-	if !errors.Is(err, ErrUnsupportedContentType) {
+	if !errors.Is(err, httpdownload.ErrUnsupportedContentType) {
 		t.Fatalf("Download(text/html) error = %v, want ErrUnsupportedContentType", err)
 	}
 }
@@ -80,7 +81,7 @@ func TestDownloadRejectsContentLengthOverLimit(t *testing.T) {
 	defer server.Close()
 
 	downloader := newTestDownloader(server.Client())
-	_, err := downloader.Download(context.Background(), Request{
+	_, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"audio/mpeg"},
 		MaxBytes:            1024,
@@ -90,7 +91,7 @@ func TestDownloadRejectsContentLengthOverLimit(t *testing.T) {
 	if err == nil {
 		t.Fatal("Download(oversized content-length) error = nil, want file too large")
 	}
-	if !errors.Is(err, ErrFileTooLarge) {
+	if !errors.Is(err, httpdownload.ErrFileTooLarge) {
 		t.Fatalf("Download(oversized content-length) error = %v, want ErrFileTooLarge", err)
 	}
 }
@@ -103,7 +104,7 @@ func TestDownloadStopsWhenStreamingBodyExceedsLimit(t *testing.T) {
 	defer server.Close()
 
 	downloader := newTestDownloader(server.Client())
-	_, err := downloader.Download(context.Background(), Request{
+	_, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"audio/mpeg"},
 		MaxBytes:            4,
@@ -113,7 +114,7 @@ func TestDownloadStopsWhenStreamingBodyExceedsLimit(t *testing.T) {
 	if err == nil {
 		t.Fatal("Download(stream over max bytes) error = nil, want file too large")
 	}
-	if !errors.Is(err, ErrFileTooLarge) {
+	if !errors.Is(err, httpdownload.ErrFileTooLarge) {
 		t.Fatalf("Download(stream over max bytes) error = %v, want ErrFileTooLarge", err)
 	}
 }
@@ -125,7 +126,7 @@ func TestDownloadRejectsHTTPFailureStatus(t *testing.T) {
 	defer server.Close()
 
 	downloader := newTestDownloader(server.Client())
-	_, err := downloader.Download(context.Background(), Request{
+	_, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"application/pdf"},
 		MaxBytes:            1024,
@@ -135,7 +136,7 @@ func TestDownloadRejectsHTTPFailureStatus(t *testing.T) {
 	if err == nil {
 		t.Fatal("Download(HTTP 410) error = nil, want HTTP status error")
 	}
-	if !errors.Is(err, ErrHTTPStatus) {
+	if !errors.Is(err, httpdownload.ErrHTTPStatus) {
 		t.Fatalf("Download(HTTP 410) error = %v, want ErrHTTPStatus", err)
 	}
 }
@@ -147,7 +148,7 @@ func TestDownloadEnforcesRequestTimeout(t *testing.T) {
 	defer server.Close()
 
 	downloader := newTestDownloader(server.Client())
-	_, err := downloader.Download(context.Background(), Request{
+	_, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"application/pdf"},
 		MaxBytes:            1024,
@@ -157,7 +158,7 @@ func TestDownloadEnforcesRequestTimeout(t *testing.T) {
 	if err == nil {
 		t.Fatal("Download(timeout) error = nil, want timeout")
 	}
-	if !errors.Is(err, ErrTimeout) {
+	if !errors.Is(err, httpdownload.ErrTimeout) {
 		t.Fatalf("Download(timeout) error = %v, want ErrTimeout", err)
 	}
 }
@@ -169,7 +170,7 @@ func TestDownloadUsesSafeDefaultsWhenOptionalLimitsAreUnset(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := newTestDownloader(nil).Download(context.Background(), Request{URL: server.URL})
+	got, err := newTestDownloader(nil).Download(context.Background(), httpdownload.Request{URL: server.URL})
 	if err != nil {
 		t.Fatalf("Download(default options) error = %v, want nil", err)
 	}
@@ -189,7 +190,7 @@ func TestDownloadAcceptsBodyAtExactByteLimit(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := newTestDownloader(server.Client()).Download(context.Background(), Request{
+	got, err := newTestDownloader(server.Client()).Download(context.Background(), httpdownload.Request{
 		URL:      server.URL,
 		MaxBytes: int64(len(body)),
 	})
@@ -209,7 +210,7 @@ func TestDownloadNormalizesMalformedContentTypeHeader(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := newTestDownloader(server.Client()).Download(context.Background(), Request{
+	got, err := newTestDownloader(server.Client()).Download(context.Background(), httpdownload.Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"text/plain ; bad"},
 	})
@@ -222,9 +223,12 @@ func TestDownloadNormalizesMalformedContentTypeHeader(t *testing.T) {
 }
 
 func TestDownloadReturnsBodyReadError(t *testing.T) {
-	downloader := New(Options{HTTPClient: &http.Client{Transport: staticDownloadTransport{}}, Policy: egress.TestPolicy()})
+	downloader := httpdownload.New(httpdownload.Options{
+		HTTPClient: &http.Client{Transport: staticDownloadTransport{}},
+		Policy:     egress.TestPolicy(),
+	})
 
-	_, err := downloader.Download(context.Background(), Request{URL: "https://example.test/file"})
+	_, err := downloader.Download(context.Background(), httpdownload.Request{URL: "https://example.test/file"})
 	if err == nil {
 		t.Fatal("Download(body read failure) error = nil, want read error")
 	}
@@ -237,7 +241,9 @@ func TestDownloadHonorsCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := New(Options{}).Download(ctx, Request{URL: "http://127.0.0.1/never-called"})
+	_, err := httpdownload.New(httpdownload.Options{}).Download(
+		ctx, httpdownload.Request{URL: "http://127.0.0.1/never-called"},
+	)
 	if err == nil {
 		t.Fatal("Download(canceled context) error = nil, want context canceled")
 	}
@@ -276,6 +282,6 @@ func writeHTTPBody(t *testing.T, w http.ResponseWriter, body string) {
 	}
 }
 
-func newTestDownloader(client *http.Client) *Downloader {
-	return New(Options{HTTPClient: client, Policy: egress.TestPolicy()})
+func newTestDownloader(client *http.Client) *httpdownload.Downloader {
+	return httpdownload.New(httpdownload.Options{HTTPClient: client, Policy: egress.TestPolicy()})
 }

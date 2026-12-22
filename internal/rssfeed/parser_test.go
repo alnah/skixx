@@ -1,4 +1,4 @@
-package rssfeed
+package rssfeed_test
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/alnah/skixx/internal/rssfeed"
 )
 
 func TestParseRSSMapsEnclosuresAndITunesDuration(t *testing.T) {
@@ -25,23 +27,23 @@ func TestParseRSSMapsEnclosuresAndITunesDuration(t *testing.T) {
   </channel>
 </rss>`
 
-	feed, err := NewParser().Parse(context.Background(), strings.NewReader(feedXML), ParseOptions{
+	feed, err := rssfeed.NewParser().Parse(context.Background(), strings.NewReader(feedXML), rssfeed.ParseOptions{
 		FeedURL: "https://podcasts.example/feed.xml",
 	})
 	if err != nil {
 		t.Fatalf("Parse(RSS podcast feed) error = %v, want nil", err)
 	}
 
-	want := Feed{
+	want := rssfeed.Feed{
 		Title: "Skixx Radio",
 		URL:   "https://podcasts.example/feed.xml",
-		Items: []Item{
+		Items: []rssfeed.Item{
 			{
 				Title:    "Episode 17",
 				Link:     "https://podcasts.example/episodes/17",
 				GUID:     "episode-17",
 				Duration: time.Hour + 2*time.Minute + 3*time.Second,
-				Enclosures: []Enclosure{
+				Enclosures: []rssfeed.Enclosure{
 					{
 						URL:    "https://cdn.example/episode-17.mp3",
 						Type:   "audio/mpeg",
@@ -66,19 +68,19 @@ func TestParseAtomMapsEnclosureLinks(t *testing.T) {
   </entry>
 </feed>`
 
-	feed, err := NewParser().Parse(context.Background(), strings.NewReader(feedXML), ParseOptions{})
+	feed, err := rssfeed.NewParser().Parse(context.Background(), strings.NewReader(feedXML), rssfeed.ParseOptions{})
 	if err != nil {
 		t.Fatalf("Parse(Atom feed) error = %v, want nil", err)
 	}
 
-	want := Feed{
+	want := rssfeed.Feed{
 		Title: "Atom Audio",
-		Items: []Item{
+		Items: []rssfeed.Item{
 			{
 				Title: "Atom Episode",
 				Link:  "https://podcasts.example/atom-episode",
 				GUID:  "tag:podcasts.example,2026:atom-episode",
-				Enclosures: []Enclosure{
+				Enclosures: []rssfeed.Enclosure{
 					{URL: "https://cdn.example/atom-episode.ogg", Type: "audio/ogg", Length: 3456},
 				},
 			},
@@ -108,20 +110,20 @@ func TestParseJSONFeedMapsAttachments(t *testing.T) {
   ]
 }`
 
-	feed, err := NewParser().Parse(context.Background(), strings.NewReader(feedJSON), ParseOptions{})
+	feed, err := rssfeed.NewParser().Parse(context.Background(), strings.NewReader(feedJSON), rssfeed.ParseOptions{})
 	if err != nil {
 		t.Fatalf("Parse(JSON feed) error = %v, want nil", err)
 	}
 
-	want := Feed{
+	want := rssfeed.Feed{
 		Title: "JSON Audio",
-		Items: []Item{
+		Items: []rssfeed.Item{
 			{
 				Title:    "JSON Episode",
 				Link:     "https://podcasts.example/json-episode",
 				GUID:     "json-episode",
 				Duration: 125 * time.Second,
-				Enclosures: []Enclosure{
+				Enclosures: []rssfeed.Enclosure{
 					{URL: "https://cdn.example/json-episode.m4a", Type: "audio/mp4", Length: 7890},
 				},
 			},
@@ -144,19 +146,19 @@ func TestParseRSSMapsPlainSecondsAndInvalidLengthAsZero(t *testing.T) {
   </channel>
 </rss>`
 
-	feed, err := NewParser().Parse(context.Background(), strings.NewReader(feedXML), ParseOptions{})
+	feed, err := rssfeed.NewParser().Parse(context.Background(), strings.NewReader(feedXML), rssfeed.ParseOptions{})
 	if err != nil {
 		t.Fatalf("Parse(RSS edge-case feed) error = %v, want nil", err)
 	}
 
-	want := Feed{
+	want := rssfeed.Feed{
 		Title: "RSS Edge Cases",
-		Items: []Item{
+		Items: []rssfeed.Item{
 			{
 				Title:    "Seconds only",
 				GUID:     "seconds-only",
 				Duration: 125 * time.Second,
-				Enclosures: []Enclosure{
+				Enclosures: []rssfeed.Enclosure{
 					{URL: "https://cdn.example/seconds.mp3", Type: "audio/mpeg"},
 				},
 			},
@@ -169,7 +171,7 @@ func TestParseHonorsCanceledContextBeforeRead(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := NewParser().Parse(ctx, strings.NewReader(`<rss></rss>`), ParseOptions{})
+	_, err := rssfeed.NewParser().Parse(ctx, strings.NewReader(`<rss></rss>`), rssfeed.ParseOptions{})
 	if err == nil {
 		t.Fatal("Parse(canceled context) error = nil, want context canceled")
 	}
@@ -180,19 +182,19 @@ func TestParseHonorsCanceledContextBeforeRead(t *testing.T) {
 
 func TestParseRejectsFeedOverMaxBytes(t *testing.T) {
 	reader := strings.NewReader(`{"title":"too large"}`)
-	_, err := NewParser().Parse(context.Background(), reader, ParseOptions{MaxBytes: 4})
+	_, err := rssfeed.NewParser().Parse(context.Background(), reader, rssfeed.ParseOptions{MaxBytes: 4})
 	if err == nil {
 		t.Fatal("Parse(feed over max bytes) error = nil, want size error")
 	}
 }
 
 func TestParseMalformedJSONFeedReturnsSemanticError(t *testing.T) {
-	_, err := NewParser().Parse(context.Background(), strings.NewReader(`{"items":`), ParseOptions{})
+	_, err := rssfeed.NewParser().Parse(context.Background(), strings.NewReader(`{"items":`), rssfeed.ParseOptions{})
 	if err == nil {
 		t.Fatal("Parse(malformed JSON feed) error = nil, want malformed feed error")
 	}
-	if !errors.Is(err, ErrMalformedFeed) {
-		t.Fatalf("Parse(malformed JSON feed) error = %v, want ErrMalformedFeed", err)
+	if !errors.Is(err, rssfeed.ErrMalformedFeed) {
+		t.Fatalf("Parse(malformed JSON feed) error = %v, want rssfeed.ErrMalformedFeed", err)
 	}
 }
 
@@ -204,7 +206,7 @@ func TestParseJSONFeedWithoutAttachmentsMapsEmptyEnclosures(t *testing.T) {
   "items": [{"id":"note-1","content_text":"short note"}]
 }`
 
-	feed, err := NewParser().Parse(context.Background(), strings.NewReader(feedJSON), ParseOptions{})
+	feed, err := rssfeed.NewParser().Parse(context.Background(), strings.NewReader(feedJSON), rssfeed.ParseOptions{})
 	if err != nil {
 		t.Fatalf("Parse(JSON feed without attachments) error = %v, want nil", err)
 	}
@@ -217,16 +219,18 @@ func TestParseJSONFeedWithoutAttachmentsMapsEmptyEnclosures(t *testing.T) {
 }
 
 func TestParseMalformedFeedReturnsSemanticError(t *testing.T) {
-	_, err := NewParser().Parse(context.Background(), strings.NewReader(`<rss><channel><item>`), ParseOptions{})
+	_, err := rssfeed.NewParser().Parse(
+		context.Background(), strings.NewReader(`<rss><channel><item>`), rssfeed.ParseOptions{},
+	)
 	if err == nil {
 		t.Fatal("Parse(malformed feed) error = nil, want malformed feed error")
 	}
-	if !errors.Is(err, ErrMalformedFeed) {
-		t.Fatalf("Parse(malformed feed) error = %v, want ErrMalformedFeed", err)
+	if !errors.Is(err, rssfeed.ErrMalformedFeed) {
+		t.Fatalf("Parse(malformed feed) error = %v, want rssfeed.ErrMalformedFeed", err)
 	}
 }
 
-func assertFeed(t *testing.T, got Feed, want Feed) {
+func assertFeed(t *testing.T, got rssfeed.Feed, want rssfeed.Feed) {
 	t.Helper()
 
 	if diff := cmp.Diff(want, got); diff != "" {

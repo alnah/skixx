@@ -1,4 +1,4 @@
-package config
+package config_test
 
 import (
 	"testing"
@@ -6,11 +6,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/alnah/skixx/internal/config"
 	"github.com/alnah/skixx/internal/limits"
 )
 
 func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {
-	base := RuntimeConfig{
+	base := config.RuntimeConfig{
 		BrowserBin: "/usr/bin/base-chrome",
 		Limits: limits.Options{
 			Timeout:   3 * time.Second,
@@ -21,8 +22,8 @@ func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {
 			RetryMax:  3 * time.Second,
 		},
 	}
-	file := FileConfig{
-		Browser: BrowserConfig{Bin: "/opt/file-chrome"},
+	file := config.FileConfig{
+		Browser: config.BrowserConfig{Bin: "/opt/file-chrome"},
 		Limits: limits.Options{
 			Timeout:   7 * time.Second,
 			Limit:     7,
@@ -36,15 +37,15 @@ func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		file        FileConfig
-		flags       FieldSet
-		wantRuntime RuntimeConfig
-		wantApplied FieldSet
+		file        config.FileConfig
+		flags       config.FieldSet
+		wantRuntime config.RuntimeConfig
+		wantApplied config.FieldSet
 	}{
 		{
 			name:        "applies every present file field without flags",
 			file:        file,
-			wantRuntime: RuntimeConfig{BrowserBin: file.Browser.Bin, Limits: file.Limits},
+			wantRuntime: config.RuntimeConfig{BrowserBin: file.Browser.Bin, Limits: file.Limits},
 			wantApplied: allMergedFieldsApplied(),
 		},
 		{
@@ -52,16 +53,16 @@ func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {
 			file:        file,
 			flags:       allMergedFieldsApplied(),
 			wantRuntime: base,
-			wantApplied: FieldSet{},
+			wantApplied: config.FieldSet{},
 		},
 		{
 			name: "explicit zero limit values are applied",
-			file: FileConfig{
+			file: config.FileConfig{
 				Limits:   limits.Options{},
-				Presence: FileConfigPresence{Limits: allLimitFieldsPresent()},
+				Presence: config.FileConfigPresence{Limits: allLimitFieldsPresent()},
 			},
-			wantRuntime: RuntimeConfig{BrowserBin: base.BrowserBin, Limits: limits.Options{}},
-			wantApplied: FieldSet{
+			wantRuntime: config.RuntimeConfig{BrowserBin: base.BrowserBin, Limits: limits.Options{}},
+			wantApplied: config.FieldSet{
 				Timeout:   true,
 				Limit:     true,
 				MaxBytes:  true,
@@ -72,21 +73,21 @@ func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {
 		},
 		{
 			name: "marks exactly applied fields",
-			file: FileConfig{
-				Browser: BrowserConfig{Bin: "/opt/partial-chrome"},
+			file: config.FileConfig{
+				Browser: config.BrowserConfig{Bin: "/opt/partial-chrome"},
 				Limits: limits.Options{
 					MaxBytes: 42,
 					RetryMax: 4 * time.Second,
 				},
-				Presence: FileConfigPresence{
+				Presence: config.FileConfigPresence{
 					BrowserBin: true,
-					Limits: LimitsConfigPresence{
+					Limits: config.LimitsConfigPresence{
 						MaxBytes: true,
 						RetryMax: true,
 					},
 				},
 			},
-			wantRuntime: RuntimeConfig{
+			wantRuntime: config.RuntimeConfig{
 				BrowserBin: "/opt/partial-chrome",
 				Limits: limits.Options{
 					Timeout:   base.Limits.Timeout,
@@ -97,13 +98,13 @@ func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {
 					RetryMax:  4 * time.Second,
 				},
 			},
-			wantApplied: FieldSet{BrowserBin: true, MaxBytes: true, RetryMax: true},
+			wantApplied: config.FieldSet{BrowserBin: true, MaxBytes: true, RetryMax: true},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gotRuntime, gotApplied := MergeFileConfig(base, tt.file, tt.flags)
+			gotRuntime, gotApplied := config.MergeFileConfig(base, tt.file, tt.flags)
 			if diff := cmp.Diff(tt.wantRuntime, gotRuntime); diff != "" {
 				t.Fatalf("MergeFileConfig() runtime mismatch (-want +got):\n%s", diff)
 			}
@@ -114,8 +115,8 @@ func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {
 	}
 }
 
-func allMergedFieldsApplied() FieldSet {
-	return FieldSet{
+func allMergedFieldsApplied() config.FieldSet {
+	return config.FieldSet{
 		BrowserBin: true,
 		Timeout:    true,
 		Limit:      true,

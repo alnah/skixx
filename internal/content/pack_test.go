@@ -1,18 +1,20 @@
-package content
+package content_test
 
 import (
 	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/alnah/skixx/internal/content"
 )
 
 func TestPackJSONIncludesContractFields(t *testing.T) {
-	pack := Pack{
-		Type: TypeContentPack,
-		Items: []Item{
+	pack := content.Pack{
+		Type: content.TypeContentPack,
+		Items: []content.Item{
 			{
-				Kind:       KindPage,
+				Kind:       content.KindPage,
 				URL:        "https://example.fr/article",
 				Title:      "Example title",
 				Text:       "complete page text requested by the agent",
@@ -20,10 +22,10 @@ func TestPackJSONIncludesContractFields(t *testing.T) {
 				Metadata: map[string]any{
 					"source": "http",
 				},
-				Warnings: []Warning{WarningOCRUsed},
+				Warnings: []content.Warning{content.WarningOCRUsed},
 			},
 		},
-		Warnings: []Warning{WarningPartialContent},
+		Warnings: []content.Warning{content.WarningPartialContent},
 	}
 
 	encoded, err := json.Marshal(pack)
@@ -57,28 +59,28 @@ func TestPackJSONIncludesContractFields(t *testing.T) {
 }
 
 func TestItemKindJSONRoundTrip(t *testing.T) {
-	kinds := []Kind{
-		KindPage,
-		KindPDF,
-		KindImage,
-		KindVideo,
-		KindAudio,
-		KindPodcast,
-		KindSocialPost,
-		KindSocialThread,
-		KindSocialProfile,
-		KindFeed,
-		KindFile,
+	kinds := []content.Kind{
+		content.KindPage,
+		content.KindPDF,
+		content.KindImage,
+		content.KindVideo,
+		content.KindAudio,
+		content.KindPodcast,
+		content.KindSocialPost,
+		content.KindSocialThread,
+		content.KindSocialProfile,
+		content.KindFeed,
+		content.KindFile,
 	}
 
 	for _, kind := range kinds {
 		t.Run(string(kind), func(t *testing.T) {
-			encoded, err := json.Marshal(Item{Kind: kind})
+			encoded, err := json.Marshal(content.Item{Kind: kind})
 			if err != nil {
 				t.Fatalf("marshal item: %v", err)
 			}
 
-			var decoded Item
+			var decoded content.Item
 			if err := json.Unmarshal(encoded, &decoded); err != nil {
 				t.Fatalf("decode item: %v", err)
 			}
@@ -90,17 +92,17 @@ func TestItemKindJSONRoundTrip(t *testing.T) {
 }
 
 func TestWarningsUseTechnicalFactCodes(t *testing.T) {
-	warnings := []Warning{
-		WarningTimeout,
-		WarningLoginRequired,
-		WarningCaptchaPossible,
-		WarningNoTranscriptFound,
-		WarningFileTooLarge,
-		WarningPartialContent,
-		WarningToolMissing,
-		WarningProviderRateLimited,
-		WarningOCRUsed,
-		WarningOCRFailed,
+	warnings := []content.Warning{
+		content.WarningTimeout,
+		content.WarningLoginRequired,
+		content.WarningCaptchaPossible,
+		content.WarningNoTranscriptFound,
+		content.WarningFileTooLarge,
+		content.WarningPartialContent,
+		content.WarningToolMissing,
+		content.WarningProviderRateLimited,
+		content.WarningOCRUsed,
+		content.WarningOCRFailed,
 	}
 
 	for _, warning := range warnings {
@@ -110,7 +112,7 @@ func TestWarningsUseTechnicalFactCodes(t *testing.T) {
 				t.Fatalf("marshal warning: %v", err)
 			}
 
-			var decoded Warning
+			var decoded content.Warning
 			if err := json.Unmarshal(encoded, &decoded); err != nil {
 				t.Fatalf("decode warning: %v", err)
 			}
@@ -143,12 +145,12 @@ func TestUnknownOptionalJSONFieldsDoNotBreakDecoding(t *testing.T) {
 		"unknown_top_level": "ignored"
 	}`)
 
-	var pack Pack
+	var pack content.Pack
 	if err := json.Unmarshal(raw, &pack); err != nil {
 		t.Fatalf("decode content pack with unknown optional fields: %v", err)
 	}
-	if pack.Type != TypeContentPack {
-		t.Fatalf("type = %q, want %q", pack.Type, TypeContentPack)
+	if pack.Type != content.TypeContentPack {
+		t.Fatalf("type = %q, want %q", pack.Type, content.TypeContentPack)
 	}
 	if len(pack.Items) != 1 {
 		t.Fatalf("items len = %d, want 1", len(pack.Items))

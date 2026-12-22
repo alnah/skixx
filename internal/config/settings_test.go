@@ -1,10 +1,12 @@
-package config
+package config_test
 
 import (
 	"bytes"
 	"log/slog"
 	"strings"
 	"testing"
+
+	"github.com/alnah/skixx/internal/config"
 )
 
 func TestLoadFromEnvReadsProviderSecretsWithoutLoggingValues(t *testing.T) {
@@ -23,7 +25,7 @@ func TestLoadFromEnvReadsProviderSecretsWithoutLoggingValues(t *testing.T) {
 	var logOutput bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logOutput, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
-	credentials, settings, err := LoadFromEnv(logger)
+	credentials, settings, err := config.LoadFromEnv(logger)
 	if err != nil {
 		t.Fatalf("load settings from env: %v", err)
 	}

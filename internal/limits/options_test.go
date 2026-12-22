@@ -1,12 +1,14 @@
-package limits
+package limits_test
 
 import (
 	"testing"
 	"time"
+
+	"github.com/alnah/skixx/internal/limits"
 )
 
 func TestDefaultOptionsUseConservativeRootLimits(t *testing.T) {
-	options := DefaultOptions()
+	options := limits.DefaultOptions()
 
 	if options.Timeout != 30*time.Second {
 		t.Fatalf("timeout = %s, want 30s", options.Timeout)

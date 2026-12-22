@@ -1,4 +1,4 @@
-package youtube
+package youtube_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/youtube"
 )
 
 // TestVideoDetailsMapsDocumentedMetadata pins the contract derived from the
@@ -259,7 +260,7 @@ func TestVideoDetailsReportsDocumentedAPIErrors(t *testing.T) {
 
 			client := newYouTubeTestClient(server.URL)
 
-			pack, err := client.VideoDetails(context.Background(), VideoDetailsOptions{
+			pack, err := client.VideoDetails(context.Background(), youtube.VideoDetailsOptions{
 				IDs: []string{"dQw4w9WgXcQ"},
 			})
 			if err == nil {
@@ -293,7 +294,7 @@ func fetchYouTubeVideoItems(t *testing.T, ids []string, body string) []content.I
 
 	client := newYouTubeTestClient(server.URL)
 
-	pack, err := client.VideoDetails(context.Background(), VideoDetailsOptions{IDs: ids})
+	pack, err := client.VideoDetails(context.Background(), youtube.VideoDetailsOptions{IDs: ids})
 	if err != nil {
 		t.Fatalf("VideoDetails error = %v, want nil", err)
 	}

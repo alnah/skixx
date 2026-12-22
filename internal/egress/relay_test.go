@@ -1,4 +1,4 @@
-package egress
+package egress_test
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"net"
 	"testing"
 	"time"
+
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestCDPRelayForwardsTCP(t *testing.T) {
@@ -30,7 +32,7 @@ func TestCDPRelayForwardsTCP(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
-	relay := &CDPRelay{Target: target.Addr().String()}
+	relay := &egress.CDPRelay{Target: target.Addr().String()}
 	go func() { done <- relay.Serve(ctx, listener) }()
 
 	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", listener.Addr().String())
@@ -66,14 +68,14 @@ func TestCDPRelayRejectsInvalidTarget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen relay: %v", err)
 	}
-	relay := &CDPRelay{Target: "invalid"}
+	relay := &egress.CDPRelay{Target: "invalid"}
 	if err := relay.Serve(context.Background(), listener); err == nil {
 		t.Fatal("Serve(invalid target) error = nil")
 	}
 }
 
 func TestCDPRelayNilListener(t *testing.T) {
-	relay := &CDPRelay{Target: "127.0.0.1:1"}
+	relay := &egress.CDPRelay{Target: "127.0.0.1:1"}
 	if err := relay.Serve(context.Background(), nil); err == nil {
 		t.Fatal("Serve(nil listener) error = nil")
 	}

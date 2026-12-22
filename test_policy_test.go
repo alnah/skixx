@@ -2,55 +2,30 @@ package skixx_test
 
 import (
 	"bufio"
+	"bytes"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 )
 
-// legacyInternalTestFiles freezes the existing same-package test files.
-// New tests belong in an external _test package. Reduce a count when an
-// internal test moves to the public boundary; do not increase it without an
-// explicit review rationale.
-var legacyInternalTestFiles = map[string]int{
-	"internal/audit":         5,
-	"internal/browser":       95,
-	"internal/cli":           180,
-	"internal/config":        8,
-	"internal/content":       2,
-	"internal/egress":        5,
-	"internal/extract":       1,
-	"internal/htmltext":      1,
-	"internal/httpdownload":  4,
-	"internal/limits":        1,
-	"internal/oci":           5,
-	"internal/pagewarn":      1,
-	"internal/pdf2txt":       10,
-	"internal/podcast":       10,
-	"internal/rssfeed":       1,
-	"internal/supervisor":    18,
-	"internal/tools":         1,
-	"internal/transcription": 11,
-	"internal/webfetch":      1,
-	"internal/websearch":     11,
-	"internal/youtube":       3,
-	"internal/ytdlp":         12,
-}
+const internalTestAllowlistPath = "testdata/internal-test-allowlist.txt"
 
 func TestNewTestsUseExternalPackage(t *testing.T) {
-	got := countInternalTestFiles(t)
+	allowed := loadInternalTestAllowlist(t, internalTestAllowlistPath)
+	got := internalTestFiles(t)
 	var problems []string
-	for dir, want := range legacyInternalTestFiles {
-		if have := got[dir]; have != want {
-			problems = append(problems, dir+": have "+strconv.Itoa(have)+" internal test files, want "+strconv.Itoa(want))
+	for path := range got {
+		if _, ok := allowed[path]; !ok {
+			problems = append(problems, path+": new same-package test; use package "+filepath.Base(filepath.Dir(path))+"_test")
 		}
-		delete(got, dir)
 	}
-	for dir, have := range got {
-		problems = append(problems, dir+": unexpected internal test package with "+strconv.Itoa(have)+" file(s)")
+	for path := range allowed {
+		if _, ok := got[path]; !ok {
+			problems = append(problems, path+": stale allowlist entry; remove it from "+internalTestAllowlistPath)
+		}
 	}
 	sort.Strings(problems)
 	if len(problems) > 0 {
@@ -58,10 +33,47 @@ func TestNewTestsUseExternalPackage(t *testing.T) {
 	}
 }
 
-func countInternalTestFiles(t *testing.T) map[string]int {
+func loadInternalTestAllowlist(t *testing.T, path string) map[string]string {
 	t.Helper()
 
-	counts := map[string]int{}
+	content, err := os.ReadFile(path) //nolint:gosec // Test reads the fixed repository allowlist.
+	if err != nil {
+		t.Fatalf("read internal test allowlist: %v", err)
+	}
+	allowed := map[string]string{}
+	scanner := bufio.NewScanner(bytes.NewReader(content))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		filePath, reason, ok := strings.Cut(line, "|")
+		if !ok {
+			t.Fatalf("malformed allowlist line %q: want path | reason", line)
+		}
+		filePath = strings.TrimSpace(filePath)
+		reason = strings.TrimSpace(reason)
+		if filePath == "" || reason == "" {
+			t.Fatalf("allowlist line %q: path and reason required", line)
+		}
+		if !strings.HasPrefix(filePath, "internal/") || strings.Contains(filePath, "..") {
+			t.Fatalf("allowlist path %q must stay under internal/", filePath)
+		}
+		if _, duplicate := allowed[filePath]; duplicate {
+			t.Fatalf("duplicate allowlist entry %q", filePath)
+		}
+		allowed[filePath] = reason
+	}
+	if err := scanner.Err(); err != nil {
+		t.Fatalf("scan internal test allowlist: %v", err)
+	}
+	return allowed
+}
+
+func internalTestFiles(t *testing.T) map[string]struct{} {
+	t.Helper()
+
+	files := map[string]struct{}{}
 	err := filepath.WalkDir("internal", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -72,14 +84,14 @@ func countInternalTestFiles(t *testing.T) map[string]int {
 		pkg := testPackageName(t, path)
 		dir := filepath.Dir(path)
 		if pkg != filepath.Base(dir)+"_test" {
-			counts[dir]++
+			files[filepath.ToSlash(path)] = struct{}{}
 		}
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("walk internal tests: %v", err)
 	}
-	return counts
+	return files
 }
 
 func testPackageName(t *testing.T, path string) string {

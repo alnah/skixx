@@ -311,3 +311,23 @@ func TestVideoItemMetadataFullContract(t *testing.T) {
 		assertMetadataAbsent(t, empty, key)
 	}
 }
+
+func assertMetadataEqual[T comparable](t *testing.T, metadata map[string]any, key string, want T) {
+	t.Helper()
+
+	got, ok := metadata[key].(T)
+	if !ok {
+		t.Fatalf("metadata[%q] = %#v (%T), want %T %#v", key, metadata[key], metadata[key], want, want)
+	}
+	if got != want {
+		t.Fatalf("metadata[%q] = %#v, want %#v", key, got, want)
+	}
+}
+
+func assertMetadataAbsent(t *testing.T, metadata map[string]any, key string) {
+	t.Helper()
+
+	if value, ok := metadata[key]; ok {
+		t.Fatalf("metadata[%q] = %#v, want key absent", key, value)
+	}
+}

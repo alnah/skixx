@@ -13,7 +13,12 @@ concurrency paths. Write or update tests with each behaviour change.
   boundary.
 - Keep a same-package test only for a complex unexported parser, security
   check, or lifecycle unit that has no public seam. Document the reason in the
-  test file and keep it focused on behaviour, not branch padding.
+  test file or its entry in `testdata/internal-test-allowlist.txt`, and keep it
+  focused on behaviour, not branch padding.
+- The allowlist is an explicit file ledger, not a count budget. Do not add
+  entries; remove an entry when its test moves to an external `_test` package.
+  The policy test rejects new same-package files, stale or duplicate entries,
+  and entries without a reason.
 - Do not test a private helper that only wraps exported behaviour. Exercise the
   exported command or client path instead.
 - Do not add dead assertions, test-local reimplementations of production logic,

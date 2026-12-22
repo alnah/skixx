@@ -1,10 +1,14 @@
-package config
+package config_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/alnah/skixx/internal/config"
+)
 
 //nolint:gocyclo // Test keeps load, presence and merge assertions explicit.
 func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
-	got, err := LoadFile(writeConfigFile(t, `{
+	got, err := config.LoadFile(writeConfigFile(t, `{
 		"browser": {
 			"backend": "podman",
 			"isolation": "container",
@@ -35,7 +39,7 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 		t.Fatalf("LoadFile() presence = %#v", got.Presence)
 	}
 
-	base := RuntimeConfig{
+	base := config.RuntimeConfig{
 		BrowserBin:             "/base/chrome",
 		BrowserBackend:         "auto",
 		BrowserIsolation:       "host",
@@ -45,7 +49,7 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 		BrowserImage:           "base/image",
 		BrowserSeccompProfile:  "/base/seccomp.json",
 	}
-	merged, applied := MergeFileConfig(base, got, FieldSet{})
+	merged, applied := config.MergeFileConfig(base, got, config.FieldSet{})
 	if merged.BrowserBackend != "podman" || merged.BrowserIsolation != "container" ||
 		merged.BrowserMode != "approval" || len(merged.BrowserApprovalHosts) != 1 ||
 		len(merged.BrowserCriticalActions) != 2 || len(merged.BrowserAllowHosts) != 1 ||

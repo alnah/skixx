@@ -1,4 +1,4 @@
-package config
+package config_test
 
 import (
 	"errors"
@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/alnah/skixx/internal/config"
 )
 
 func TestLoadFileAcceptsPhase3SecurityConfig(t *testing.T) {
@@ -28,18 +30,18 @@ func TestLoadFileAcceptsPhase3SecurityConfig(t *testing.T) {
 		}
 	}`
 
-	got, err := LoadFile(writeConfigFile(t, configJSON))
+	got, err := config.LoadFile(writeConfigFile(t, configJSON))
 	if err != nil {
 		t.Fatalf("LoadFile(valid Phase 3 security config) error = %v, want nil", err)
 	}
 
-	wantBrowser := BrowserConfig{
+	wantBrowser := config.BrowserConfig{
 		Backend:         "auto",
 		Isolation:       "container",
 		Mode:            "readonly",
 		ApprovalHosts:   []string{"example.org"},
 		CriticalActions: []string{"download", "input", "connect"},
-		Network: NetworkConfig{
+		Network: config.NetworkConfig{
 			AllowHosts: []string{"example.org"},
 			AllowPorts: []int{80, 443},
 		},
@@ -47,7 +49,7 @@ func TestLoadFileAcceptsPhase3SecurityConfig(t *testing.T) {
 	if diff := cmp.Diff(wantBrowser, got.Browser); diff != "" {
 		t.Fatalf("LoadFile(browser) mismatch (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff(AuditConfig{MaxBytes: 104857600, Retention: 720 * time.Hour}, got.Audit); diff != "" {
+	if diff := cmp.Diff(config.AuditConfig{MaxBytes: 104857600, Retention: 720 * time.Hour}, got.Audit); diff != "" {
 		t.Fatalf("LoadFile(audit) mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -81,7 +83,7 @@ func TestLoadFileAcceptsPhase3SecurityVariants(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := LoadFile(writeConfigFile(t, tt.json)); err != nil {
+			if _, err := config.LoadFile(writeConfigFile(t, tt.json)); err != nil {
 				t.Fatalf("LoadFile(%s) error = %v, want nil", tt.name, err)
 			}
 		})
@@ -148,11 +150,11 @@ func TestLoadFileRejectsInvalidPhase3Values(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := LoadFile(writeConfigFile(t, tt.json))
+			_, err := config.LoadFile(writeConfigFile(t, tt.json))
 			if err == nil {
 				t.Fatalf("LoadFile(%s) error = nil, want validation error", tt.name)
 			}
-			if errors.Is(err, ErrUnsupportedConfigField) {
+			if errors.Is(err, config.ErrUnsupportedConfigField) {
 				t.Fatalf(
 					"LoadFile(%s) error = %v, want validation of known field %q, not unsupported field",
 					tt.name,
@@ -177,14 +179,14 @@ func TestLoadFileAcceptsPhase3NetworkPortBoundaries(t *testing.T) {
 		}
 	}`
 
-	if _, err := LoadFile(writeConfigFile(t, configJSON)); err != nil {
+	if _, err := config.LoadFile(writeConfigFile(t, configJSON)); err != nil {
 		t.Fatalf("LoadFile(network port boundaries) error = %v, want nil", err)
 	}
 }
 
 func TestLoadFileRejectsUnknownAuditField(t *testing.T) {
-	_, err := LoadFile(writeConfigFile(t, `{"audit": {"unknown_setting": true}}`))
-	if !errors.Is(err, ErrUnsupportedConfigField) {
+	_, err := config.LoadFile(writeConfigFile(t, `{"audit": {"unknown_setting": true}}`))
+	if !errors.Is(err, config.ErrUnsupportedConfigField) {
 		t.Fatalf("LoadFile(unknown audit field) error = %v, want ErrUnsupportedConfigField", err)
 	}
 	if !strings.Contains(err.Error(), "unknown_setting") {
@@ -193,8 +195,8 @@ func TestLoadFileRejectsUnknownAuditField(t *testing.T) {
 }
 
 func TestLoadFileRejectsPhase3AllowLoopback(t *testing.T) {
-	_, err := LoadFile(writeConfigFile(t, `{"browser": {"network": {"allow_loopback": true}}}`))
-	if !errors.Is(err, ErrUnsupportedConfigField) {
+	_, err := config.LoadFile(writeConfigFile(t, `{"browser": {"network": {"allow_loopback": true}}}`))
+	if !errors.Is(err, config.ErrUnsupportedConfigField) {
 		t.Fatalf("LoadFile(allow_loopback) error = %v, want ErrUnsupportedConfigField", err)
 	}
 	if !strings.Contains(err.Error(), "allow_loopback") {

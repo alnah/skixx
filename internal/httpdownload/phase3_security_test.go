@@ -1,4 +1,4 @@
-package httpdownload
+package httpdownload_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpdownload"
 )
 
 func TestDownloadBlocksIPv4LoopbackWithoutRequest(t *testing.T) {
@@ -21,7 +22,9 @@ func TestDownloadBlocksIPv4LoopbackWithoutRequest(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := New(Options{}).Download(context.Background(), Request{URL: server.URL})
+	_, err := httpdownload.New(httpdownload.Options{}).Download(
+		context.Background(), httpdownload.Request{URL: server.URL},
+	)
 	if !errors.Is(err, egress.ErrBlockedDestination) {
 		t.Fatalf("Download(IPv4 loopback) error = %v, want ErrBlockedDestination", err)
 	}
@@ -38,7 +41,9 @@ func TestDownloadBlocksIPv6LoopbackWithoutRequest(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := New(Options{}).Download(context.Background(), Request{URL: server.URL})
+	_, err := httpdownload.New(httpdownload.Options{}).Download(
+		context.Background(), httpdownload.Request{URL: server.URL},
+	)
 	if !errors.Is(err, egress.ErrBlockedDestination) {
 		t.Fatalf("Download(IPv6 loopback) error = %v, want ErrBlockedDestination", err)
 	}
@@ -67,7 +72,9 @@ func TestDownloadRejectsInvalidDestinationsBeforeHTTPClient(t *testing.T) {
 			transport := &countingDownloadTransport{}
 			client := &http.Client{Transport: transport}
 
-			_, err := New(Options{HTTPClient: client}).Download(context.Background(), Request{URL: tt.url})
+			_, err := httpdownload.New(httpdownload.Options{HTTPClient: client}).Download(
+				context.Background(), httpdownload.Request{URL: tt.url},
+			)
 			if !errors.Is(err, tt.want) {
 				t.Fatalf("Download(%q) error = %v, want %v", tt.url, err, tt.want)
 			}
@@ -105,7 +112,9 @@ func TestDownloadBlocksPrivateDestinationsBeforeHTTPClient(t *testing.T) {
 			transport := &countingDownloadTransport{}
 			client := &http.Client{Transport: transport}
 
-			_, err := New(Options{HTTPClient: client}).Download(context.Background(), Request{URL: tt.url})
+			_, err := httpdownload.New(httpdownload.Options{HTTPClient: client}).Download(
+				context.Background(), httpdownload.Request{URL: tt.url},
+			)
 			if !errors.Is(err, egress.ErrBlockedDestination) {
 				t.Fatalf("Download(%s) error = %v, want ErrBlockedDestination", tt.url, err)
 			}
@@ -127,7 +136,7 @@ func TestDownloadLoopbackGuardHonorsCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := New(Options{}).Download(ctx, Request{URL: server.URL})
+	_, err := httpdownload.New(httpdownload.Options{}).Download(ctx, httpdownload.Request{URL: server.URL})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("Download(canceled loopback) error = %v, want context.Canceled", err)
 	}

@@ -1,4 +1,4 @@
-package httpdownload
+package httpdownload_test
 
 import (
 	"bytes"
@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpdownload"
 )
 
 // Retry contract: Options carries Attempts, RetryBase, and RetryMax. Attempts
@@ -47,12 +48,12 @@ func TestDownloadRetriesTransientHTTPStatuses(t *testing.T) {
 			}))
 			defer server.Close()
 
-			downloader := newRetryDownloader(server.Client(), Options{
+			downloader := newRetryDownloader(server.Client(), httpdownload.Options{
 				Attempts:  2,
 				RetryBase: time.Millisecond,
 				RetryMax:  2 * time.Millisecond,
 			})
-			got, err := downloader.Download(context.Background(), Request{
+			got, err := downloader.Download(context.Background(), httpdownload.Request{
 				URL:     server.URL,
 				Timeout: 5 * time.Second,
 			})
@@ -74,13 +75,13 @@ func TestDownloadRetriesTransientNetworkErrors(t *testing.T) {
 		failures: 1,
 		err:      &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET},
 	}
-	downloader := newRetryDownloader(&http.Client{Transport: transport}, Options{
+	downloader := newRetryDownloader(&http.Client{Transport: transport}, httpdownload.Options{
 		Attempts:  2,
 		RetryBase: time.Millisecond,
 		RetryMax:  2 * time.Millisecond,
 	})
 
-	got, err := downloader.Download(context.Background(), Request{
+	got, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:     "https://example.test/file",
 		Timeout: 5 * time.Second,
 	})
@@ -103,16 +104,16 @@ func TestDownloadStopsAfterExactAttemptsOnPersistentStatus(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := newRetryDownloader(server.Client(), Options{
+	downloader := newRetryDownloader(server.Client(), httpdownload.Options{
 		Attempts:  3,
 		RetryBase: time.Millisecond,
 		RetryMax:  2 * time.Millisecond,
 	})
-	_, err := downloader.Download(context.Background(), Request{
+	_, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:     server.URL,
 		Timeout: 5 * time.Second,
 	})
-	if !errors.Is(err, ErrHTTPStatus) {
+	if !errors.Is(err, httpdownload.ErrHTTPStatus) {
 		t.Fatalf("Download(persistent 503) error = %v, want ErrHTTPStatus", err)
 	}
 	if hits.Load() != 3 {
@@ -128,16 +129,16 @@ func TestDownloadDoesNotRetryPermanentHTTPStatus(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := newRetryDownloader(server.Client(), Options{
+	downloader := newRetryDownloader(server.Client(), httpdownload.Options{
 		Attempts:  3,
 		RetryBase: time.Millisecond,
 		RetryMax:  2 * time.Millisecond,
 	})
-	_, err := downloader.Download(context.Background(), Request{
+	_, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:     server.URL,
 		Timeout: 5 * time.Second,
 	})
-	if !errors.Is(err, ErrHTTPStatus) {
+	if !errors.Is(err, httpdownload.ErrHTTPStatus) {
 		t.Fatalf("Download(HTTP 404) error = %v, want ErrHTTPStatus", err)
 	}
 	if hits.Load() != 1 {
@@ -155,12 +156,12 @@ func TestDownloadWithoutRetriesUsesSingleAttempt(t *testing.T) {
 			}))
 			defer server.Close()
 
-			downloader := newRetryDownloader(server.Client(), Options{Attempts: attempts})
-			_, err := downloader.Download(context.Background(), Request{
+			downloader := newRetryDownloader(server.Client(), httpdownload.Options{Attempts: attempts})
+			_, err := downloader.Download(context.Background(), httpdownload.Request{
 				URL:     server.URL,
 				Timeout: 5 * time.Second,
 			})
-			if !errors.Is(err, ErrHTTPStatus) {
+			if !errors.Is(err, httpdownload.ErrHTTPStatus) {
 				t.Fatalf("Download(attempts %d) error = %v, want ErrHTTPStatus", attempts, err)
 			}
 			if hits.Load() != 1 {
@@ -180,7 +181,7 @@ func TestDownloadToWriterLeavesNoPartialBodyAfterExhaustedRetries(t *testing.T) 
 	}))
 	defer server.Close()
 
-	downloader := newRetryDownloader(server.Client(), Options{
+	downloader := newRetryDownloader(server.Client(), httpdownload.Options{
 		Attempts:  2,
 		RetryBase: time.Millisecond,
 		RetryMax:  2 * time.Millisecond,
@@ -188,10 +189,10 @@ func TestDownloadToWriterLeavesNoPartialBodyAfterExhaustedRetries(t *testing.T) 
 	var destination bytes.Buffer
 	_, err := downloader.DownloadToWriter(
 		context.Background(),
-		Request{URL: server.URL, Timeout: 5 * time.Second},
+		httpdownload.Request{URL: server.URL, Timeout: 5 * time.Second},
 		&destination,
 	)
-	if !errors.Is(err, ErrHTTPStatus) {
+	if !errors.Is(err, httpdownload.ErrHTTPStatus) {
 		t.Fatalf("DownloadToWriter(persistent 503) error = %v, want ErrHTTPStatus", err)
 	}
 	if hits.Load() != 2 {
@@ -215,13 +216,13 @@ func TestDownloadHonorsRetryAfterHeader(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := newRetryDownloader(server.Client(), Options{
+	downloader := newRetryDownloader(server.Client(), httpdownload.Options{
 		Attempts:  2,
 		RetryBase: time.Millisecond,
 		RetryMax:  2 * time.Millisecond,
 	})
 	start := time.Now()
-	got, err := downloader.Download(context.Background(), Request{
+	got, err := downloader.Download(context.Background(), httpdownload.Request{
 		URL:     server.URL,
 		Timeout: 5 * time.Second,
 	})
@@ -248,8 +249,9 @@ func TestDownloadRetriesDoNotBypassEgressGuard(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := New(Options{Attempts: 3, RetryBase: time.Millisecond, RetryMax: 2 * time.Millisecond}).
-		Download(context.Background(), Request{URL: server.URL, Timeout: 5 * time.Second})
+	_, err := httpdownload.New(httpdownload.Options{
+		Attempts: 3, RetryBase: time.Millisecond, RetryMax: 2 * time.Millisecond,
+	}).Download(context.Background(), httpdownload.Request{URL: server.URL, Timeout: 5 * time.Second})
 	if !errors.Is(err, egress.ErrBlockedDestination) {
 		t.Fatalf("Download(loopback with retries) error = %v, want ErrBlockedDestination", err)
 	}
@@ -258,10 +260,10 @@ func TestDownloadRetriesDoNotBypassEgressGuard(t *testing.T) {
 	}
 }
 
-func newRetryDownloader(client *http.Client, options Options) *Downloader {
+func newRetryDownloader(client *http.Client, options httpdownload.Options) *httpdownload.Downloader {
 	options.HTTPClient = client
 	options.Policy = egress.TestPolicy()
-	return New(options)
+	return httpdownload.New(options)
 }
 
 type flakyRetryTransport struct {

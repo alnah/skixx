@@ -1,4 +1,4 @@
-package config
+package config_test
 
 import (
 	"encoding/json"
@@ -11,13 +11,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/alnah/skixx/internal/config"
 	"github.com/alnah/skixx/internal/limits"
 )
 
 func TestCharacterizeLoadFilePathsAndDefaults(t *testing.T) {
 	t.Run("missing file reports path", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "missing-config.json")
-		_, err := LoadFile(path)
+		_, err := config.LoadFile(path)
 		if !errors.Is(err, fs.ErrNotExist) {
 			t.Fatalf("LoadFile() error = %v, want fs.ErrNotExist", err)
 		}
@@ -25,39 +26,39 @@ func TestCharacterizeLoadFilePathsAndDefaults(t *testing.T) {
 	})
 
 	t.Run("empty object yields zero config without defaults", func(t *testing.T) {
-		got, err := LoadFile(writeConfigFile(t, `{}`))
+		got, err := config.LoadFile(writeConfigFile(t, `{}`))
 		if err != nil {
 			t.Fatalf("LoadFile() error = %v", err)
 		}
-		if diff := cmp.Diff(FileConfig{}, got); diff != "" {
+		if diff := cmp.Diff(config.FileConfig{}, got); diff != "" {
 			t.Fatalf("LoadFile() mismatch (-want +got):\n%s", diff)
 		}
 	})
 
 	t.Run("empty file is rejected", func(t *testing.T) {
-		_, err := LoadFile(writeConfigFile(t, ``))
+		_, err := config.LoadFile(writeConfigFile(t, ``))
 		assertCharacterizationErrorContains(t, err, "parse JSON config")
 	})
 
 	t.Run("non-object root is rejected", func(t *testing.T) {
 		for _, body := range []string{`[]`, `"text"`, `42`, `true`} {
-			_, err := LoadFile(writeConfigFile(t, body))
+			_, err := config.LoadFile(writeConfigFile(t, body))
 			assertCharacterizationErrorContains(t, err, "parse JSON config")
 		}
-		_, err := LoadFile(writeConfigFile(t, `null`))
+		_, err := config.LoadFile(writeConfigFile(t, `null`))
 		assertCharacterizationErrorContains(t, err, "root must be an object")
 	})
 
 	t.Run("empty file preserves runtime defaults", func(t *testing.T) {
-		base := RuntimeConfig{
+		base := config.RuntimeConfig{
 			BrowserBin: "/usr/bin/fictional-browser",
 			Limits:     limits.DefaultOptions(),
 		}
-		merged, applied := MergeFileConfig(base, FileConfig{}, FieldSet{})
+		merged, applied := config.MergeFileConfig(base, config.FileConfig{}, config.FieldSet{})
 		if diff := cmp.Diff(base, merged); diff != "" {
 			t.Fatalf("MergeFileConfig() mismatch (-want +got):\n%s", diff)
 		}
-		if diff := cmp.Diff(FieldSet{}, applied); diff != "" {
+		if diff := cmp.Diff(config.FieldSet{}, applied); diff != "" {
 			t.Fatalf("MergeFileConfig() applied mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -65,7 +66,7 @@ func TestCharacterizeLoadFilePathsAndDefaults(t *testing.T) {
 
 func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 	t.Run("full config loads values and presence", func(t *testing.T) {
-		got, err := LoadFile(writeConfigFile(t, `{
+		got, err := config.LoadFile(writeConfigFile(t, `{
 			"browser": {
 				"bin": "/opt/fictional/chrome",
 				"backend": "podman",
@@ -98,8 +99,8 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 			t.Fatalf("LoadFile() error = %v", err)
 		}
 
-		want := FileConfig{
-			Browser: BrowserConfig{
+		want := config.FileConfig{
+			Browser: config.BrowserConfig{
 				Bin:             "/opt/fictional/chrome",
 				Backend:         "podman",
 				Isolation:       "container",
@@ -108,7 +109,7 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 				CriticalActions: []string{"download", "input", "connect"},
 				Image:           "fictional/browser:test",
 				SeccompProfile:  "/etc/fictional/seccomp.json",
-				Network: NetworkConfig{
+				Network: config.NetworkConfig{
 					AllowHosts: []string{"api.example.org"},
 					AllowPorts: []int{443, 8443},
 				},
@@ -122,8 +123,8 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 				RetryBase:    500 * time.Millisecond,
 				RetryMax:     5 * time.Second,
 			},
-			Audit: AuditConfig{MaxBytes: 104_857_600, Retention: 720 * time.Hour},
-			Presence: FileConfigPresence{
+			Audit: config.AuditConfig{MaxBytes: 104_857_600, Retention: 720 * time.Hour},
+			Presence: config.FileConfigPresence{
 				BrowserBin:             true,
 				BrowserBackend:         true,
 				BrowserIsolation:       true,
@@ -134,7 +135,7 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 				BrowserSeccompProfile:  true,
 				BrowserAllowHosts:      true,
 				BrowserAllowPorts:      true,
-				Limits: LimitsConfigPresence{
+				Limits: config.LimitsConfigPresence{
 					Timeout:      true,
 					Limit:        true,
 					MaxBytes:     true,
@@ -153,63 +154,63 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 	browserCases := []struct {
 		name string
 		body string
-		want FileConfigPresence
+		want config.FileConfigPresence
 	}{
 		{
 			name: "bin",
 			body: `{"browser": {"bin": "/opt/fictional/chrome"}}`,
-			want: FileConfigPresence{BrowserBin: true},
+			want: config.FileConfigPresence{BrowserBin: true},
 		},
 		{
 			name: "backend",
 			body: `{"browser": {"backend": "auto"}}`,
-			want: FileConfigPresence{BrowserBackend: true},
+			want: config.FileConfigPresence{BrowserBackend: true},
 		},
 		{
 			name: "isolation",
 			body: `{"browser": {"isolation": "host"}}`,
-			want: FileConfigPresence{BrowserIsolation: true},
+			want: config.FileConfigPresence{BrowserIsolation: true},
 		},
 		{
 			name: "mode",
 			body: `{"browser": {"mode": "readonly"}}`,
-			want: FileConfigPresence{BrowserMode: true},
+			want: config.FileConfigPresence{BrowserMode: true},
 		},
 		{
 			name: "approval hosts",
 			body: `{"browser": {"approval_hosts": ["example.org"]}}`,
-			want: FileConfigPresence{BrowserApprovalHosts: true},
+			want: config.FileConfigPresence{BrowserApprovalHosts: true},
 		},
 		{
 			name: "critical actions",
 			body: `{"browser": {"critical_actions": ["input"]}}`,
-			want: FileConfigPresence{BrowserCriticalActions: true},
+			want: config.FileConfigPresence{BrowserCriticalActions: true},
 		},
 		{
 			name: "image",
 			body: `{"browser": {"image": "fictional/browser:test"}}`,
-			want: FileConfigPresence{BrowserImage: true},
+			want: config.FileConfigPresence{BrowserImage: true},
 		},
 		{
 			name: "seccomp profile",
 			body: `{"browser": {"seccomp_profile": "/etc/fictional/seccomp.json"}}`,
-			want: FileConfigPresence{BrowserSeccompProfile: true},
+			want: config.FileConfigPresence{BrowserSeccompProfile: true},
 		},
 		{
 			name: "network allow hosts",
 			body: `{"browser": {"network": {"allow_hosts": ["example.org"]}}}`,
-			want: FileConfigPresence{BrowserAllowHosts: true},
+			want: config.FileConfigPresence{BrowserAllowHosts: true},
 		},
 		{
 			name: "network allow ports",
 			body: `{"browser": {"network": {"allow_ports": [443]}}}`,
-			want: FileConfigPresence{BrowserAllowPorts: true},
+			want: config.FileConfigPresence{BrowserAllowPorts: true},
 		},
 	}
 
 	for _, tt := range browserCases {
 		t.Run("browser presence "+tt.name, func(t *testing.T) {
-			got, err := LoadFile(writeConfigFile(t, tt.body))
+			got, err := config.LoadFile(writeConfigFile(t, tt.body))
 			if err != nil {
 				t.Fatalf("LoadFile() error = %v", err)
 			}
@@ -222,35 +223,35 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 	limitCases := []struct {
 		name string
 		body string
-		want LimitsConfigPresence
+		want config.LimitsConfigPresence
 	}{
-		{name: "timeout", body: `{"limits": {"timeout": "0s"}}`, want: LimitsConfigPresence{Timeout: true}},
-		{name: "limit", body: `{"limits": {"limit": 0}}`, want: LimitsConfigPresence{Limit: true}},
-		{name: "max bytes", body: `{"limits": {"max_bytes": 0}}`, want: LimitsConfigPresence{MaxBytes: true}},
+		{name: "timeout", body: `{"limits": {"timeout": "0s"}}`, want: config.LimitsConfigPresence{Timeout: true}},
+		{name: "limit", body: `{"limits": {"limit": 0}}`, want: config.LimitsConfigPresence{Limit: true}},
+		{name: "max bytes", body: `{"limits": {"max_bytes": 0}}`, want: config.LimitsConfigPresence{MaxBytes: true}},
 		{
 			name: "max text bytes",
 			body: `{"limits": {"max_text_bytes": 1}}`,
-			want: LimitsConfigPresence{MaxTextBytes: true},
+			want: config.LimitsConfigPresence{MaxTextBytes: true},
 		},
-		{name: "retries", body: `{"limits": {"retries": 0}}`, want: LimitsConfigPresence{Retries: true}},
-		{name: "retry base", body: `{"limits": {"retry_base": "0s"}}`, want: LimitsConfigPresence{RetryBase: true}},
-		{name: "retry max", body: `{"limits": {"retry_max": "0s"}}`, want: LimitsConfigPresence{RetryMax: true}},
+		{name: "retries", body: `{"limits": {"retries": 0}}`, want: config.LimitsConfigPresence{Retries: true}},
+		{name: "retry base", body: `{"limits": {"retry_base": "0s"}}`, want: config.LimitsConfigPresence{RetryBase: true}},
+		{name: "retry max", body: `{"limits": {"retry_max": "0s"}}`, want: config.LimitsConfigPresence{RetryMax: true}},
 	}
 
 	for _, tt := range limitCases {
 		t.Run("limit presence "+tt.name, func(t *testing.T) {
-			got, err := LoadFile(writeConfigFile(t, tt.body))
+			got, err := config.LoadFile(writeConfigFile(t, tt.body))
 			if err != nil {
 				t.Fatalf("LoadFile() error = %v", err)
 			}
-			if diff := cmp.Diff(FileConfigPresence{Limits: tt.want}, got.Presence); diff != "" {
+			if diff := cmp.Diff(config.FileConfigPresence{Limits: tt.want}, got.Presence); diff != "" {
 				t.Fatalf("LoadFile() presence mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
 
 	t.Run("empty arrays keep presence flags", func(t *testing.T) {
-		got, err := LoadFile(writeConfigFile(t, `{
+		got, err := config.LoadFile(writeConfigFile(t, `{
 			"browser": {
 				"approval_hosts": [],
 				"critical_actions": [],
@@ -260,7 +261,7 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LoadFile() error = %v", err)
 		}
-		want := FileConfigPresence{
+		want := config.FileConfigPresence{
 			BrowserApprovalHosts:   true,
 			BrowserCriticalActions: true,
 			BrowserAllowHosts:      true,
@@ -272,11 +273,11 @@ func TestCharacterizeLoadFileExplicitFieldsAndPresence(t *testing.T) {
 	})
 
 	t.Run("audit does not set presence", func(t *testing.T) {
-		got, err := LoadFile(writeConfigFile(t, `{"audit": {"max_bytes": 0, "retention": "0s"}}`))
+		got, err := config.LoadFile(writeConfigFile(t, `{"audit": {"max_bytes": 0, "retention": "0s"}}`))
 		if err != nil {
 			t.Fatalf("LoadFile() error = %v", err)
 		}
-		if diff := cmp.Diff(FileConfig{}, got); diff != "" {
+		if diff := cmp.Diff(config.FileConfig{}, got); diff != "" {
 			t.Fatalf("LoadFile() mismatch (-want +got):\n%s", diff)
 		}
 	})
@@ -326,7 +327,7 @@ func TestCharacterizeLoadFileLimitsBoundaries(t *testing.T) {
 
 	for _, tt := range accepted {
 		t.Run("accepts "+tt.name, func(t *testing.T) {
-			got, err := LoadFile(writeConfigFile(t, tt.body))
+			got, err := config.LoadFile(writeConfigFile(t, tt.body))
 			if err != nil {
 				t.Fatalf("LoadFile() error = %v", err)
 			}
@@ -435,7 +436,7 @@ func TestCharacterizeLoadFileLimitsBoundaries(t *testing.T) {
 
 	for _, tt := range rejected {
 		t.Run("rejects "+tt.name, func(t *testing.T) {
-			_, err := LoadFile(writeConfigFile(t, tt.body))
+			_, err := config.LoadFile(writeConfigFile(t, tt.body))
 			if err == nil {
 				t.Fatal("LoadFile() error = nil, want validation error")
 			}
@@ -464,7 +465,7 @@ func TestCharacterizeLoadFileBrowserAndNetwork(t *testing.T) {
 
 	for _, body := range accepted {
 		t.Run("accepts "+body, func(t *testing.T) {
-			if _, err := LoadFile(writeConfigFile(t, body)); err != nil {
+			if _, err := config.LoadFile(writeConfigFile(t, body)); err != nil {
 				t.Fatalf("LoadFile() error = %v", err)
 			}
 		})
@@ -593,11 +594,11 @@ func TestCharacterizeLoadFileBrowserAndNetwork(t *testing.T) {
 
 	for _, tt := range rejected {
 		t.Run("rejects "+tt.name, func(t *testing.T) {
-			_, err := LoadFile(writeConfigFile(t, tt.body))
+			_, err := config.LoadFile(writeConfigFile(t, tt.body))
 			if err == nil {
 				t.Fatal("LoadFile() error = nil, want validation error")
 			}
-			if errors.Is(err, ErrUnsupportedConfigField) {
+			if errors.Is(err, config.ErrUnsupportedConfigField) {
 				t.Fatalf("LoadFile() error = %v, want validation error for known field", err)
 			}
 			assertCharacterizationErrorContains(t, err, tt.want...)
@@ -610,18 +611,18 @@ func TestCharacterizeLoadFileAudit(t *testing.T) {
 		tests := []struct {
 			name string
 			body string
-			want AuditConfig
+			want config.AuditConfig
 		}{
-			{name: "zero values", body: `{"audit": {"max_bytes": 0, "retention": "0s"}}`, want: AuditConfig{}},
+			{name: "zero values", body: `{"audit": {"max_bytes": 0, "retention": "0s"}}`, want: config.AuditConfig{}},
 			{
 				name: "positive values",
 				body: `{"audit": {"max_bytes": 104857600, "retention": "720h"}}`,
-				want: AuditConfig{MaxBytes: 104_857_600, Retention: 720 * time.Hour},
+				want: config.AuditConfig{MaxBytes: 104_857_600, Retention: 720 * time.Hour},
 			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				got, err := LoadFile(writeConfigFile(t, tt.body))
+				got, err := config.LoadFile(writeConfigFile(t, tt.body))
 				if err != nil {
 					t.Fatalf("LoadFile() error = %v", err)
 				}
@@ -657,11 +658,11 @@ func TestCharacterizeLoadFileAudit(t *testing.T) {
 
 	for _, tt := range rejected {
 		t.Run("rejects "+tt.name, func(t *testing.T) {
-			_, err := LoadFile(writeConfigFile(t, tt.body))
+			_, err := config.LoadFile(writeConfigFile(t, tt.body))
 			if err == nil {
 				t.Fatal("LoadFile() error = nil, want validation error")
 			}
-			if errors.Is(err, ErrUnsupportedConfigField) {
+			if errors.Is(err, config.ErrUnsupportedConfigField) {
 				t.Fatalf("LoadFile() error = %v, want validation error for known field", err)
 			}
 			assertCharacterizationErrorContains(t, err, tt.want...)
@@ -701,8 +702,8 @@ func TestCharacterizeLoadFileRejectsUnknownKeys(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run("rejects "+tt.name, func(t *testing.T) {
-			_, err := LoadFile(writeConfigFile(t, tt.body))
-			if !errors.Is(err, ErrUnsupportedConfigField) {
+			_, err := config.LoadFile(writeConfigFile(t, tt.body))
+			if !errors.Is(err, config.ErrUnsupportedConfigField) {
 				t.Fatalf("LoadFile() error = %v, want ErrUnsupportedConfigField", err)
 			}
 			assertCharacterizationErrorContains(t, err, "unsupported config field", tt.wantField)
@@ -715,7 +716,7 @@ func TestCharacterizeLoadFileRejectsUnknownKeys(t *testing.T) {
 
 func TestCharacterizeLoadFileJSONSerialization(t *testing.T) {
 	t.Run("zero config", func(t *testing.T) {
-		loaded, err := LoadFile(writeConfigFile(t, `{}`))
+		loaded, err := config.LoadFile(writeConfigFile(t, `{}`))
 		if err != nil {
 			t.Fatalf("LoadFile() error = %v", err)
 		}
@@ -732,7 +733,7 @@ func TestCharacterizeLoadFileJSONSerialization(t *testing.T) {
 	})
 
 	t.Run("full config omits presence and audit retention", func(t *testing.T) {
-		loaded, err := LoadFile(writeConfigFile(t, `{
+		loaded, err := config.LoadFile(writeConfigFile(t, `{
 			"browser": {
 				"bin": "/opt/fictional/chrome",
 				"backend": "podman",
@@ -780,7 +781,7 @@ func TestCharacterizeLoadFileJSONSerialization(t *testing.T) {
 }
 
 func TestCharacterizeMergeFileConfigExplicitFlags(t *testing.T) {
-	loaded, err := LoadFile(writeConfigFile(t, `{
+	loaded, err := config.LoadFile(writeConfigFile(t, `{
 		"browser": {
 			"bin": "/opt/fictional/chrome",
 			"backend": "podman",
@@ -806,7 +807,7 @@ func TestCharacterizeMergeFileConfigExplicitFlags(t *testing.T) {
 		t.Fatalf("LoadFile() error = %v", err)
 	}
 
-	base := RuntimeConfig{
+	base := config.RuntimeConfig{
 		BrowserBin:             "/usr/bin/base-browser",
 		BrowserBackend:         "auto",
 		BrowserIsolation:       "host",
@@ -819,7 +820,7 @@ func TestCharacterizeMergeFileConfigExplicitFlags(t *testing.T) {
 		BrowserAllowPorts:      []int{80},
 		Limits:                 limits.DefaultOptions(),
 	}
-	allFlags := FieldSet{
+	allFlags := config.FieldSet{
 		BrowserBin:             true,
 		BrowserBackend:         true,
 		BrowserIsolation:       true,
@@ -840,18 +841,18 @@ func TestCharacterizeMergeFileConfigExplicitFlags(t *testing.T) {
 	}
 
 	t.Run("explicit flags preserve base values", func(t *testing.T) {
-		merged, applied := MergeFileConfig(base, loaded, allFlags)
+		merged, applied := config.MergeFileConfig(base, loaded, allFlags)
 		if diff := cmp.Diff(base, merged); diff != "" {
 			t.Fatalf("MergeFileConfig() mismatch (-want +got):\n%s", diff)
 		}
-		if diff := cmp.Diff(FieldSet{}, applied); diff != "" {
+		if diff := cmp.Diff(config.FieldSet{}, applied); diff != "" {
 			t.Fatalf("MergeFileConfig() applied mismatch (-want +got):\n%s", diff)
 		}
 	})
 
 	t.Run("absent flags apply every file field", func(t *testing.T) {
-		merged, applied := MergeFileConfig(base, loaded, FieldSet{})
-		want := RuntimeConfig{
+		merged, applied := config.MergeFileConfig(base, loaded, config.FieldSet{})
+		want := config.RuntimeConfig{
 			BrowserBin:             loaded.Browser.Bin,
 			BrowserBackend:         loaded.Browser.Backend,
 			BrowserIsolation:       loaded.Browser.Isolation,

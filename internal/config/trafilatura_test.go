@@ -1,10 +1,12 @@
-package config
+package config_test
 
 import (
 	"bytes"
 	"log/slog"
 	"strings"
 	"testing"
+
+	"github.com/alnah/skixx/internal/config"
 )
 
 func TestLoadFromEnvReadsTrafilaturaPythonWithoutLoggingPath(t *testing.T) {
@@ -14,7 +16,7 @@ func TestLoadFromEnvReadsTrafilaturaPythonWithoutLoggingPath(t *testing.T) {
 	var logOutput bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logOutput, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
-	_, settings, err := LoadFromEnv(logger)
+	_, settings, err := config.LoadFromEnv(logger)
 	if err != nil {
 		t.Fatalf("load settings from env: %v", err)
 	}

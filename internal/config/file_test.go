@@ -1,4 +1,4 @@
-package config
+package config_test
 
 import (
 	"encoding/json"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/alnah/skixx/internal/config"
 	"github.com/alnah/skixx/internal/limits"
 )
 
@@ -19,7 +20,7 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 	tests := []struct {
 		name string
 		json string
-		want FileConfig
+		want config.FileConfig
 	}{
 		{
 			name: "all non-secret settings",
@@ -34,8 +35,8 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 					"retry_max": "5s"
 				}
 			}`,
-			want: FileConfig{
-				Browser: BrowserConfig{Bin: "/opt/skixx/chrome"},
+			want: config.FileConfig{
+				Browser: config.BrowserConfig{Bin: "/opt/skixx/chrome"},
 				Limits: limits.Options{
 					Timeout:   30 * time.Second,
 					Limit:     10,
@@ -50,12 +51,12 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 		{
 			name: "empty root object",
 			json: `{}`,
-			want: FileConfig{},
+			want: config.FileConfig{},
 		},
 		{
 			name: "empty nested objects",
 			json: `{"browser": {}, "limits": {}}`,
-			want: FileConfig{},
+			want: config.FileConfig{},
 		},
 		{
 			name: "explicit zero limits",
@@ -69,13 +70,13 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 					"retry_max": "0s"
 				}
 			}`,
-			want: FileConfig{Presence: FileConfigPresence{Limits: allLimitFieldsPresent()}},
+			want: config.FileConfig{Presence: config.FileConfigPresence{Limits: allLimitFieldsPresent()}},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := LoadFile(writeConfigFile(t, tt.json))
+			got, err := config.LoadFile(writeConfigFile(t, tt.json))
 			if err != nil {
 				t.Fatalf("LoadFile() error = %v", err)
 			}
@@ -156,11 +157,11 @@ func TestLoadFileRejectsInvalidSchema(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := LoadFile(writeConfigFile(t, tt.json))
+			_, err := config.LoadFile(writeConfigFile(t, tt.json))
 			if err == nil {
 				t.Fatal("LoadFile() error = nil, want schema error")
 			}
-			if tt.wantUnsupported && !errors.Is(err, ErrUnsupportedConfigField) {
+			if tt.wantUnsupported && !errors.Is(err, config.ErrUnsupportedConfigField) {
 				t.Fatalf("LoadFile() error = %v, want ErrUnsupportedConfigField", err)
 			}
 			assertErrorContains(t, err, tt.wantMessageParts...)
@@ -186,8 +187,8 @@ func TestLoadFileRejectsSecretLookingFieldsWithoutEchoingValues(t *testing.T) {
 	for _, field := range secretFields {
 		t.Run(field, func(t *testing.T) {
 			secretValue := "must-not-load-" + field
-			_, err := LoadFile(writeConfigFile(t, fmt.Sprintf(`{"%s":%q}`, field, secretValue)))
-			if !errors.Is(err, ErrUnsupportedConfigField) {
+			_, err := config.LoadFile(writeConfigFile(t, fmt.Sprintf(`{"%s":%q}`, field, secretValue)))
+			if !errors.Is(err, config.ErrUnsupportedConfigField) {
 				t.Fatalf("LoadFile() error = %v, want ErrUnsupportedConfigField", err)
 			}
 			assertErrorContains(t, err, "unsupported config field", field)
@@ -210,7 +211,7 @@ func TestLoadFileDoesNotReadProviderCredentialsFromEnvironment(t *testing.T) {
 		t.Setenv(name, value)
 	}
 
-	settings, err := LoadFile(writeConfigFile(t, `{"limits": {"limit": 3}}`))
+	settings, err := config.LoadFile(writeConfigFile(t, `{"limits": {"limit": 3}}`))
 	if err != nil {
 		t.Fatalf("LoadFile() error = %v", err)
 	}
@@ -226,12 +227,12 @@ func TestLoadFileDoesNotReadProviderCredentialsFromEnvironment(t *testing.T) {
 	}
 }
 
-func allConfigFieldsPresent() FileConfigPresence {
-	return FileConfigPresence{BrowserBin: true, Limits: allLimitFieldsPresent()}
+func allConfigFieldsPresent() config.FileConfigPresence {
+	return config.FileConfigPresence{BrowserBin: true, Limits: allLimitFieldsPresent()}
 }
 
-func allLimitFieldsPresent() LimitsConfigPresence {
-	return LimitsConfigPresence{
+func allLimitFieldsPresent() config.LimitsConfigPresence {
+	return config.LimitsConfigPresence{
 		Timeout:   true,
 		Limit:     true,
 		MaxBytes:  true,

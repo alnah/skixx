@@ -1,4 +1,4 @@
-package httpdownload
+package httpdownload_test
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/alnah/skixx/internal/httpdownload"
 )
 
 // Status contract: HTTP 413 means the remote rejected the resource as too
@@ -23,14 +25,14 @@ func TestDownloadMapsPayloadTooLargeStatusToFileTooLarge(t *testing.T) {
 		{
 			name:        "413 payload too large",
 			status:      http.StatusRequestEntityTooLarge,
-			want:        ErrFileTooLarge,
-			notExpected: ErrHTTPStatus,
+			want:        httpdownload.ErrFileTooLarge,
+			notExpected: httpdownload.ErrHTTPStatus,
 		},
 		{
 			name:        "400 bad request",
 			status:      http.StatusBadRequest,
-			want:        ErrHTTPStatus,
-			notExpected: ErrFileTooLarge,
+			want:        httpdownload.ErrHTTPStatus,
+			notExpected: httpdownload.ErrFileTooLarge,
 		},
 	}
 
@@ -43,7 +45,7 @@ func TestDownloadMapsPayloadTooLargeStatusToFileTooLarge(t *testing.T) {
 			}))
 			defer server.Close()
 
-			_, err := newTestDownloader(server.Client()).Download(context.Background(), Request{
+			_, err := newTestDownloader(server.Client()).Download(context.Background(), httpdownload.Request{
 				URL:      server.URL,
 				MaxBytes: 1024,
 				Timeout:  time.Second,
