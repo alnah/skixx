@@ -311,13 +311,12 @@ func TestServerLifecycleAndHandlerValidationViaPublicServer(t *testing.T) {
 		t.Fatal("browser.start on closed server error = nil, want error")
 	}
 
-	nilManager, managerHTTP := newBrowserTestServer(t, supervisor.ServerOptions{
+	_, managerHTTP := newBrowserTestServer(t, supervisor.ServerOptions{
 		BrowserIsolation: browser.IsolationContainer,
 		ManagerFactory: func(browser.ManagerOptions) *browser.ProfileManager {
 			return nil
 		},
 	})
-	_ = nilManager
 	if reply := callBrowserServer(t, managerHTTP, supervisor.MethodBrowserPrune,
 		supervisor.BrowserMaintenanceParams{DryRun: true}, headers); reply.Error == nil {
 		t.Fatal("browser.prune nil manager error = nil, want error")
@@ -329,12 +328,11 @@ func TestServerLifecycleAndHandlerValidationViaPublicServer(t *testing.T) {
 		t.Fatal("browser.prune invalid global dir error = nil, want error")
 	}
 
-	nilService, serviceHTTP := newBrowserTestServer(t, supervisor.ServerOptions{
+	_, serviceHTTP := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: func(browser.PersistentServiceOptions) *browser.PersistentService {
 			return nil
 		},
 	})
-	_ = nilService
 	if reply := callBrowserServer(t, serviceHTTP, supervisor.MethodBrowserStart,
 		supervisor.BrowserStartParams{Scope: "local"}, headers); reply.Error == nil {
 		t.Fatal("browser.start nil service error = nil, want error")

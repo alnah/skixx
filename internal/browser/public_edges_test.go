@@ -266,5 +266,8 @@ func TestBrowserPublicOptionScaleWaitAndNetworkBranches(t *testing.T) {
 	if len(runtime.removed) == 0 {
 		t.Fatal("RemoveUnusedNetworks() removed no network, want managed networks removed")
 	}
-	_ = browser.WithEgressPolicy(nil)
+	pool := browser.NewPool(1, browser.WithEgressPolicy(nil))
+	if err := pool.Close(); err != nil {
+		t.Fatalf("Close(pool with egress policy option) error = %v, want nil", err)
+	}
 }
