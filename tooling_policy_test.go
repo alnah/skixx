@@ -19,17 +19,19 @@ func TestGoReleaserVersionMatchesMakefile(t *testing.T) {
 		t.Fatal("Makefile has no pinned GoReleaser version")
 	}
 
-	workflow, err := os.ReadFile(".github/workflows/release.yml")
-	if err != nil {
-		t.Fatalf("read release workflow: %v", err)
-	}
-	versions := regexp.MustCompile(`(?m)^[ \t]+version:[ \t]*"([^"]+)"[ \t]*$`).FindAllSubmatch(workflow, -1)
-	if len(versions) == 0 {
-		t.Fatal("release workflow has no GoReleaser version")
-	}
-	for _, match := range versions {
-		if string(match[1]) != string(pin[1]) {
-			t.Fatalf("release workflow GoReleaser version = %q, want Makefile pin %q", match[1], pin[1])
+	for _, path := range []string{".github/workflows/ci.yml", ".github/workflows/release.yml"} {
+		workflow, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read workflow %s: %v", path, err)
+		}
+		versions := regexp.MustCompile(`(?m)^[ \t]+version:[ \t]*"([^"]+)"[ \t]*$`).FindAllSubmatch(workflow, -1)
+		if len(versions) == 0 {
+			t.Fatalf("%s has no GoReleaser version", path)
+		}
+		for _, match := range versions {
+			if string(match[1]) != string(pin[1]) {
+				t.Fatalf("%s GoReleaser version = %q, want Makefile pin %q", path, match[1], pin[1])
+			}
 		}
 	}
 }
