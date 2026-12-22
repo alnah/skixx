@@ -27,7 +27,7 @@
 
 ## Files
 
-- LOC: prefer ~500 LOC; refactor/split as needed.
+- LOC: prefer ~500 LOC with +/-10% tolerance (up to ~550 LOC); refactor/split as needed.
 - Filename: never generic names like `tools` or `utils`; never prepend the module name in the filename; always think what does the file to define its name.
 
 ## Symbols
