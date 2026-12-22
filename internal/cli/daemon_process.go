@@ -11,8 +11,10 @@ import (
 	"github.com/alnah/skixx/internal/supervisor"
 )
 
+var daemonCommandBuilder = daemonCommand
+
 func startDaemonProcess(ctx context.Context, spec supervisor.DaemonSpec) error {
-	command, err := daemonCommand(ctx, spec)
+	command, err := daemonCommandBuilder(ctx, spec)
 	if err != nil {
 		return err
 	}
