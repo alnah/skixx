@@ -75,11 +75,20 @@ setting to a local machine.
 
 ## Tests
 
+Follow [docs/quality/testing.md](docs/quality/testing.md) for strategy,
+boundaries, edge cases, fixtures, race checks, coverage, and evidence.
+
 - Assert observable behavior and stable contracts, not private structure.
 - Cover happy paths, failure paths, boundaries, and error propagation.
 - Use the race detector for concurrency changes.
 - Keep coverage meaningful in `internal/...`; keep `cmd/...` thin.
 - Add a regression test with every bug fix.
+
+## Review
+
+Follow [docs/quality/review.md](docs/quality/review.md). Open a small pull
+request with goal, changes, evidence, risks, and rollback path. A human reviews
+and merges after the checks pass.
 
 ## Documentation
 
@@ -94,18 +103,28 @@ The README is the entry point, not the reference.
 - Keep `docs/spec.md`, `docs/design/README.md`, and `docs/architecture/README.md`
   current when goals, design rules, or components change.
 - Record architectural decisions under `docs/adr/`, one decision per record.
+- Add user-facing changes under `## [Unreleased]` in `CHANGELOG.md`.
 - Update docs in the same change as the code.
 - Write in plain language: short sentences, active voice, one term per concept.
 - Check links and command examples before opening a pull request.
 
 ## Commits and releases
 
-Commit prefixes decide which changes appear in the generated release notes.
-Skixx excludes `docs:`, `test:`, `tests:`, `chore:`, `ci:`, and `build:` commits.
-It keeps `feat:` and `fix:` commits.
+Use clear commit prefixes such as `feat:`, `fix:`, `refactor:`, `test:`, `docs:`,
+`ci:`, `chore:`, and `build:`. GoReleaser fallback notes exclude low-signal
+prefixes; published release notes come from `CHANGELOG.md`.
 
 Releases use `v0.Y.Z` tags. `scripts/ensure-v0-release-tag.sh` validates each
-tag. The public interface is unstable until v1.0.0.
+tag. Release procedure:
+
+1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [0.Y.Z] - YYYY-MM-DD`.
+2. Commit the changelog and confirm CI passes.
+3. Tag `v0.Y.Z` and push the tag.
+4. The release workflow extracts the section with `scripts/release-notes.sh`
+   and GoReleaser publishes the release notes with the assets.
+5. Add an empty `## [Unreleased]` back on the default branch after publication.
+
+The public interface is unstable until v1.0.0.
 
 ## Security
 

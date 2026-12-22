@@ -52,8 +52,9 @@ flowchart LR
 - External tool: tool resolution reports missing dependencies explicitly, then
   the adapter runs the executable with bounded inputs and writes owner-only
   artifacts.
-- Release: a `v0.Y.Z` tag runs the release verification job, then GoReleaser
-  publishes archives, source, and checksums.
+- Release: a `v0.Y.Z` tag runs the release verification job, extracts curated
+  notes from `CHANGELOG.md`, then GoReleaser publishes archives, source,
+  checksums, and release notes.
 
 ## Invariants
 

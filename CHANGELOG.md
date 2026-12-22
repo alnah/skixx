@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Add user-facing entries under `## [Unreleased]` using the sections `Added`,
+`Changed`, `Deprecated`, `Removed`, `Fixed`, and `Security`. At release time,
+rename the section to `## [X.Y.Z] - YYYY-MM-DD` and add a fresh empty
+`## [Unreleased]` after publication. Relative links are rewritten to tag URLs
+by `scripts/release-notes.sh`.
+
+## [Unreleased]

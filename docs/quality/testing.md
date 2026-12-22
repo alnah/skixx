@@ -1,0 +1,77 @@
+# Testing
+
+Tests are the deterministic gate for Skixx behaviour. They protect the public
+CLI contract, provider boundaries, filesystem permissions, state writes, and
+concurrency paths. Write or update tests with each behaviour change.
+
+## Strategy
+
+- Assert observable behaviour and stable contracts. Avoid coupling to private
+  structure, call order, or incidental formatting.
+- Cover happy paths, failure paths, boundaries, error propagation, cleanup,
+  and concurrency where relevant.
+- Keep most tests small and deterministic. Use browser-tag and integration
+  tests only for paths that need a real browser or local tool.
+- Add a regression test with every bug fix.
+
+## Commands
+
+```sh
+go test ./...                         # unit and package tests
+go test -race ./...                   # race detector
+go test -tags browser ./internal/...  # browser integration tests
+make quick                            # format check, lint, tests, build
+make check                            # CI-equivalent local checks
+make cover                            # coverage profile and summary
+```
+
+See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the full target list and
+environment requirements.
+
+## Boundaries and edge cases
+
+Test inputs at the edge of the system: CLI flags, JSON config, provider
+responses, feeds, webpages, PDFs, media metadata, and daemon calls. Include
+these cases when they apply:
+
+- `0`, `1`, and `N` values
+- empty and malformed input
+- unsupported fields, schemes, methods, and enum values
+- timeout, retry, and cancellation
+- oversized bodies, text budgets, and page limits
+- duplicate or out-of-order events
+- owner-only file modes and leader-only cleanup
+
+## Fakes and fixtures
+
+Prefer small in-memory fakes or real fixtures over call-recording mocks. Keep
+test data under `testdata/` when it represents an external format or contract.
+Use fakes for clocks, sleepers, resolvers, container runtimes, browsers, and
+approval prompts when the real dependency is slow or non-deterministic.
+
+For network paths, use `httptest` and explicit egress test policies. Do not
+weaken production egress checks to make a fixture pass.
+
+## Concurrency and resources
+
+- Run `go test -race ./...` for concurrent changes.
+- Assert goroutine, process, browser, container, and file cleanup.
+- Avoid sleeps. Use channels, contexts, and bounded timeouts.
+- Keep cancellation paths explicit: a canceled context must stop work and
+  release owned resources.
+
+## Coverage and benchmarks
+
+Coverage finds untested paths. It does not prove that assertions are useful.
+Keep meaningful coverage in `internal/...`; keep `cmd/...` thin and test its
+wiring, flags, startup, shutdown, and error paths. Codecov reports diff and
+trend signals; inspect uncovered changed lines before merge.
+
+Use the scripts under `scripts/` for local benchmarks. Paid provider
+benchmarks are smoke checks and never run in CI.
+
+## Evidence
+
+Put the command and relevant output in the pull request. A statement that tests
+pass is not evidence. A failing check must be fixed or disabled with a linked
+issue and a plan to restore it.

@@ -8,11 +8,15 @@ these notes cover the details that would make it too long.
 | [`spec.md`](spec.md) | Project goals, requirements, constraints, and acceptance criteria. |
 | [`design/`](design/README.md) | Design rules for boundaries, types, dependencies, and side effects. |
 | [`architecture/`](architecture/README.md) | Runtime components, boundaries, and main flows. |
+| [`quality/testing.md`](quality/testing.md) | Test strategy, boundaries, commands, and evidence. |
+| [`quality/review.md`](quality/review.md) | Review flow, checklist, and AI review rules. |
 | [`browser.md`](browser.md) | Browser isolation, state, daemon, maintenance, troubleshooting. |
 | [`youtube-metadata.md`](youtube-metadata.md) | YouTube metadata provider contract and field mapping. |
 | [`risks.md`](risks.md) | Threat model, risks, mitigations, and limits. |
 | [`rollback.md`](rollback.md) | Restore an earlier release without losing state. |
+| [`operations/postmortem.md`](operations/postmortem.md) | Incident template and postmortem triggers. |
 | [`adr/`](adr/README.md) | Architectural decisions and their rationale. |
+| [`CHANGELOG.md`](../CHANGELOG.md) | User-facing changes and release notes source of truth. |
 
 Files matching `docs/_*.md` are local working notes ignored by Git. Durable
 specifications, design rules, architecture, decisions, and operations belong
