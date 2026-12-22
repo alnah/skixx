@@ -6,6 +6,31 @@ import (
 	"testing"
 )
 
+func TestGoReleaserVersionMatchesMakefile(t *testing.T) {
+	makefile, err := os.ReadFile("Makefile")
+	if err != nil {
+		t.Fatalf("read Makefile: %v", err)
+	}
+	pin := regexp.MustCompile(`(?m)^GORELEASER \?= \$\(GO\) run github\.com/goreleaser/goreleaser/v2@(\S+)$`).FindSubmatch(makefile)
+	if len(pin) != 2 {
+		t.Fatal("Makefile has no pinned GoReleaser version")
+	}
+
+	workflow, err := os.ReadFile(".github/workflows/release.yml")
+	if err != nil {
+		t.Fatalf("read release workflow: %v", err)
+	}
+	versions := regexp.MustCompile(`(?m)^[ \t]+version:[ \t]*"([^"]+)"[ \t]*$`).FindAllSubmatch(workflow, -1)
+	if len(versions) == 0 {
+		t.Fatal("release workflow has no GoReleaser version")
+	}
+	for _, match := range versions {
+		if string(match[1]) != string(pin[1]) {
+			t.Fatalf("release workflow GoReleaser version = %q, want Makefile pin %q", match[1], pin[1])
+		}
+	}
+}
+
 func TestGolangciConfigGoVersionMatchesGoMod(t *testing.T) {
 	module, err := os.ReadFile("go.mod")
 	if err != nil {
