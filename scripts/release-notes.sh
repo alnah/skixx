@@ -7,6 +7,8 @@
 
 set -u
 
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
 die() {
 	printf '%s\n' "$1" >&2
 	exit 1
@@ -70,13 +72,12 @@ if [ -z "$tag" ]; then
 	else
 		tag=$(git describe --tags --exact-match HEAD 2>/dev/null || true)
 	fi
-	[ -n "$tag" ] || die "no release tag given and HEAD is not tagged; expected vX.Y.Z"
+	[ -n "$tag" ] || die "no release tag given and HEAD is not tagged; expected v0.Y.Z"
 fi
 
-case "$tag" in
-v[0-9]*.[0-9]*.[0-9]*) ;;
-*) die "invalid release tag: $tag; expected vX.Y.Z, for example v0.1.1" ;;
-esac
+if ! "$script_dir/ensure-v0-release-tag.sh" "$tag"; then
+	exit 1
+fi
 
 if [ -z "$changelog" ]; then
 	repo_root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)

@@ -84,6 +84,8 @@ func TestReleaseNotesRejectsMissingEmptyOrInvalidSection(t *testing.T) {
 		{name: "empty section", changelog: "# Changelog\n\n## [0.3.0] - 2026-12-21\n\n" +
 			"## [0.2.0] - 2026-05-05\n\n- Old.\n", tag: "v0.3.0"},
 		{name: "invalid tag", changelog: releaseNotesFixture, tag: "0.3.0"},
+		{name: "prerelease tag", changelog: releaseNotesFixture, tag: "v0.1.0-rc.1"},
+		{name: "major tag", changelog: releaseNotesFixture, tag: "v1.0.0"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
