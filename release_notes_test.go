@@ -37,8 +37,8 @@ func runReleaseNotes(t *testing.T, changelog string, args ...string) (string, er
 		t.Fatalf("filepath.Abs(release notes script) error = %v", err)
 	}
 	changelogPath := filepath.Join(t.TempDir(), "CHANGELOG.md")
-	if err := os.WriteFile(changelogPath, []byte(changelog), 0o600); err != nil {
-		t.Fatalf("write changelog fixture: %v", err)
+	if writeErr := os.WriteFile(changelogPath, []byte(changelog), 0o600); writeErr != nil {
+		t.Fatalf("write changelog fixture: %v", writeErr)
 	}
 	commandArgs := append([]string{script, "--changelog", changelogPath, "--repo", "alnah/skixx"}, args...)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -59,7 +59,8 @@ func TestReleaseNotesExtractsSectionAndRewritesLinks(t *testing.T) {
 	}
 	for _, want := range []string{
 		"### Added",
-		"- Read [guide](https://github.com/alnah/skixx/blob/v0.3.0/docs/guide.md#usage) and [docs](https://github.com/alnah/skixx/tree/v0.3.0/docs/).",
+		"- Read [guide](https://github.com/alnah/skixx/blob/v0.3.0/docs/guide.md#usage) " +
+			"and [docs](https://github.com/alnah/skixx/tree/v0.3.0/docs/).",
 		"Keep [issue](https://example.com/x), [anchor](#top), and [external](//example.com/x).",
 	} {
 		if !strings.Contains(output, want) {
@@ -80,7 +81,8 @@ func TestReleaseNotesRejectsMissingEmptyOrInvalidSection(t *testing.T) {
 		tag       string
 	}{
 		{name: "missing section", changelog: "# Changelog\n\n## [Unreleased]\n\n- Change.\n", tag: "v0.3.0"},
-		{name: "empty section", changelog: "# Changelog\n\n## [0.3.0] - 2026-12-21\n\n## [0.2.0] - 2026-05-05\n\n- Old.\n", tag: "v0.3.0"},
+		{name: "empty section", changelog: "# Changelog\n\n## [0.3.0] - 2026-12-21\n\n" +
+			"## [0.2.0] - 2026-05-05\n\n- Old.\n", tag: "v0.3.0"},
 		{name: "invalid tag", changelog: releaseNotesFixture, tag: "0.3.0"},
 	}
 	for _, tt := range tests {

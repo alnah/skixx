@@ -126,7 +126,11 @@ func TestReleaseWorkflowPassesUntrustedInputsThroughEnv(t *testing.T) {
 	text := string(content)
 
 	if hits := releaseWorkflowRunInterpolationLines(text); len(hits) > 0 {
-		t.Fatalf("%s must pass expressions to shell steps through env; interpolations:\n%s", workflowPath, strings.Join(hits, "\n"))
+		t.Fatalf(
+			"%s must pass expressions to shell steps through env; interpolations:\n%s",
+			workflowPath,
+			strings.Join(hits, "\n"),
+		)
 	}
 	for line := range strings.SplitSeq(text, "\n") {
 		trimmedLine := strings.TrimSpace(line)
