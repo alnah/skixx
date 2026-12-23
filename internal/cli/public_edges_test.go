@@ -86,6 +86,17 @@ func rawFetchCLI(t *testing.T, deps cli.Dependencies, args ...string) error {
 	return executeCLI(t, deps, nil, io.Discard, io.Discard, args...)
 }
 
+func requireOwnerOnlyFileMode(t *testing.T, path string) {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat %q: %v", path, err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Fatalf("file %q mode = %v, want 0600", path, info.Mode().Perm())
+	}
+}
+
 func TestRawFetchArtifactsViaCLI(t *testing.T) {
 	dir := t.TempDir()
 	fake := &rawFetchFake{body: []byte("body"), contentType: "text/plain"}
@@ -100,10 +111,7 @@ func TestRawFetchArtifactsViaCLI(t *testing.T) {
 	if readErr != nil || string(data) != "body" {
 		t.Fatalf("first artifact = (%q, %v), want body", data, readErr)
 	}
-	info, statErr := os.Stat(first)
-	if statErr != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("first artifact mode = (%v, %v), want 0600", info, statErr)
-	}
+	requireOwnerOnlyFileMode(t, first)
 	if err := rawFetchCLI(t, cli.Dependencies{WebFetch: fake}, "--output-dir", dir,
 		"web", "fetch", "--raw", "https://example.test/files/report.pdf"); err != nil {
 		t.Fatalf("second raw fetch output-dir error = %v", err)
@@ -129,10 +137,7 @@ func TestRawFetchArtifactsViaCLI(t *testing.T) {
 		"web", "fetch", "--raw", "https://example.test/data"); err != nil {
 		t.Fatalf("raw fetch output-file error = %v", err)
 	}
-	info, statErr = os.Stat(loose)
-	if statErr != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("output-file mode = (%v, %v), want 0600", info, statErr)
-	}
+	requireOwnerOnlyFileMode(t, loose)
 }
 
 func TestRawFetchErrorsViaCLI(t *testing.T) {

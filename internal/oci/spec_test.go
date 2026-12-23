@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	goruntime "runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -267,7 +268,12 @@ func TestCreateArgsCapAddAndDockerBindMount(t *testing.T) {
 	if !slices.Contains(args, "--cap-add") || !slices.Contains(args, "NET_BIND_SERVICE") {
 		t.Fatalf("appendCreateSecurityArgs() = %#v, want cap-add", args)
 	}
-	if !runtime.usesDockerVolumeMount(Mount{Type: "bind"}) {
-		t.Fatal("usesDockerVolumeMount(default platform) = false, want true on darwin/linux")
+	wantVolumeMount := goruntime.GOOS != "windows"
+	if got := runtime.usesDockerVolumeMount(Mount{Type: "bind"}); got != wantVolumeMount {
+		t.Fatalf("usesDockerVolumeMount(default platform) = %v, want %v on %s", got, wantVolumeMount, goruntime.GOOS)
+	}
+	runtime.platform = "windows"
+	if runtime.usesDockerVolumeMount(Mount{Type: "bind"}) {
+		t.Fatal("usesDockerVolumeMount(windows) = true, want false")
 	}
 }

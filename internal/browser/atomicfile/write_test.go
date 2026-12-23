@@ -3,6 +3,7 @@ package atomicfile_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/alnah/skixx/internal/browser/atomicfile"
@@ -29,7 +30,7 @@ func TestWriteFileReplacesExistingFileWithOwnerOnlyMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat replaced file: %v", err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("replaced mode = %o, want 600", info.Mode().Perm())
 	}
 	entries, err := os.ReadDir(filepath.Dir(path))

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -219,7 +220,7 @@ func assertRedLog(t *testing.T, repo string) {
 		t.Fatalf("red.log = %q, err = %v", logData, err)
 	}
 	info, statErr := os.Stat(filepath.Join(repo, ".tdd", "evidence", "red.log"))
-	if statErr != nil || info.Mode().Perm() != 0o600 {
+	if statErr != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Fatalf("red.log mode = %v, err = %v", info.Mode().Perm(), statErr)
 	}
 }
@@ -428,15 +429,17 @@ func TestWriteLog(t *testing.T) {
 	if readErr != nil || !strings.Contains(string(data), "exit: 2") {
 		t.Fatalf("log = %q, err = %v", data, readErr)
 	}
-	//nolint:gosec // Test widens mode to verify writeLog restores owner-only permissions.
-	if chmodErr := os.Chmod(filepath.Join(base, logPath), 0o644); chmodErr != nil {
-		t.Fatalf("chmod log: %v", chmodErr)
+	if runtime.GOOS != "windows" {
+		//nolint:gosec // Test widens mode to verify writeLog restores owner-only permissions.
+		if chmodErr := os.Chmod(filepath.Join(base, logPath), 0o644); chmodErr != nil {
+			t.Fatalf("chmod log: %v", chmodErr)
+		}
 	}
 	if _, err := session.writeLog("red.log", result); err != nil {
 		t.Fatalf("writeLog(rewrite) error = %v", err)
 	}
 	info, statErr := os.Stat(filepath.Join(base, logPath))
-	if statErr != nil || info.Mode().Perm() != 0o600 {
+	if statErr != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Fatalf("log mode = %v, err = %v", info.Mode().Perm(), statErr)
 	}
 }
