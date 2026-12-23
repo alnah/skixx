@@ -3,6 +3,8 @@ SHELL := /bin/sh
 GO ?= go
 # GoReleaser stays outside go.mod; pin the local check version here.
 GORELEASER ?= $(GO) run github.com/goreleaser/goreleaser/v2@v2.20.6
+# go-licenses conflicts with golangci-lint's otiai10/copy version; run it outside go.mod.
+GO_LICENSES_VERSION ?= v1.6.0
 COVERAGE_MIN ?= 90
 
 GOIMPORTS_LOCAL := github.com/alnah/skixx
@@ -16,7 +18,7 @@ help: ## Show available targets.
 quick: fmt-check lint test build ## Run fast local checks.
 
 .PHONY: check
-check: actionlint mod-check fmt-check fix-check docs-check lint vet build goreleaser-check test test-race cover govulncheck ## Run CI-equivalent checks.
+check: actionlint mod-check fmt-check fix-check docs-check license-check lint vet build goreleaser-check test test-race cover govulncheck ## Run CI-equivalent checks.
 
 .PHONY: ci
 ci: check test-browser cover-browser ## Run all required CI checks, including browser-tag checks.
@@ -56,6 +58,10 @@ docs-check: ## Check Markdown text and documentation drift.
 	fi; \
 	$(GO) run ./scripts/check-text; \
 	if [ -n "$$pairs" ]; then $(GO) run ./scripts/check-doc-drift $$pairs; fi
+
+.PHONY: license-check
+license-check: ## Check licenses of compiled runtime packages.
+	$(GO) run github.com/google/go-licenses@$(GO_LICENSES_VERSION) check ./...
 
 .PHONY: lint
 lint: ## Run golangci-lint.

@@ -70,6 +70,9 @@ jobs:
       - name: Build
         run: go build ./...
 
+      - name: Check licenses
+        run: make license-check
+
       - name: Test and coverage
         run: make cover
 

@@ -39,6 +39,38 @@ func TestGoReleaserVersionMatchesMakefile(t *testing.T) {
 	}
 }
 
+func TestGoLicensesCheckIsPinnedAndRunsInCI(t *testing.T) {
+	data, err := os.ReadFile("Makefile")
+	if err != nil {
+		t.Fatalf("read Makefile: %v", err)
+	}
+	makefile := strings.ReplaceAll(string(data), "\r\n", "\n")
+	version := regexp.MustCompile(`(?m)^GO_LICENSES_VERSION \?= (v[0-9]+\.[0-9]+\.[0-9]+)$`).FindStringSubmatch(makefile)
+	if len(version) != 2 {
+		t.Fatal("Makefile has no pinned go-licenses version")
+	}
+	command := regexp.MustCompile(
+		`(?m)^\t\$\(GO\) run github\.com/google/go-licenses@\$\(GO_LICENSES_VERSION\) check \./\.\.\.$`,
+	)
+	if !command.MatchString(makefile) {
+		t.Fatal("Makefile license-check does not run the pinned go-licenses command")
+	}
+	check := regexp.MustCompile(`(?m)^check: .*\blicense-check\b.*$`).FindString(makefile)
+	if check == "" {
+		t.Fatal("Makefile check target does not include license-check")
+	}
+
+	for _, path := range []string{".github/workflows/ci.yml", ".github/workflows/release.yml"} {
+		data, err := os.ReadFile(path) //nolint:gosec // Test reads fixed repository workflow files.
+		if err != nil {
+			t.Fatalf("read workflow %s: %v", path, err)
+		}
+		if !strings.Contains(string(data), "run: make license-check") {
+			t.Fatalf("%s does not run make license-check", path)
+		}
+	}
+}
+
 func TestGolangciConfigGoVersionMatchesGoMod(t *testing.T) {
 	data, err := os.ReadFile("go.mod")
 	if err != nil {

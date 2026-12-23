@@ -173,7 +173,8 @@ open the pull request. State the need, why the standard library or a local
 implementation is insufficient, and the maintenance and license impact.
 
 - Check maintenance activity, size, license compatibility with Apache-2.0, and
-  known vulnerabilities.
+  known vulnerabilities. `make license-check` checks compiled runtime
+  packages.
 - Update `go.mod` and `go.sum` in the same pull request.
 - Renovate proposes scheduled updates; the approval and check rules still
   apply.
