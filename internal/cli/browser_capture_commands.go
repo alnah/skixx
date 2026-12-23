@@ -22,19 +22,23 @@ const (
 const screenshotScaleFlagDescription = "capture scale from 0.1 through 1; below 1 captures the full page content"
 
 // newBrowserCaptureGroup builds the browser artifact capture command group.
-func newBrowserCaptureGroup(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserCaptureGroup(
+	rootOptions *rootFlags,
+	resolve func() BrowserCaptureService,
+	catalog *Catalog,
+) *cobra.Command {
 	group := newCommandGroup("capture", "Capture browser artifacts")
 	group.AddCommand(
-		newBrowserCaptureScreenshotCommand(rootOptions, deps, catalog),
-		newBrowserCapturePDFCommand(rootOptions, deps, catalog),
-		newBrowserCaptureDownloadCommand(rootOptions, deps, catalog),
+		newBrowserCaptureScreenshotCommand(rootOptions, resolve, catalog),
+		newBrowserCapturePDFCommand(rootOptions, resolve, catalog),
+		newBrowserCaptureDownloadCommand(rootOptions, resolve, catalog),
 	)
 	return group
 }
 
 func newBrowserCaptureScreenshotCommand(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserCaptureService,
 	catalog *Catalog,
 ) *cobra.Command {
 	var fullPage bool
@@ -81,7 +85,7 @@ func newBrowserCaptureScreenshotCommand(
 				MaxBytes:       rootOptions.Runtime.Limits.MaxBytes,
 				CaptureRequest: captureRequest(flags),
 			}
-			if err := deps.Browser.Screenshot(ctx, request); err != nil {
+			if err := resolve().Screenshot(ctx, request); err != nil {
 				return nil, err
 			}
 			pack := browserArtifactPack(content.KindImage, request.URL, nil)
@@ -114,7 +118,11 @@ func validateScreenshotScale(scale float64) error {
 	))
 }
 
-func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserCapturePDFCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserCaptureService,
+	catalog *Catalog,
+) *cobra.Command {
 	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserCapturePDFID,
@@ -141,7 +149,7 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 				MaxBytes:       rootOptions.Runtime.Limits.MaxBytes,
 				CaptureRequest: captureRequest(flags),
 			}
-			if err := deps.Browser.PDF(ctx, request); err != nil {
+			if err := resolve().PDF(ctx, request); err != nil {
 				return nil, err
 			}
 			pack := browserArtifactPack(content.KindPDF, request.URL, nil)
@@ -152,7 +160,7 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 
 func newBrowserCaptureDownloadCommand(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserCaptureService,
 	catalog *Catalog,
 ) *cobra.Command {
 	var pageID string
@@ -176,7 +184,7 @@ func newBrowserCaptureDownloadCommand(
 			if err != nil {
 				return nil, err
 			}
-			result, err := deps.Browser.Download(ctx, browser.DownloadRequest{
+			result, err := resolve().Download(ctx, browser.DownloadRequest{
 				PageID: pageID, Selector: args[0], Path: path, Host: host,
 			})
 			if err != nil {

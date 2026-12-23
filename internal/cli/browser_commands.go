@@ -42,12 +42,12 @@ type browserCommand struct {
 func addBrowserCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
 	browserCmd := newCommandGroup("browser", "Run browser operations")
 	browserCmd.AddCommand(
-		newBrowserSessionGroup(rootOptions, deps, catalog),
-		newBrowserPageGroup(rootOptions, deps, catalog),
-		newBrowserInteractGroup(rootOptions, deps, catalog),
-		newBrowserCaptureGroup(rootOptions, deps, catalog),
-		newBrowserInspectGroup(rootOptions, deps, catalog),
-		newBrowserMaintenanceGroup(rootOptions, deps, catalog),
+		newBrowserSessionGroup(rootOptions, deps.resolveBrowserSession, catalog),
+		newBrowserPageGroup(rootOptions, deps.resolveBrowserPage, catalog),
+		newBrowserInteractGroup(rootOptions, deps.resolveBrowserInteraction, catalog),
+		newBrowserCaptureGroup(rootOptions, deps.resolveBrowserCapture, catalog),
+		newBrowserInspectGroup(rootOptions, deps.resolveBrowserInspection, catalog),
+		newBrowserMaintenanceGroup(rootOptions, deps.resolveBrowserMaintenance, catalog),
 	)
 	root.AddCommand(browserCmd)
 }

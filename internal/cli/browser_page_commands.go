@@ -16,18 +16,22 @@ const (
 )
 
 // newBrowserPageGroup builds the browser page command group.
-func newBrowserPageGroup(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserPageGroup(rootOptions *rootFlags, resolve func() BrowserPageService, catalog *Catalog) *cobra.Command {
 	group := newCommandGroup("page", "Manage browser pages")
 	group.AddCommand(
-		newBrowserPageOpenCommand(rootOptions, deps, catalog),
-		newBrowserPageListCommand(rootOptions, deps, catalog),
-		newBrowserPageSelectCommand(rootOptions, deps, catalog),
-		newBrowserPageCloseCommand(rootOptions, deps, catalog),
+		newBrowserPageOpenCommand(rootOptions, resolve, catalog),
+		newBrowserPageListCommand(rootOptions, resolve, catalog),
+		newBrowserPageSelectCommand(rootOptions, resolve, catalog),
+		newBrowserPageCloseCommand(rootOptions, resolve, catalog),
 	)
 	return group
 }
 
-func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserPageOpenCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserPageService,
+	catalog *Catalog,
+) *cobra.Command {
 	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserPageOpenID,
@@ -44,7 +48,7 @@ func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catal
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			page, err := deps.Browser.OpenPage(ctx, browser.OpenPageRequest{
+			page, err := resolve().OpenPage(ctx, browser.OpenPageRequest{
 				URL:         args[0],
 				ProfileName: flags.Profile,
 				SessionName: flags.Session,
@@ -57,7 +61,11 @@ func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catal
 	})
 }
 
-func newBrowserPageListCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserPageListCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserPageService,
+	catalog *Catalog,
+) *cobra.Command {
 	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:       browserPageListID,
@@ -70,7 +78,7 @@ func newBrowserPageListCommand(rootOptions *rootFlags, deps *Dependencies, catal
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			pages, err := deps.Browser.ListPages(ctx, browser.SessionRequest{
+			pages, err := resolve().ListPages(ctx, browser.SessionRequest{
 				ProfileName: flags.Profile,
 				SessionName: flags.Session,
 			})
@@ -82,7 +90,11 @@ func newBrowserPageListCommand(rootOptions *rootFlags, deps *Dependencies, catal
 	})
 }
 
-func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserPageSelectCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserPageService,
+	catalog *Catalog,
+) *cobra.Command {
 	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserPageSelectID,
@@ -97,7 +109,7 @@ func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, cat
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			page, err := deps.Browser.SwitchPage(ctx, pageSelection(flags, args[0]))
+			page, err := resolve().SwitchPage(ctx, pageSelection(flags, args[0]))
 			if err != nil {
 				return nil, err
 			}
@@ -106,7 +118,11 @@ func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, cat
 	})
 }
 
-func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserPageCloseCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserPageService,
+	catalog *Catalog,
+) *cobra.Command {
 	flags := browserSessionFlags{}
 	interaction := interactionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
@@ -126,7 +142,7 @@ func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, cata
 			if interaction.DryRun {
 				return browserOperationDryRunResult(), nil
 			}
-			if err := deps.Browser.ClosePage(ctx, pageSelection(flags, args[0])); err != nil {
+			if err := resolve().ClosePage(ctx, pageSelection(flags, args[0])); err != nil {
 				return nil, err
 			}
 			return browserOperationResult(), nil

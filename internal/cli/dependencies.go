@@ -111,26 +111,89 @@ type ToolsService interface {
 }
 
 // BrowserService exposes stable browser capabilities without Rod details.
+// It composes narrow capability interfaces so each command group depends only
+// on the methods it calls; the composition root still injects one service.
 type BrowserService interface {
+	BrowserSessionService
+	BrowserMaintenanceService
+	BrowserPageService
+	BrowserInteractionService
+	BrowserInspectionService
+	BrowserCaptureService
+}
+
+// BrowserSessionService manages the persistent browser lifecycle.
+type BrowserSessionService interface {
 	Start(context.Context, browser.StartRequest) (browser.BrowserStatus, error)
 	Stop(context.Context, browser.StopRequest) (browser.BrowserStatus, error)
 	Status(context.Context, browser.StatusRequest) (browser.BrowserStatus, error)
 	Connect(context.Context, browser.ConnectRequest) (browser.BrowserStatus, error)
+}
+
+// BrowserMaintenanceService prunes and reaps browser state and containers.
+type BrowserMaintenanceService interface {
 	Prune(context.Context, browser.MaintenanceOptions) (browser.ReapReport, error)
 	ReapAll(context.Context, browser.ReapOptions) (browser.ReapReport, error)
+}
+
+// BrowserPageService lists, selects, opens, and closes browser pages.
+type BrowserPageService interface {
 	OpenPage(context.Context, browser.OpenPageRequest) (browser.PageInfo, error)
 	ListPages(context.Context, browser.SessionRequest) ([]browser.PageInfo, error)
 	SwitchPage(context.Context, browser.PageSelection) (browser.PageInfo, error)
 	ClosePage(context.Context, browser.PageSelection) error
+}
+
+// BrowserInteractionService drives page interaction and waits.
+type BrowserInteractionService interface {
 	Click(context.Context, browser.InteractionRequest) error
 	Input(context.Context, browser.InputRequest) error
 	Wait(context.Context, browser.WaitRequest) error
+}
+
+// BrowserInspectionService reads page metadata, accessibility, and challenge state.
+type BrowserInspectionService interface {
 	ResponseMetadata(context.Context, browser.ResponseMetadataRequest) (browser.ResponseMetadata, error)
 	AccessibilityTree(context.Context, browser.AccessibilityRequest) (browser.AccessibilityTree, error)
 	DetectManualChallenge(context.Context, browser.ManualChallengeRequest) (browser.ManualChallengeResult, error)
+}
+
+// BrowserCaptureService writes screenshots, PDFs, and downloads to artifacts.
+type BrowserCaptureService interface {
 	Screenshot(context.Context, browser.ScreenshotRequest) error
 	PDF(context.Context, browser.PDFRequest) error
 	Download(context.Context, browser.DownloadRequest) (browser.CapturedDownload, error)
+}
+
+// Browser capability resolvers defer the injected service until command run,
+// because root builds the command tree before dependencies are filled.
+func (deps *Dependencies) resolveBrowserSession() BrowserSessionService {
+	return deps.Browser
+}
+
+// resolveBrowserMaintenance returns the injected browser maintenance capability.
+func (deps *Dependencies) resolveBrowserMaintenance() BrowserMaintenanceService {
+	return deps.Browser
+}
+
+// resolveBrowserPage returns the injected browser page capability.
+func (deps *Dependencies) resolveBrowserPage() BrowserPageService {
+	return deps.Browser
+}
+
+// resolveBrowserInteraction returns the injected browser interaction capability.
+func (deps *Dependencies) resolveBrowserInteraction() BrowserInteractionService {
+	return deps.Browser
+}
+
+// resolveBrowserInspection returns the injected browser inspection capability.
+func (deps *Dependencies) resolveBrowserInspection() BrowserInspectionService {
+	return deps.Browser
+}
+
+// resolveBrowserCapture returns the injected browser capture capability.
+func (deps *Dependencies) resolveBrowserCapture() BrowserCaptureService {
+	return deps.Browser
 }
 
 type defaultDependencyOptions struct {

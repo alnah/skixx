@@ -23,19 +23,23 @@ const (
 )
 
 // newBrowserInspectGroup builds the browser inspection command group.
-func newBrowserInspectGroup(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserInspectGroup(
+	rootOptions *rootFlags,
+	resolve func() BrowserInspectionService,
+	catalog *Catalog,
+) *cobra.Command {
 	group := newCommandGroup("inspect", "Inspect browser state")
 	group.AddCommand(
-		newBrowserInspectAccessibilityCommand(rootOptions, deps, catalog),
-		newBrowserInspectChallengeCommand(rootOptions, deps, catalog),
-		newBrowserInspectMetadataCommand(rootOptions, deps, catalog),
+		newBrowserInspectAccessibilityCommand(rootOptions, resolve, catalog),
+		newBrowserInspectChallengeCommand(rootOptions, resolve, catalog),
+		newBrowserInspectMetadataCommand(rootOptions, resolve, catalog),
 	)
 	return group
 }
 
 func newBrowserInspectAccessibilityCommand(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserInspectionService,
 	catalog *Catalog,
 ) *cobra.Command {
 	flags := browserSessionFlags{}
@@ -53,7 +57,7 @@ func newBrowserInspectAccessibilityCommand(
 			return validateAccessibilityMaxDepth(cmd, maxDepth)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			tree, err := deps.Browser.AccessibilityTree(ctx, browser.AccessibilityRequest{
+			tree, err := resolve().AccessibilityTree(ctx, browser.AccessibilityRequest{
 				ProfileName: flags.Profile,
 				SessionName: flags.Session,
 				PageID:      flags.PageID,
@@ -97,7 +101,7 @@ func validateAccessibilityMaxDepth(cmd *cobra.Command, maxDepth int) error {
 
 func newBrowserInspectChallengeCommand(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserInspectionService,
 	catalog *Catalog,
 ) *cobra.Command {
 	flags := browserSessionFlags{}
@@ -110,7 +114,7 @@ func newBrowserInspectChallengeCommand(
 			addBrowserPageFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			challenge, err := deps.Browser.DetectManualChallenge(ctx, browser.ManualChallengeRequest{
+			challenge, err := resolve().DetectManualChallenge(ctx, browser.ManualChallengeRequest{
 				ProfileName: flags.Profile,
 				SessionName: flags.Session,
 				PageID:      flags.PageID,
@@ -125,7 +129,7 @@ func newBrowserInspectChallengeCommand(
 
 func newBrowserInspectMetadataCommand(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserInspectionService,
 	catalog *Catalog,
 ) *cobra.Command {
 	var maxHeaderBytes int
@@ -145,7 +149,7 @@ func newBrowserInspectMetadataCommand(
 			return validateCaptureSelection(cmd, browserInspectMetadataID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			metadata, err := deps.Browser.ResponseMetadata(ctx, browser.ResponseMetadataRequest{
+			metadata, err := resolve().ResponseMetadata(ctx, browser.ResponseMetadataRequest{
 				URL:            firstBrowserURL(args),
 				MaxHeaderBytes: maxHeaderBytes,
 				CaptureRequest: captureRequest(flags),

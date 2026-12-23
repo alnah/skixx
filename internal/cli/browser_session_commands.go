@@ -18,20 +18,24 @@ const (
 // newBrowserSessionGroup builds the browser session command group.
 func newBrowserSessionGroup(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserSessionService,
 	catalog *Catalog,
 ) *cobra.Command {
 	group := newCommandGroup("session", "Manage the persistent browser session")
 	group.AddCommand(
-		newBrowserSessionStartCommand(rootOptions, deps, catalog),
-		newBrowserSessionStopCommand(rootOptions, deps, catalog),
-		newBrowserSessionStatusCommand(rootOptions, deps, catalog),
-		newBrowserSessionConnectCommand(rootOptions, deps, catalog),
+		newBrowserSessionStartCommand(rootOptions, resolve, catalog),
+		newBrowserSessionStopCommand(rootOptions, resolve, catalog),
+		newBrowserSessionStatusCommand(rootOptions, resolve, catalog),
+		newBrowserSessionConnectCommand(rootOptions, resolve, catalog),
 	)
 	return group
 }
 
-func newBrowserSessionStartCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserSessionStartCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserSessionService,
+	catalog *Catalog,
+) *cobra.Command {
 	var profile string
 	scope := browserScopeAuto
 	var show bool
@@ -46,7 +50,7 @@ func newBrowserSessionStartCommand(rootOptions *rootFlags, deps *Dependencies, c
 			cmd.Flags().BoolVar(&show, "show", false, "show browser window")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			status, err := deps.Browser.Start(ctx, browser.StartRequest{
+			status, err := resolve().Start(ctx, browser.StartRequest{
 				Scope: scope, Profile: profile, Show: show,
 			})
 			if err != nil {
@@ -57,7 +61,11 @@ func newBrowserSessionStartCommand(rootOptions *rootFlags, deps *Dependencies, c
 	})
 }
 
-func newBrowserSessionStopCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserSessionStopCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserSessionService,
+	catalog *Catalog,
+) *cobra.Command {
 	var profile string
 	interaction := interactionFlags{}
 	scope := browserScopeAuto
@@ -75,7 +83,7 @@ func newBrowserSessionStopCommand(rootOptions *rootFlags, deps *Dependencies, ca
 			if interaction.DryRun {
 				return browserStatusDryRunResult(scope, profile), nil
 			}
-			status, err := deps.Browser.Stop(ctx, browser.StopRequest{Scope: scope, Profile: profile})
+			status, err := resolve().Stop(ctx, browser.StopRequest{Scope: scope, Profile: profile})
 			if err != nil {
 				return nil, err
 			}
@@ -84,7 +92,11 @@ func newBrowserSessionStopCommand(rootOptions *rootFlags, deps *Dependencies, ca
 	})
 }
 
-func newBrowserSessionStatusCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserSessionStatusCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserSessionService,
+	catalog *Catalog,
+) *cobra.Command {
 	var profile string
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
@@ -97,7 +109,7 @@ func newBrowserSessionStatusCommand(rootOptions *rootFlags, deps *Dependencies, 
 			addBrowserScopeFlag(cmd, &scope)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			status, err := deps.Browser.Status(ctx, browser.StatusRequest{Scope: scope, Profile: profile})
+			status, err := resolve().Status(ctx, browser.StatusRequest{Scope: scope, Profile: profile})
 			if err != nil {
 				return nil, err
 			}
@@ -106,7 +118,11 @@ func newBrowserSessionStatusCommand(rootOptions *rootFlags, deps *Dependencies, 
 	})
 }
 
-func newBrowserSessionConnectCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserSessionConnectCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserSessionService,
+	catalog *Catalog,
+) *cobra.Command {
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserSessionConnectID,
@@ -119,7 +135,7 @@ func newBrowserSessionConnectCommand(rootOptions *rootFlags, deps *Dependencies,
 			addBrowserScopeFlag(cmd, &scope)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			status, err := deps.Browser.Connect(ctx, browser.ConnectRequest{
+			status, err := resolve().Connect(ctx, browser.ConnectRequest{
 				Scope: scope, HostPort: args[0],
 			})
 			if err != nil {

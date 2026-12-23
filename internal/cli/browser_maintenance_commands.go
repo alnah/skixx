@@ -18,13 +18,13 @@ const (
 // newBrowserMaintenanceGroup builds the browser maintenance command group.
 func newBrowserMaintenanceGroup(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserMaintenanceService,
 	catalog *Catalog,
 ) *cobra.Command {
 	group := newCommandGroup("maintenance", "Maintain browser state")
 	group.AddCommand(
-		newBrowserMaintenancePruneCommand(rootOptions, deps, catalog),
-		newBrowserMaintenanceReapCommand(rootOptions, deps, catalog),
+		newBrowserMaintenancePruneCommand(rootOptions, resolve, catalog),
+		newBrowserMaintenanceReapCommand(rootOptions, resolve, catalog),
 	)
 	return group
 }
@@ -32,7 +32,7 @@ func newBrowserMaintenanceGroup(
 // newBrowserMaintenancePruneCommand builds the non-killing maintenance command.
 func newBrowserMaintenancePruneCommand(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserMaintenanceService,
 	catalog *Catalog,
 ) *cobra.Command {
 	var profile string
@@ -50,7 +50,7 @@ func newBrowserMaintenancePruneCommand(
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			report, err := deps.Browser.Prune(ctx, browser.MaintenanceOptions{
+			report, err := resolve().Prune(ctx, browser.MaintenanceOptions{
 				Profile: profile,
 				DryRun:  interaction.DryRun,
 			})
@@ -69,7 +69,7 @@ func newBrowserMaintenancePruneCommand(
 // requires --all so a kill pass is always explicit.
 func newBrowserMaintenanceReapCommand(
 	rootOptions *rootFlags,
-	deps *Dependencies,
+	resolve func() BrowserMaintenanceService,
 	catalog *Catalog,
 ) *cobra.Command {
 	var all bool
@@ -89,7 +89,7 @@ func newBrowserMaintenanceReapCommand(
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			report, err := deps.Browser.ReapAll(ctx, browser.ReapOptions{
+			report, err := resolve().ReapAll(ctx, browser.ReapOptions{
 				All:     all,
 				DryRun:  interaction.DryRun,
 				Profile: profile,

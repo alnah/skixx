@@ -19,17 +19,25 @@ const (
 )
 
 // newBrowserInteractGroup builds the browser interaction command group.
-func newBrowserInteractGroup(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserInteractGroup(
+	rootOptions *rootFlags,
+	resolve func() BrowserInteractionService,
+	catalog *Catalog,
+) *cobra.Command {
 	group := newCommandGroup("interact", "Interact with browser elements")
 	group.AddCommand(
-		newBrowserInteractClickCommand(rootOptions, deps, catalog),
-		newBrowserInteractTypeCommand(rootOptions, deps, catalog),
-		newBrowserInteractWaitCommand(rootOptions, deps, catalog),
+		newBrowserInteractClickCommand(rootOptions, resolve, catalog),
+		newBrowserInteractTypeCommand(rootOptions, resolve, catalog),
+		newBrowserInteractWaitCommand(rootOptions, resolve, catalog),
 	)
 	return group
 }
 
-func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserInteractClickCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserInteractionService,
+	catalog *Catalog,
+) *cobra.Command {
 	var pageID string
 	var host string
 	var a11yID string
@@ -50,7 +58,7 @@ func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, 
 			if len(args) > 0 {
 				request.Selector = args[0]
 			}
-			if err := deps.Browser.Click(ctx, request); err != nil {
+			if err := resolve().Click(ctx, request); err != nil {
 				return nil, err
 			}
 			return browserOperationResult(), nil
@@ -58,7 +66,11 @@ func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, 
 	})
 }
 
-func newBrowserInteractTypeCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserInteractTypeCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserInteractionService,
+	catalog *Catalog,
+) *cobra.Command {
 	var pageID string
 	var host string
 	var a11yID string
@@ -82,7 +94,7 @@ func newBrowserInteractTypeCommand(rootOptions *rootFlags, deps *Dependencies, c
 			} else {
 				request.Text = args[0]
 			}
-			if err := deps.Browser.Input(ctx, request); err != nil {
+			if err := resolve().Input(ctx, request); err != nil {
 				return nil, err
 			}
 			return browserOperationResult(), nil
@@ -127,7 +139,11 @@ func requireInputTarget(args []string, a11yID string) error {
 	)
 }
 
-func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+func newBrowserInteractWaitCommand(
+	rootOptions *rootFlags,
+	resolve func() BrowserInteractionService,
+	catalog *Catalog,
+) *cobra.Command {
 	flags := waitFlags{state: string(browser.WaitAttached)}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserInteractWaitID,
@@ -146,7 +162,7 @@ func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, c
 			request := browser.WaitRequest{
 				PageID: flags.pageID, Selector: args[0], State: browser.WaitState(flags.state),
 			}
-			if err := deps.Browser.Wait(ctx, request); err != nil {
+			if err := resolve().Wait(ctx, request); err != nil {
 				return nil, nameWaitFailure(ctx, request, err)
 			}
 			return browserOperationResult(), nil
