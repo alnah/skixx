@@ -50,7 +50,7 @@
 - Verify: `.agents/skills/verify/SKILL.md`.
 - Deliver: `.agents/skills/deliver/SKILL.md`.
 - Text: `.agents/skills/text/SKILL.md`.
-- Workflow: `docs/agents/ai-workflow.md`.
+- Workflow: read `docs/agents/ai-workflow.md` before using any skill; it defines planning, evidence, review, and handoff rules.
 - Follow the skill checks; report gaps against repository rules.
 
 ## Files
