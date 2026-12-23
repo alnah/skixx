@@ -4,13 +4,14 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
@@ -24,46 +25,71 @@ func init() {
 func readProcessTable(t *testing.T) map[int]processEntry {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	const script = `$ErrorActionPreference = 'Stop'; @(Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine) | ConvertTo-Json -Compress`
-	//nolint:gosec // The command is fixed and the script does not interpolate input.
-	command := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-	output, err := command.CombinedOutput()
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
-		t.Fatalf("read process table: %v\n%s", err, output)
+		t.Fatalf("read process table: %v", err)
 	}
+	defer func() { _ = windows.CloseHandle(snapshot) }()
 
-	payload := strings.TrimSpace(strings.TrimPrefix(string(output), "\ufeff"))
-	if payload == "" {
-		t.Fatal("read process table: empty output")
+	table := map[int]processEntry{}
+	var raw windows.ProcessEntry32
+	raw.Size = uint32(unsafe.Sizeof(raw))
+	if err := windows.Process32First(snapshot, &raw); err != nil {
+		t.Fatalf("read process table: %v", err)
 	}
-	if strings.HasPrefix(payload, "{") {
-		payload = "[" + payload + "]"
-	}
-
-	var entries []struct {
-		ProcessID       int    `json:"ProcessId"`
-		ParentProcessID int    `json:"ParentProcessId"`
-		CommandLine     string `json:"CommandLine"`
-	}
-	if err := json.Unmarshal([]byte(payload), &entries); err != nil {
-		t.Fatalf("decode process table: %v\n%s", err, payload)
-	}
-
-	table := make(map[int]processEntry, len(entries))
-	for _, entry := range entries {
-		if entry.ProcessID <= 0 {
-			continue
+	for {
+		pid := int(raw.ProcessID)
+		if pid > 0 {
+			command := processCommandLine(raw.ProcessID)
+			if command == "" {
+				command = windows.UTF16ToString(raw.ExeFile[:])
+			}
+			table[pid] = processEntry{
+				PID:     pid,
+				PPID:    int(raw.ParentProcessID),
+				Command: command,
+			}
 		}
-		table[entry.ProcessID] = processEntry{
-			PID:     entry.ProcessID,
-			PPID:    entry.ParentProcessID,
-			Command: entry.CommandLine,
+		err := windows.Process32Next(snapshot, &raw)
+		if errors.Is(err, windows.ERROR_NO_MORE_FILES) {
+			break
+		}
+		if err != nil {
+			t.Fatalf("read process table: %v", err)
 		}
 	}
 	return table
+}
+
+func processCommandLine(pid uint32) string {
+	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = windows.CloseHandle(handle) }()
+
+	var size uint32
+	_ = windows.NtQueryInformationProcess(
+		handle, windows.ProcessCommandLineInformation, nil, 0, &size,
+	)
+	if size == 0 {
+		return ""
+	}
+	buffer := make([]byte, size)
+	if err := windows.NtQueryInformationProcess(
+		handle,
+		windows.ProcessCommandLineInformation,
+		unsafe.Pointer(&buffer[0]),
+		size,
+		&size,
+	); err != nil {
+		return ""
+	}
+	line := (*windows.NTUnicodeString)(unsafe.Pointer(&buffer[0]))
+	if line.Buffer == nil || line.Length == 0 {
+		return ""
+	}
+	return windows.UTF16ToString(unsafe.Slice(line.Buffer, line.Length/2))
 }
 
 func processRunning(entry processEntry) bool {
