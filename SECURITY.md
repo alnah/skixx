@@ -79,6 +79,18 @@ only.
 Use `ROD_NO_SANDBOX=1` only in trusted CI or container environments where Chrome
 cannot start with its sandbox enabled.
 
+## Leaked credentials
+
+If a credential is exposed, treat it as compromised. Do not repeat the value in
+an issue, pull request, commit, prompt, or log.
+
+1. Revoke or rotate the credential with the provider or CI service.
+2. Purge it from Git history, logs, release artifacts, and local evidence.
+3. Restart the local daemon if its runtime token was exposed.
+4. Review GitHub Actions runs for exposed tokens.
+5. Open a private security advisory when the exposure affects users or
+   releases.
+
 ## Disclosure
 
 If I confirm a vulnerability, I will coordinate disclosure with the reporter,

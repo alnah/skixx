@@ -29,6 +29,13 @@ concurrency paths. Write or update tests with each behaviour change.
 - Keep most tests small and deterministic. Use browser-tag and integration
   tests only for paths that need a real browser or local tool.
 - Add a regression test with every bug fix.
+- Do not change, delete, or weaken an existing test, fixture, or documented
+  invariant just to make a change pass. Explain an intentional behavior
+  change in the pull request.
+- Keep invariant and contract tests explicit. A bug fix starts with a test that
+  fails for the bug and passes after the fix.
+- Do not add `t.Skip`, coverage exclusions, or suppression comments without a
+  reason and maintainer approval.
 
 ## Text checks
 
@@ -97,7 +104,9 @@ statement counts, not the rounded summary. Codecov reports diff and trend
 signals; inspect uncovered changed lines before merge.
 
 Use the scripts under `scripts/` for local benchmarks. Paid provider
-benchmarks are smoke checks and never run in CI.
+benchmarks are smoke checks and never run in CI. For Go performance work,
+capture a baseline with `go test -bench` or `pprof` before changing the code,
+then compare the same command and workload.
 
 ## Evidence
 

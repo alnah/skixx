@@ -36,6 +36,10 @@ change.
 ## Checklist
 
 - [ ] Tests cover the behaviour change.
+- [ ] Existing tests, fixtures, and documented invariants were not weakened
+      without an explanation.
+- [ ] AI assistance is disclosed in the pull request description when used.
+- [ ] New dependencies or build tools have maintainer approval.
 - [ ] `make check` passes.
 - [ ] No secrets, tokens, or private keys in the diff.
 - [ ] A human reviewed the change.

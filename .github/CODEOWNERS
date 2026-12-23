@@ -1,0 +1,13 @@
+# Public contracts, tests, CI, and dependency manifests need maintainer review.
+
+/CONTRIBUTING.md @alnah
+/SECURITY.md @alnah
+/LICENSE @alnah
+/AGENTS.md @alnah
+/Makefile @alnah
+/go.mod @alnah
+/go.sum @alnah
+/.github/ @alnah
+/docs/adr/ @alnah
+/docs/quality/ @alnah
+/testdata/ @alnah

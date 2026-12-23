@@ -77,6 +77,8 @@ install is required. Set `GORELEASER=/path/to/goreleaser` to test a local build.
 - Keep files near 500 lines; split by responsibility.
 - Name files after what they define, not after the module.
 - Write short, behavior-driven doc comments for exported symbols.
+- Write comments for the reason and constraints. Delete commented-out code and
+  redundant comments.
 
 ## Tests
 
@@ -89,6 +91,26 @@ boundaries, edge cases, fixtures, race checks, coverage, and evidence.
 - Keep coverage meaningful in `internal/...`; keep `cmd/...` thin.
 - Add a regression test with every bug fix.
 
+## AI-assisted contributions
+
+AI tools may help write code, tests, and documentation. The human contributor
+remains responsible for the full change, must understand it, and must be able
+to explain and revise it during review.
+
+- Disclose AI assistance in the pull request description: name the tool and
+  describe what it helped with. Add an `Assisted-by: <tool> <version>` trailer
+  when AI wrote substantial code, tests, or documentation.
+- Do not submit bulk, queue-driven, or fully autonomous agent contributions.
+  The human submitter opens the pull request and answers review questions.
+- Write issues, pull request descriptions, and comments in your own words.
+  Do not paste generated prose or automated summaries.
+- Do not modify, delete, or weaken existing tests, fixtures, or documented
+  invariants to make a change pass. Explain any intentional behavior change
+  in the pull request.
+- Bug fixes need a regression test that fails for the bug before production
+  code changes.
+- Keep pull requests small and focused.
+
 ## Agent workflow
 
 Contributors using coding agents follow `.agents/README.md` and
@@ -99,7 +121,9 @@ skill before the task and keep evidence from its checks.
 
 Follow [docs/quality/review.md](docs/quality/review.md). Open a small pull
 request with goal, changes, evidence, risks, and rollback path. A human reviews
-and merges after the checks pass.
+and merges after the checks pass. Maintainer approval is required for
+dependency manifests, CI workflows, tests, fixtures, and public contract
+documents.
 
 ## Documentation
 
@@ -141,6 +165,19 @@ The public interface is unstable until v1.0.0.
 
 Report vulnerabilities privately. See [SECURITY.md](SECURITY.md). Do not open
 a public issue for a security problem.
+
+## Dependencies
+
+Ask a maintainer to approve a new direct dependency or build tool before you
+open the pull request. State the need, why the standard library or a local
+implementation is insufficient, and the maintenance and license impact.
+
+- Check maintenance activity, size, license compatibility with Apache-2.0, and
+  known vulnerabilities.
+- Update `go.mod` and `go.sum` in the same pull request.
+- Renovate proposes scheduled updates; the approval and check rules still
+  apply.
+- Remove a dependency when the project no longer needs it.
 
 ## License
 

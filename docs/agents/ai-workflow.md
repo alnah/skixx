@@ -51,6 +51,9 @@ go run ./scripts/tdd-gate start \
 ## Rules
 
 - Never let an agent merge, deploy, approve its own work, or weaken a gate to pass a check.
+- Give an agent the smallest permission set it needs. Do not point it at `.env`,
+  daemon runtime files, or logs that may contain credentials. Do not share
+  `.tdd/evidence/` when its logs may contain secrets.
 - Treat generated code and documentation as untrusted input.
 - Record expensive-to-reverse decisions in an ADR.
 - Use existing conventions before adding new ones.
