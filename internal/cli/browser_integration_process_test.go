@@ -114,14 +114,21 @@ func (env *browserIntegrationEnv) assertNoTestChrome(t *testing.T) {
 
 	persistentProfile := filepath.Join(env.Work, ".skixx", "browser", "chrome-data")
 	poolProfile := env.poolProfile()
-	for _, entry := range readProcessTable(t) {
-		if !processRunning(entry) {
-			continue
+	waitFor(t, browserIntegrationStop, func() error {
+		var alive []string
+		for _, entry := range readProcessTable(t) {
+			if !processRunning(entry) {
+				continue
+			}
+			if commandContainsPath(entry.Command, persistentProfile) || commandContainsPath(entry.Command, poolProfile) {
+				alive = append(alive, fmt.Sprintf("pid=%d command=%s", entry.PID, entry.Command))
+			}
 		}
-		if commandContainsPath(entry.Command, persistentProfile) || commandContainsPath(entry.Command, poolProfile) {
-			t.Fatalf("test Chrome still alive: pid=%d command=%s", entry.PID, entry.Command)
+		if len(alive) > 0 {
+			return fmt.Errorf("test Chrome still alive: %s", strings.Join(alive, "; "))
 		}
-	}
+		return nil
+	})
 }
 
 func commandContainsPath(command string, path string) bool {
