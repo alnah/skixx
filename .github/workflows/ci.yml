@@ -204,7 +204,7 @@ jobs:
         run: go test -p 1 -tags browser -count=1 ./internal/browser ./internal/cli
 
   macos-test:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     env:
       SKIXX_BROWSER_REQUIRED: "1"
       ROD_NO_SANDBOX: "1"
