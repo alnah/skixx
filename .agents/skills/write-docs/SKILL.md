@@ -1,9 +1,9 @@
 ---
-name: docs
+name: write-docs
 description: Write and audit specifications, ADRs, README files, changelogs, and document drift. Use when a change affects a public contract, a durable decision, user-visible behaviour, or a document that may no longer match the code.
 ---
 
-# Project docs
+# Write docs
 
 ## When to use
 
@@ -31,7 +31,7 @@ Do not add a note for obvious code, commented-out code, or a throwaway prototype
    - `make docs-check`
    Report `can't tell` as uncertain, never as current.
 6. Append changelog entries. Do not rewrite past entries.
-7. Apply `AGENTS.md` principles and the style in `docs/README.md`.
+7. Apply the style in `docs/README.md`.
 
 ## Rules
 

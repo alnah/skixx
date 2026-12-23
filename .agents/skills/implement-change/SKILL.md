@@ -1,9 +1,9 @@
 ---
-name: code
+name: implement-change
 description: Implement an approved plan with the deterministic TDD phase gate. Use when writing code for a feature or bug fix, proving a red test, making green production changes, or refactoring code and tests.
 ---
 
-# Project code
+# Implement change
 
 ## When to use
 
@@ -12,7 +12,7 @@ description: Implement an approved plan with the deterministic TDD phase gate. U
 - A bug fix needs a failing test before production code.
 - Code or tests need a behavior-preserving cleanup.
 
-Use `plan` first when the problem, decision, or design is open. Use `verify` after the cycle.
+Use `plan-change` first when the problem, decision, or design is open. Use `verify-change` after the cycle.
 
 ## Protocol
 
@@ -64,7 +64,7 @@ The gate stores state and evidence in `.tdd/` and keeps local only. It does not 
 - Edit production files only.
 - Run `go run ./scripts/tdd-gate refactor`.
 - Improve names, boundaries, and structure without changing behavior.
-- Apply SOLID at proven boundaries, Tell Don't Ask, Principle of Least Knowledge, and Clear is better than clever.
+- Keep the change minimal and behavior-preserving. Extract only after a third real use.
 - Use `gopls symbols`, `gopls definition`, `gopls references`, `gopls implementation`, `gopls prepare_rename`, and `gopls rename`.
 - Never use raw search and replace for a symbol rename when `gopls rename` applies.
 - Do not edit tests.
@@ -99,7 +99,7 @@ The gate stores state and evidence in `.tdd/` and keeps local only. It does not 
 - Implementation: `gopls implementation <file>:<line>:<column>`.
 - Rename check: `gopls prepare_rename <file>:<line>:<column>`.
 - Rename: `gopls rename -w <file>:<line>:<column> <new-name>`.
-- Imports: `gopls imports <file>` or `goimports -w -local github.com/alnah/skixx .`.
+- Imports: `gopls imports <file>` or `make fmt`.
 - Format: `gopls format <file>` or `gofmt -w .`.
 - Diagnostics: `gopls check <file>`, `go vet ./...`, `go tool golangci-lint run`.
 

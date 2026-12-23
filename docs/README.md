@@ -12,6 +12,7 @@ these notes cover the details that would make it too long.
 | [`quality/tdd-gate.md`](quality/tdd-gate.md) | Local TDD phase gate, evidence, and review handoff. |
 | [`agents/ai-workflow.md`](agents/ai-workflow.md) | Agent workflow, evidence, and reference repository protocol. |
 | [`agents/go-repos.md`](agents/go-repos.md) | Go repositories, roles, and clone-first reading map. |
+| [`agents/skill-evaluation.md`](agents/skill-evaluation.md) | Skill selection and outcome checks. |
 | [`quality/review.md`](quality/review.md) | Review flow, checklist, and AI review rules. |
 | [`browser.md`](browser.md) | Browser isolation, state, daemon, maintenance, troubleshooting. |
 | [`youtube-metadata.md`](youtube-metadata.md) | YouTube metadata provider contract and field mapping. |

@@ -1,9 +1,9 @@
 ---
-name: text
+name: review-text
 description: Review repository text for plain language and the Markdown text contract. Use before a documentation pull request or after a large generated edit.
 ---
 
-# Project text
+# Review text
 
 ## When to use
 

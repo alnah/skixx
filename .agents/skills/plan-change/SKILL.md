@@ -1,9 +1,9 @@
 ---
-name: plan
+name: plan-change
 description: Frame a change before coding. Use when starting a feature, writing a specification or decision record, planning a vertical slice, or checking design rules.
 ---
 
-# Project plan
+# Plan change
 
 ## When to use
 
@@ -12,7 +12,7 @@ description: Frame a change before coding. Use when starting a feature, writing 
 - A design needs a plan before code.
 - A task touches several files, packages, or a public contract.
 
-Use `code` after the plan is ready.
+Use `implement-change` after the plan is ready.
 
 ## Protocol
 
@@ -22,8 +22,8 @@ Use `code` after the plan is ready.
 4. Write a one-page brief: problem, users, scope inside and outside, edge cases, constraints, and definition of done. Put it in an issue, `specs/`, or `docs/spec.md` when durable.
 5. Write an ADR for each expensive-to-reverse choice. Follow `docs/adr/README.md` and existing records.
 6. Write a design note when trade-offs are not obvious. List options, costs, and consequences.
-7. Apply the principles in `AGENTS.md`, especially YAGNI, AHA, Rule of Three, and SOLID at proven boundaries.
-8. Split work into vertical slices. Each slice has a test, a visible result, and a handoff to `code`.
+7. Keep the slice minimal: no speculative feature, dependency, or abstraction. Extract only after a third real use.
+8. Split work into vertical slices. Each slice has a test, a visible result, and a handoff to `implement-change`.
 9. List open questions and unresolved risks. Do not invent facts.
 
 ## Checks

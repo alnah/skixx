@@ -1,9 +1,9 @@
 ---
-name: commit
+name: commit-changes
 description: Prepare and create small atomic commits. Use when checks pass and changes are ready to commit, or before syncing commits with the remote.
 ---
 
-# Project commit
+# Commit changes
 
 ## When to use
 
@@ -16,18 +16,7 @@ Do not commit failing checks, generated evidence, secrets, or unrelated edits.
 ## Protocol
 
 1. Read `AGENTS.md` and the matching skill for the work.
-2. Run repository checks before staging:
-   - `gofmt -w .`
-   - `goimports -w -local github.com/alnah/skixx .`
-   - `go fix -diff ./...`
-   - `go test ./...`
-   - `go test -race ./...`
-   - `go test -coverprofile=coverage.out ./...`
-   - `go run ./scripts/check-coverage coverage.out 90`
-   - `go vet ./...`
-   - `go tool golangci-lint run`
-   - `go build ./...`
-   - `make docs-check`
+2. Run `make check`. If format or fix checks fail, run `make fmt` or `make fix`, then rerun. Run `make ci` when browser paths change. Do not stage until checks pass. For focused checks, use `verify-change`.
 3. Inspect state before staging:
    - `git status`
    - `git diff`
@@ -48,7 +37,7 @@ Do not commit failing checks, generated evidence, secrets, or unrelated edits.
 
 ## Checks
 
-- [ ] Format, modernize, test, race, coverage, vet, lint, build, and docs checks pass.
+- [ ] `make check` passes, and `make ci` passes when browser paths change.
 - [ ] Commit is atomic and subject is within 50 characters.
 - [ ] No scope in the subject.
 - [ ] Body explains why when the change is not obvious.

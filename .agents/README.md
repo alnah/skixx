@@ -8,19 +8,19 @@ This folder holds versioned procedures for coding agents. Read the matching skil
 .agents/
   README.md
   skills/
-    plan/
+    plan-change/
       SKILL.md
-    code/
+    implement-change/
       SKILL.md
-    commit/
+    commit-changes/
       SKILL.md
-    docs/
+    write-docs/
       SKILL.md
-    verify/
+    verify-change/
       SKILL.md
-    deliver/
+    deliver-change/
       SKILL.md
-    text/
+    review-text/
       SKILL.md
 ```
 
@@ -31,6 +31,8 @@ This folder holds versioned procedures for coding agents. Read the matching skil
 3. Link repository rules instead of copying them.
 4. Version the skill with the repository and review it when the process changes.
 5. Keep secrets, personal paths, and agent-specific settings out of skills.
+6. Keep each description to what the skill does and when to use it.
+7. Update this catalog when a skill name or trigger changes.
 
 ## Protocol
 
@@ -38,17 +40,18 @@ This folder holds versioned procedures for coding agents. Read the matching skil
 - Sources: use `docs/agents/go-repos.md` and clone reference repositories into system temp per `docs/agents/ai-workflow.md`. Never clone reference repositories into the repository.
 - Workflow: follow `docs/agents/ai-workflow.md` for planning, evidence, review, and handoff.
 - Evidence: keep command output from `make check`, `make docs-check`, and the TDD gate when the skill requires it.
+- Evaluation: follow `docs/agents/skill-evaluation.md` after a trigger, name, or workflow change.
 
 ## Order
 
 | Moment | Skill | Trigger |
 | --- | --- | --- |
-| Frame, design, plan | `plan` | New feature, specification, ADR, design trade-off, task plan |
-| Implement with TDD | `code` | Approved plan, failing test, production change, refactor |
-| Commit | `commit` | Checks pass and changes are ready to commit |
-| Change documentation | `docs` | ADR, design document, README, specification, changelog, stale document |
-| Test, debug, review | `verify` | Behaviour change, bug, coverage gap, fresh review |
-| Refactor, measure, release | `deliver` | Cleanup, bottleneck, release, rollback, production check |
-| Review text | `text` | Documentation pull request, large generated edit, text check |
+| Frame, design, plan | `plan-change` | New feature, specification, ADR, design trade-off, task plan |
+| Implement with TDD | `implement-change` | Approved plan, failing test, production change, refactor |
+| Commit | `commit-changes` | Checks pass and changes are ready to commit |
+| Change documentation | `write-docs` | ADR, design document, README, specification, changelog, stale document |
+| Test, debug, review | `verify-change` | Behaviour change, bug, coverage gap, fresh review |
+| Refactor, measure, release | `deliver-change` | Cleanup, bottleneck, release, rollback, production check |
+| Review text | `review-text` | Documentation pull request, large generated edit, text check |
 
-`docs`, `commit`, and `text` are cross-cutting: use them when their trigger appears.
+`write-docs`, `commit-changes`, and `review-text` are cross-cutting: use them when their trigger appears.
