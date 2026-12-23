@@ -142,6 +142,7 @@ func TestSkillCommandsExist(t *testing.T) {
 func parseSkillFrontmatter(t *testing.T, path, content string) (string, string) {
 	t.Helper()
 
+	content = strings.ReplaceAll(content, "\r\n", "\n")
 	if !strings.HasPrefix(content, "---\n") {
 		t.Fatalf("%s: missing YAML frontmatter", path)
 	}

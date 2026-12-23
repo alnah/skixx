@@ -1,0 +1,2 @@
+# Keep checkout line endings stable across platforms.
+* text=auto eol=lf
