@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -16,17 +17,32 @@ import (
 // attached node is a selector failure, not an interaction failure. The error
 // must name the id and fail before the caller deadline.
 func TestStaleAccessibilityIDAfterPageMutationReportsSelectorNotFound(t *testing.T) {
+	release := make(chan struct{})
+	var releaseOnce sync.Once
+	releaseMutation := func() {
+		releaseOnce.Do(func() { close(release) })
+	}
+	t.Cleanup(releaseMutation)
+
 	server := newBrowserTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/mutate" {
+			select {
+			case <-release:
+			case <-r.Context().Done():
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(`<!doctype html>
 <button id="pay">Pay now</button>
 <script>
-setTimeout(() => {
+void fetch("/mutate").then(() => {
   document.getElementById("pay").remove();
   const marker = document.createElement("span");
   marker.id = "removed";
   document.body.append(marker);
-}, 500);
+});
 </script>`))
 	})
 	pool := newBrowserPool(t)
@@ -45,6 +61,7 @@ setTimeout(() => {
 	if !found {
 		t.Fatalf("accessibility tree = %#v, want button Pay now", tree.Nodes)
 	}
+	releaseMutation()
 	if err := pool.Wait(ctx, WaitRequest{
 		PageID:   page.ID,
 		Selector: "#removed",
