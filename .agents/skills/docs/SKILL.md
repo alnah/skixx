@@ -1,5 +1,5 @@
 ---
-name: project-docs
+name: docs
 description: Write and audit specifications, ADRs, README files, changelogs, and document drift. Use when a change affects a public contract, a durable decision, user-visible behaviour, or a document that may no longer match the code.
 ---
 

@@ -43,13 +43,13 @@
 ## Skills
 
 - Catalog: `.agents/README.md`.
-- Plan: `.agents/skills/project-plan/SKILL.md`.
-- Code and TDD: `.agents/skills/project-code/SKILL.md`; gate `go run ./scripts/tdd-gate`; see `docs/quality/tdd-gate.md`.
-- Commit: `.agents/skills/project-commit/SKILL.md`.
-- Docs: `.agents/skills/project-docs/SKILL.md`.
-- Verify: `.agents/skills/project-verify/SKILL.md`.
-- Deliver: `.agents/skills/project-deliver/SKILL.md`.
-- Text: `.agents/skills/project-text/SKILL.md`.
+- Plan: `.agents/skills/plan/SKILL.md`.
+- Code and TDD: `.agents/skills/code/SKILL.md`; gate `go run ./scripts/tdd-gate`; see `docs/quality/tdd-gate.md`.
+- Commit: `.agents/skills/commit/SKILL.md`.
+- Docs: `.agents/skills/docs/SKILL.md`.
+- Verify: `.agents/skills/verify/SKILL.md`.
+- Deliver: `.agents/skills/deliver/SKILL.md`.
+- Text: `.agents/skills/text/SKILL.md`.
 - Workflow: `docs/agents/ai-workflow.md`.
 - Follow the skill checks; report gaps against repository rules.
 
@@ -75,6 +75,6 @@
 
 ## Verification
 
-- Checks: `make check`; see `.agents/skills/project-verify/SKILL.md` and `docs/quality/testing.md`.
+- Checks: `make check`; see `.agents/skills/verify/SKILL.md` and `docs/quality/testing.md`.
 - Coverage: `make cover`; require >90% meaningful coverage for changed packages and overall project unless waived with rationale.
 - Text and docs: `make docs-check`; see `docs/agents/ai-workflow.md`.

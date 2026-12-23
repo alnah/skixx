@@ -3,7 +3,7 @@
 # Pair stable contracts only; do not list broad source directories.
 scripts/check-coverage/main.go docs/quality/testing.md
 scripts/check-text/main.go docs/quality/testing.md
-scripts/check-text/main.go .agents/skills/project-text/SKILL.md
+scripts/check-text/main.go .agents/skills/text/SKILL.md
 scripts/release-notes/main.go CHANGELOG.md
 scripts/tdd-gate/main.go docs/quality/tdd-gate.md
-scripts/tdd-gate/main.go .agents/skills/project-code/SKILL.md
+scripts/tdd-gate/main.go .agents/skills/code/SKILL.md

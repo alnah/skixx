@@ -1,5 +1,5 @@
 ---
-name: project-deliver
+name: deliver
 description: Refactor, measure, release, and check production behavior. Use when cleaning code, optimizing a bottleneck, preparing a release, or planning rollback and postmortem work.
 ---
 
@@ -15,7 +15,7 @@ description: Refactor, measure, release, and check production behavior. Use when
 ## Protocol
 
 1. Read `AGENTS.md`, `docs/quality/tdd-gate.md`, `docs/rollback.md`, and `CONTRIBUTING.md` release procedure when relevant.
-2. Refactor in small steps. Keep refactors separate from behaviour changes and follow `project-code`.
+2. Refactor in small steps. Keep refactors separate from behaviour changes and follow `code`.
 3. Inspect refactors for removed edge cases or changed behavior. Run `make quick` after each step.
 4. Measure before changing performance. Record the number, command, hardware, and dataset.
 5. Fix the bottleneck at the right level: algorithm, data layout, batching, streaming, caching, or network call.

@@ -1,5 +1,5 @@
 ---
-name: project-code
+name: code
 description: Implement an approved plan with the deterministic TDD phase gate. Use when writing code for a feature or bug fix, proving a red test, making green production changes, or refactoring code and tests.
 ---
 
@@ -12,7 +12,7 @@ description: Implement an approved plan with the deterministic TDD phase gate. U
 - A bug fix needs a failing test before production code.
 - Code or tests need a behavior-preserving cleanup.
 
-Use `project-plan` first when the problem, decision, or design is open. Use `project-verify` after the cycle.
+Use `plan` first when the problem, decision, or design is open. Use `verify` after the cycle.
 
 ## Protocol
 

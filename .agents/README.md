@@ -8,19 +8,19 @@ This folder holds versioned procedures for coding agents. Read the matching skil
 .agents/
   README.md
   skills/
-    project-plan/
+    plan/
       SKILL.md
-    project-code/
+    code/
       SKILL.md
-    project-commit/
+    commit/
       SKILL.md
-    project-docs/
+    docs/
       SKILL.md
-    project-verify/
+    verify/
       SKILL.md
-    project-deliver/
+    deliver/
       SKILL.md
-    project-text/
+    text/
       SKILL.md
 ```
 
@@ -43,12 +43,12 @@ This folder holds versioned procedures for coding agents. Read the matching skil
 
 | Moment | Skill | Trigger |
 | --- | --- | --- |
-| Frame, design, plan | `project-plan` | New feature, specification, ADR, design trade-off, task plan |
-| Implement with TDD | `project-code` | Approved plan, failing test, production change, refactor |
-| Commit | `project-commit` | Checks pass and changes are ready to commit |
-| Change documentation | `project-docs` | ADR, design document, README, specification, changelog, stale document |
-| Test, debug, review | `project-verify` | Behaviour change, bug, coverage gap, fresh review |
-| Refactor, measure, release | `project-deliver` | Cleanup, bottleneck, release, rollback, production check |
-| Review text | `project-text` | Documentation pull request, large generated edit, text check |
+| Frame, design, plan | `plan` | New feature, specification, ADR, design trade-off, task plan |
+| Implement with TDD | `code` | Approved plan, failing test, production change, refactor |
+| Commit | `commit` | Checks pass and changes are ready to commit |
+| Change documentation | `docs` | ADR, design document, README, specification, changelog, stale document |
+| Test, debug, review | `verify` | Behaviour change, bug, coverage gap, fresh review |
+| Refactor, measure, release | `deliver` | Cleanup, bottleneck, release, rollback, production check |
+| Review text | `text` | Documentation pull request, large generated edit, text check |
 
-`project-docs`, `project-commit`, and `project-text` are cross-cutting: use them when their trigger appears.
+`docs`, `commit`, and `text` are cross-cutting: use them when their trigger appears.

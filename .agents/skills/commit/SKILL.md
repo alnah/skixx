@@ -1,5 +1,5 @@
 ---
-name: project-commit
+name: commit
 description: Prepare and create small atomic commits. Use when checks pass and changes are ready to commit, or before syncing commits with the remote.
 ---
 

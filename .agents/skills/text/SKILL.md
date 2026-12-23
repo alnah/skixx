@@ -1,5 +1,5 @@
 ---
-name: project-text
+name: text
 description: Review repository text for plain language and the Markdown text contract. Use before a documentation pull request or after a large generated edit.
 ---
 

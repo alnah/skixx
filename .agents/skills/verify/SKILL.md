@@ -1,5 +1,5 @@
 ---
-name: project-verify
+name: verify
 description: Verify a change, debug a failure, and prepare a fresh review. Use when writing tests, fixing a bug, checking coverage or race behavior, or reviewing a pull request.
 ---
 
@@ -15,7 +15,7 @@ description: Verify a change, debug a failure, and prepare a fresh review. Use w
 ## Protocol
 
 1. Read `AGENTS.md`, `docs/quality/testing.md`, `docs/quality/review.md`, and the matching plan or ADR.
-2. For a bug, write a failing test before changing production code. Use `project-code` with the TDD gate.
+2. For a bug, write a failing test before changing production code. Use `code` with the TDD gate.
 3. Test public boundaries and edge cases: `0`, `1`, `N`, empty, malformed input, timeout, cancellation, duplicate events, and permission failures.
 4. Use small in-memory fakes or real fixtures. Use `httptest`, `fstest`, `slogtest`, fuzz, coverage, and race checks when relevant.
 5. Keep tests refactor-resistant: assert observable behavior, contracts, and stable output. Avoid private structure, call order, and incidental formatting.

@@ -25,7 +25,7 @@ Follow `docs/agents/go-repos.md` for roles, truth order, and commands. Never add
 ## While you work
 
 1. Read the matching skill before editing. Follow its protocol and checks.
-2. Use the TDD gate from `.agents/skills/project-code/SKILL.md`:
+2. Use the TDD gate from `.agents/skills/code/SKILL.md`:
 
 ```sh
 go run ./scripts/tdd-gate start \
