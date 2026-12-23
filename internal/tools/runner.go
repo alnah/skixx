@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 )
 
 const (
@@ -66,6 +67,7 @@ func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 
 	//nolint:gosec // External tools are explicit executable paths, never shell strings.
 	cmd := exec.CommandContext(ctx, command.Path, command.Args...)
+	cmd.Env = toolEnvironment(os.Environ())
 	stdout := newCapturedOutput(command.StdoutLimitBytes)
 	stderr := newCapturedOutput(command.StderrLimitBytes)
 	cmd.Stdout = stdout
@@ -104,6 +106,36 @@ func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 
 func isMissingExecutableError(err error) bool {
 	return errors.Is(err, os.ErrNotExist) || errors.Is(err, exec.ErrNotFound)
+}
+
+// toolEnvironment copies the parent environment without provider or CI credentials.
+func toolEnvironment(environment []string) []string {
+	filtered := make([]string, 0, len(environment))
+	for _, entry := range environment {
+		name, _, ok := strings.Cut(entry, "=")
+		if !ok || isSensitiveToolEnvironment(name) {
+			continue
+		}
+		filtered = append(filtered, entry)
+	}
+	return filtered
+}
+
+func isSensitiveToolEnvironment(name string) bool {
+	switch strings.ToUpper(name) {
+	case "BRAVE_API_KEY",
+		"YOUTUBE_API_KEY",
+		"PODCASTINDEX_API_KEY",
+		"PODCASTINDEX_API_SECRET",
+		"ASSEMBLYAI_API_KEY",
+		"OPENAI_API_KEY",
+		"GITHUB_TOKEN",
+		"GH_TOKEN",
+		"CODECOV_TOKEN":
+		return true
+	default:
+		return false
+	}
 }
 
 type capturedOutput struct {

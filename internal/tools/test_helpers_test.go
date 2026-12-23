@@ -40,6 +40,10 @@ func main() {
 	switch args[0] {
 	case "echo-args":
 		fmt.Println(strings.Join(args[1:], "\n"))
+	case "print-env":
+		if len(args) > 1 {
+			fmt.Println(os.Getenv(args[1]))
+		}
 	case "crash":
 		fmt.Fprintln(os.Stderr, "fake tool failed")
 		os.Exit(7)
