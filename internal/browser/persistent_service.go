@@ -124,10 +124,10 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		service.inspectProcess = defaultInspectProcess
 	}
 	if service.launcher == nil {
-		service.launcher = rodPersistentLauncher{}
+		service.launcher = defaultPersistentLauncher(service.engine)
 	}
 	if service.connector == nil {
-		service.connector = rodPersistentConnector{RequestPolicy: service.policy}
+		service.connector = defaultPersistentConnector(service.engine, service.policy)
 	}
 	if service.httpClient == nil {
 		service.httpClient = &http.Client{Timeout: defaultVersionTimeout}
@@ -145,6 +145,20 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		service.logger = slog.New(slog.DiscardHandler)
 	}
 	return service
+}
+
+func defaultPersistentLauncher(engine Engine) PersistentLauncher {
+	if normalizedProfileEngine(engine) == EngineMoli {
+		return moliLauncher{}
+	}
+	return rodPersistentLauncher{}
+}
+
+func defaultPersistentConnector(engine Engine, policy RequestPolicy) PersistentConnector {
+	if normalizedProfileEngine(engine) == EngineMoli {
+		return moliPersistentConnector{RequestPolicy: policy}
+	}
+	return rodPersistentConnector{RequestPolicy: policy}
 }
 
 // ResponseMetadata captures network response metadata for one URL, or for the
@@ -312,7 +326,7 @@ func (service *PersistentService) loadState(scope string) (persistentBrowserStat
 		state.BrowserPID = legacy.BrowserPID
 	}
 	if state.Engine == "" {
-		state.Engine = EngineChrome
+		state.Engine = service.engine
 	}
 	if state.Engine != service.engine {
 		return persistentBrowserState{}, fmt.Errorf(

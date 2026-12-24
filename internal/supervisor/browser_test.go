@@ -72,8 +72,8 @@ func TestServerBrowserStartCreatesServiceAndReportsRunning(t *testing.T) {
 	if result.Status != "running" || !result.Owned || result.BrowserPID != 4242 {
 		t.Fatalf("browser.start = %#v, want running owned browser", result)
 	}
-	if result.DataDir != filepath.Join(dirs.Local, "chrome-data") {
-		t.Fatalf("browser.start data dir = %q, want local chrome-data", result.DataDir)
+	if result.DataDir != filepath.Join(dirs.Local, "profile") {
+		t.Fatalf("browser.start data dir = %q, want local Moli profile", result.DataDir)
 	}
 	if gotOptions.BrowserBin != "/opt/chrome" {
 		t.Fatalf("factory BrowserBin = %q, want /opt/chrome", gotOptions.BrowserBin)

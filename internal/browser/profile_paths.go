@@ -33,7 +33,7 @@ func ProfileStateDirs(base StateDirs, profile string, engine Engine) (StateDirs,
 
 func normalizedProfileEngine(engine Engine) Engine {
 	if engine == "" {
-		return EngineChrome
+		return DefaultEngine
 	}
 	return engine
 }

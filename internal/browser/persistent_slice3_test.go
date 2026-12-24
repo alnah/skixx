@@ -175,6 +175,7 @@ func TestPersistentServiceStartTerminatesStaleOwnedBeforeLaunch(t *testing.T) {
 	connector.failures["ws://old"] = errors.New("connection refused")
 	terminatedPID := 0
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
 		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", BrowserPID: 5252}},
 		Connector: connector,
@@ -214,6 +215,7 @@ func TestPersistentServiceStartClosesNewBrowserOnStateSaveFailure(t *testing.T) 
 
 	newBrowser := newFakePersistentBrowser()
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
 		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", BrowserPID: 5252}},
 		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{

@@ -70,6 +70,7 @@ func TestPersistentServiceStatusAutoScopeSelectsTheRunningScope(t *testing.T) {
 			}
 
 			service := NewPersistentService(PersistentServiceOptions{
+				Engine:    EngineChrome,
 				StateDirs: stateDirs,
 				Connector: connector,
 				Clock:     fixedPersistentClock,
@@ -109,6 +110,7 @@ func TestPersistentServiceStatusAutoScopeReportsRunningGlobalDespiteCorruptLocal
 		filepath.Join(stateDirs.Global, persistentChromeDirName), "global-profile")
 
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
 		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{
 			"ws://global-browser": newFakePersistentBrowser(),

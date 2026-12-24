@@ -5,9 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
-
-	"github.com/alnah/skixx/internal/egress"
 )
 
 // metadataBodyReadLimit bounds the body bytes the metadata probe drains.
@@ -32,38 +29,7 @@ func (worker *rodWorker) ResponseMetadata(
 	ctx context.Context,
 	request ResponseMetadataRequest,
 ) (ResponseMetadata, error) {
-	policy := egress.PolicyOrDefault(worker.egressPolicy)
-	if _, err := policy.ValidateURL(ctx, request.URL); err != nil {
-		return ResponseMetadata{}, err
-	}
-
-	httpRequest, err := http.NewRequestWithContext(ctx, http.MethodGet, request.URL, nil)
-	if err != nil {
-		return ResponseMetadata{}, fmt.Errorf("create metadata request: %w", err)
-	}
-	redirects := make(metadataRedirects, 0, metadataRedirectLimit)
-	client := egress.GuardedClient(http.DefaultClient, policy)
-	client.CheckRedirect = redirects.check
-
-	started := time.Now()
-	response, err := client.Do(httpRequest)
-	if err != nil {
-		return ResponseMetadata{}, fmt.Errorf("fetch response metadata: %w", err)
-	}
-	defer func() { _ = response.Body.Close() }()
-	bodyBytes, bodyTruncated := drainMetadataBody(response.Body, response.ContentLength)
-	elapsed := time.Since(started)
-
-	return ResponseMetadata{
-		URL:           response.Request.URL.String(),
-		Status:        response.StatusCode,
-		ContentType:   response.Header.Get("Content-Type"),
-		Headers:       response.Header.Clone(),
-		BodyBytes:     bodyBytes,
-		BodyTruncated: bodyTruncated,
-		Redirects:     redirects,
-		ElapsedMS:     elapsed.Milliseconds(),
-	}, nil
+	return probeResponseMetadata(ctx, request.URL, worker.egressPolicy)
 }
 
 // drainMetadataBody consumes at most metadataBodyReadLimit bytes and reports

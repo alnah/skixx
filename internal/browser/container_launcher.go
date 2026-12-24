@@ -262,6 +262,16 @@ func (launcher *ContainerLauncher) resolveSeccomp(request LaunchRequest) error {
 }
 
 func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
+	if request.Engine == EngineMoli {
+		return launcher.moliContainerSpec(request, proxyName)
+	}
+	if request.Engine == "" {
+		request.Engine = EngineChrome
+	}
+	return launcher.chromeContainerSpec(request, proxyName)
+}
+
+func (launcher *ContainerLauncher) chromeContainerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
 	labels := map[string]string{
 		"skixx.managed":     "true",
 		"skixx.role":        "browser",
@@ -307,6 +317,67 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 				Type:        "bind",
 				Source:      request.DataDir,
 				Destination: "/home/skixx/chrome-data",
+			},
+			{
+				Type:        "bind",
+				Source:      filepath.Join(filepath.Dir(request.DataDir), "downloads"),
+				Destination: "/home/skixx/downloads",
+			},
+		},
+		Tmpfs: []oci.Tmpfs{
+			{Destination: "/tmp", Size: containerTmpBytes},
+			{Destination: "/dev/shm", Size: containerShmBytes},
+			{Destination: "/home/skixx/.config", Size: containerConfigBytes},
+			{Destination: "/home/skixx/.cache", Size: containerCacheBytes},
+		},
+	}
+}
+
+func (launcher *ContainerLauncher) moliContainerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
+	labels := map[string]string{
+		"skixx.managed":     "true",
+		"skixx.role":        "browser",
+		"skixx.network":     launcher.networkName,
+		"skixx.scope":       normalizedScope(request.Scope),
+		"skixx.profile":     normalizedBrowserProfile(request.Profile),
+		"skixx.engine":      string(EngineMoli),
+		"skixx.instance_id": request.InstanceID,
+		"skixx.isolation":   string(IsolationContainer),
+	}
+	securityOpts := []string{"no-new-privileges"}
+	if launcher.seccompProfile != "" {
+		securityOpts = append(securityOpts, "seccomp="+launcher.seccompProfile)
+	}
+	proxyURL := "http://" + proxyName + ":" + strconv.Itoa(egressProxyPort)
+	return oci.ContainerSpec{
+		Name:  containerName(request),
+		Image: launcher.image,
+		Command: []string{
+			"serve",
+			"--host", "127.0.0.1",
+			"--port", "9222",
+			"--lazy",
+			"--resource",
+			"--profile-dir", "/home/skixx/moli-profile",
+			"--http-proxy", proxyURL,
+		},
+		Env:          map[string]string{"HOME": "/home/skixx"},
+		Labels:       labels,
+		User:         "1000:1000",
+		UserNS:       "keep-id",
+		ReadOnly:     true,
+		PidsLimit:    512,
+		CapDrop:      []string{"ALL"},
+		CapAdd:       []string{"SYS_CHROOT"},
+		SecurityOpts: securityOpts,
+		Init:         true,
+		ShmSize:      containerShmBytes,
+		Networks:     []string{launcher.networkName},
+		Mounts: []oci.Mount{
+			{
+				Type:        "bind",
+				Source:      request.DataDir,
+				Destination: "/home/skixx/moli-profile",
 			},
 			{
 				Type:        "bind",

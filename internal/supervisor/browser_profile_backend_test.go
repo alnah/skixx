@@ -98,7 +98,9 @@ func TestServerContainerProfilesAndHandlers(t *testing.T) {
 	if started.Profile != "research" {
 		t.Fatalf("browser.start profile = %q, want research", started.Profile)
 	}
-	researchState := filepath.Join(dirs.Local, "profiles", browser.ProfileHash("research"), "chrome", "state.json")
+	researchState := filepath.Join(
+		dirs.Local, "profiles", browser.ProfileHash("research"), string(browser.DefaultEngine), "state.json",
+	)
 	if _, err := os.Stat(researchState); err != nil {
 		t.Fatalf("research profile state missing: %v", err)
 	}
@@ -352,7 +354,7 @@ func TestServerReapRunsGlobalContainerReaper(t *testing.T) {
 		supervisor.BrowserStartParams{Scope: "local", Profile: "research"}, headers,
 	))
 	researchState := filepath.Join(
-		dirs.Local, "profiles", browser.ProfileHash("research"), "chrome", "state.json",
+		dirs.Local, "profiles", browser.ProfileHash("research"), string(browser.DefaultEngine), "state.json",
 	)
 	if err := os.Remove(researchState); err != nil {
 		t.Fatalf("remove research state: %v", err)

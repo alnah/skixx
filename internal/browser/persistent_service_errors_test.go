@@ -345,6 +345,7 @@ func newCachedFakePersistentService(t *testing.T) (*PersistentService, *fakePers
 		{ID: "page-2", URL: "https://example.test/two"},
 	}
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
 		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://fake": browser}),
 		Clock:     fixedPersistentClock,

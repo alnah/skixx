@@ -79,7 +79,9 @@ func TestManagerReportsMigrationLaunchAndListErrors(t *testing.T) {
 				Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://research": browser}),
 			},
 		})
-		if _, err := manager.Ensure(ctx, InstanceKey{Scope: "local", Profile: "research"}); err != nil {
+		if _, err := manager.Ensure(ctx, InstanceKey{
+			Scope: "local", Profile: "research", Engine: EngineChrome,
+		}); err != nil {
 			t.Fatalf("Ensure(list error fixture) error = %v", err)
 		}
 		instances, err := manager.List(ctx, "auto")
@@ -111,7 +113,10 @@ func TestManagerReusesAndLocatesProfileServices(t *testing.T) {
 	if err := manager.Stop(context.Background(), InstanceKey{Scope: "local", Profile: "missing"}); err != nil {
 		t.Fatalf("Stop(untracked) error = %v, want nil", err)
 	}
-	globalDirs := chromeProfileDirs(dirs, "global-profile")
+	globalDirs, err := ProfileStateDirs(dirs, "global-profile", EngineMoli)
+	if err != nil {
+		t.Fatalf("ProfileStateDirs(global-profile) error = %v", err)
+	}
 	writeTestState(t, globalDirs.Global, map[string]any{"debug_url": "ws://global"})
 	service := manager.ServiceForProfile("global-profile")
 	if service == nil {

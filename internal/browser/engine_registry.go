@@ -79,6 +79,7 @@ func NewEngineRegistry() EngineRegistry {
 			EngineChrome:  chrome,
 		},
 		factories: map[Engine]EngineFactory{
+			EngineMoli:   newMoliEngineFactory(moli),
 			EngineChrome: newChromeEngineFactory(chrome),
 		},
 		order: []Engine{EngineMoli, EngineObscura, EngineChrome},

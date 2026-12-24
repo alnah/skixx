@@ -58,7 +58,9 @@ func TestManagerIsolatesProfilesAndMigratesState(t *testing.T) {
 		},
 	})
 
-	instance, err := manager.Ensure(ctx, InstanceKey{Scope: "local", Profile: "default"})
+	instance, err := manager.Ensure(ctx, InstanceKey{
+		Scope: "local", Profile: "default", Engine: EngineChrome,
+	})
 	if err != nil {
 		t.Fatalf("Ensure(default) error = %v", err)
 	}
@@ -83,7 +85,9 @@ func TestManagerIsolatesProfilesAndMigratesState(t *testing.T) {
 		t.Fatalf("default profile lifecycle missing: %v", statErr)
 	}
 
-	if _, err = manager.Ensure(ctx, InstanceKey{Scope: "local", Profile: "research"}); err != nil {
+	if _, err = manager.Ensure(ctx, InstanceKey{
+		Scope: "local", Profile: "research", Engine: EngineChrome,
+	}); err != nil {
 		t.Fatalf("Ensure(research) error = %v", err)
 	}
 	if launcher.calls != 2 || launcher.requests[1].Profile != "research" {

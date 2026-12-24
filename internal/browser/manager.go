@@ -117,7 +117,7 @@ func (manager *ProfileManager) List(ctx context.Context, scope string) ([]Instan
 // ServiceForProfile returns the service for an existing profile or creates one.
 func (manager *ProfileManager) ServiceForProfile(profile string, engines ...Engine) *PersistentService {
 	profile = normalizedBrowserProfile(profile)
-	engine := EngineChrome
+	engine := DefaultEngine
 	if len(engines) > 0 {
 		engine = normalizedProfileEngine(engines[0])
 	}

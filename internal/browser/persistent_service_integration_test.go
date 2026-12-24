@@ -344,6 +344,7 @@ func newRealPersistentService(
 ) *PersistentService {
 	t.Helper()
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:           EngineChrome,
 		StateDirs:        stateDirs,
 		Launcher:         rodPersistentLauncher{},
 		Connector:        rodPersistentConnector{RequestPolicy: policy},

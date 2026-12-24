@@ -219,8 +219,8 @@ func TestEngineRegistryProvidesChromeFactory(t *testing.T) {
 
 func TestChromeFactoryErrorPathsAndContainerLauncher(t *testing.T) {
 	registry := browser.NewEngineRegistry()
-	if _, err := registry.Factory(browser.EngineMoli); !errors.Is(err, browser.ErrEngineUnavailable) {
-		t.Fatalf("Factory(moli) error = %v, want ErrEngineUnavailable", err)
+	if moliFactory, factoryErr := registry.Factory(browser.EngineMoli); factoryErr != nil || moliFactory == nil {
+		t.Fatalf("Factory(moli) = (%v, %v), want Moli adapter", moliFactory, factoryErr)
 	}
 	factory, err := registry.Factory(browser.EngineChrome)
 	if err != nil {

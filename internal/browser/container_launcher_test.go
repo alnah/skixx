@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -453,5 +454,56 @@ func TestRelayDebugURLAndPortValidation(t *testing.T) {
 	}
 	if _, _, err := proxyRelayPort(oci.ContainerState{}); err == nil {
 		t.Fatal("proxyRelayPort(missing) error = nil")
+	}
+}
+
+func TestContainerLauncherBuildsMoliSpec(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "moli-image", SeccompProfile: "/tmp/seccomp.json",
+		HTTPClient: server.Client(),
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	dataDir := t.TempDir()
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		Scope: "local", Profile: "research", Engine: EngineMoli,
+		InstanceID: "instance-id", DataDir: dataDir,
+	}); err != nil {
+		t.Fatalf("LaunchBrowser(moli) error = %v", err)
+	}
+	if len(runtime.containerSpecs) != 2 {
+		t.Fatalf("container specs = %#v, want proxy and Moli browser", runtime.containerSpecs)
+	}
+	spec := runtime.containerSpecs[1]
+	if spec.Image != "moli-image" || spec.Labels["skixx.engine"] != string(EngineMoli) {
+		t.Fatalf("Moli spec = %#v", spec)
+	}
+	command := strings.Join(spec.Command, " ")
+	for _, want := range []string{
+		"serve", "--host 127.0.0.1", "--port 9222", "--lazy", "--resource",
+		"--profile-dir /home/skixx/moli-profile", "--http-proxy http://",
+	} {
+		if !strings.Contains(command, want) {
+			t.Fatalf("Moli command = %q, missing %q", command, want)
+		}
+	}
+	if !containsAny(command, ":8080") {
+		t.Fatalf("Moli command = %q, missing egress proxy port", command)
+	}
+	destinations := map[string]string{}
+	for _, mount := range spec.Mounts {
+		destinations[mount.Destination] = mount.Source
+	}
+	if destinations["/home/skixx/moli-profile"] != dataDir {
+		t.Fatalf("Moli profile mount = %#v", destinations)
+	}
+	if destinations["/home/skixx/downloads"] == "" {
+		t.Fatalf("Moli downloads mount = %#v", destinations)
 	}
 }

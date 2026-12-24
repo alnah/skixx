@@ -117,7 +117,7 @@ func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 	}
 
 	configPath := filepath.Join(work, "skixx.json")
-	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host"}}`), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host","engine":"chrome"}}`), 0o600); err != nil {
 		t.Fatalf("write host isolation config: %v", err)
 	}
 	env := &browserIntegrationEnv{

@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"strconv"
 	"sync"
@@ -70,7 +71,7 @@ func NewPool(size int, opts ...Option) *Pool {
 			if config.containerPool != nil {
 				return newContainerPoolWorker(ctx, config)
 			}
-			return newRodWorker(ctx, config)
+			return newPoolWorker(ctx, config)
 		}
 	}
 
@@ -84,6 +85,17 @@ func NewPool(size int, opts ...Option) *Pool {
 		closedCh:  make(chan struct{}),
 		waitCh:    make(chan struct{}),
 		sessions:  make(map[string]*poolSession),
+	}
+}
+
+func newPoolWorker(ctx context.Context, config poolConfig) (Worker, error) {
+	switch config.engine {
+	case EngineMoli:
+		return newMoliWorker(ctx, config)
+	case EngineChrome:
+		return newRodWorker(ctx, config)
+	default:
+		return nil, fmt.Errorf("%w: engine %q worker unavailable", ErrEngineUnavailable, config.engine)
 	}
 }
 

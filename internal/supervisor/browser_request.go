@@ -179,7 +179,7 @@ func (server *Server) browserEngineOrDefault() browser.Engine {
 	if engine := browser.Engine(strings.TrimSpace(server.browserEngine)); engine != "" {
 		return engine
 	}
-	return browser.EngineChrome
+	return browser.DefaultEngine
 }
 
 func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOptions {

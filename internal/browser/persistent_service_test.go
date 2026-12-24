@@ -32,6 +32,7 @@ func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
 		"ws://owned-two": secondBrowser,
 	})
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
 		Launcher:  launcher,
 		Connector: connector,

@@ -47,7 +47,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 	if err != nil {
 		return nil, err
 	}
-	dataDir := filepath.Join(stateDir, persistentChromeDirName)
+	dataDir := filepath.Join(stateDir, profileDataDirName(config.engine))
 	if mkdirErr := os.MkdirAll(dataDir, 0o700); mkdirErr != nil {
 		return nil, fmt.Errorf("create container pool data dir: %w", mkdirErr)
 	}
@@ -66,6 +66,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 	launch, err := launcher.LaunchBrowser(ctx, LaunchRequest{
 		Scope:      "local",
 		Profile:    profile,
+		Engine:     normalizedProfileEngine(config.engine),
 		InstanceID: instanceID,
 		DataDir:    dataDir,
 	})
@@ -121,6 +122,13 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 func containerPoolConnector(config poolConfig) PersistentConnector {
 	if config.containerPool != nil && config.containerPool.Connector != nil {
 		return config.containerPool.Connector
+	}
+	if normalizedProfileEngine(config.engine) == EngineMoli {
+		return moliPersistentConnector{
+			RequestPolicy: config.requestPolicy,
+			EgressPolicy:  config.egressPolicy,
+			Blocked:       config.blockedResources,
+		}
 	}
 	return rodPersistentConnector{RequestPolicy: config.requestPolicy}
 }

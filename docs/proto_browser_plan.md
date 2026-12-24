@@ -1155,29 +1155,29 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 6: Moli adapter and default flip
 
-- [ ] Red test: Moli descriptor capabilities and limitations match matrix.
-- [ ] Red test: host launcher uses `serve`, `--host 127.0.0.1`, `--port`, `--lazy`, `--resource`, `--profile-dir`.
-- [ ] Red test: missing `moli` binary returns `browser_engine_not_installed`.
-- [ ] Red test: failed Moli startup returns `browser_engine_unavailable`.
-- [ ] Red test: Moli connection maps CDP target and session to page operations.
-- [ ] Red test: Moli stateless load returns URL, HTML, status, timings.
-- [ ] Red test: Moli screenshot, PDF, metadata, download, and current capture work.
-- [ ] Red test: Moli interaction, wait, accessibility, and challenge detection work.
-- [ ] Red test: Moli request policy blocks readonly methods and WebSocket.
-- [ ] Red test: Moli reconnect restores page context and lifecycle state.
-- [ ] Red test: container launcher passes proxy flags and mounts profile and downloads.
-- [ ] Add `internal/browser/moli_launcher.go`.
-- [ ] Add `internal/browser/moli_connection.go` using shared CDP client.
-- [ ] Add `internal/browser/moli_worker.go` and adapter factory.
-- [ ] Add Moli-specific request policy configuration and error mapping.
-- [ ] Add Moli container spec and `docker/moli.Containerfile`.
-- [ ] Add `docker/moli-entrypoint.sh`.
-- [ ] Add Moli container integration test with fake runtime and optional real Moli.
-- [ ] Flip `DefaultEngine` and default runtime engine to Moli.
-- [ ] Update config tests, CLI schema, help, and JSON goldens for default Moli.
-- [ ] Verify `--engine chrome` still passes existing Chrome paths.
-- [ ] Run `go test ./internal/browser ./internal/supervisor ./internal/cli`.
-- [ ] Run `make quick`.
+- [x] Red test: Moli descriptor capabilities and limitations match matrix.
+- [x] Red test: host launcher uses `serve`, `--host 127.0.0.1`, `--port`, `--lazy`, `--resource`, `--profile-dir`.
+- [x] Red test: missing `moli` binary returns `browser_engine_not_installed`.
+- [x] Red test: failed Moli startup returns `browser_engine_unavailable`.
+- [x] Red test: Moli connection maps CDP target and session to page operations.
+- [x] Red test: Moli stateless load returns URL, HTML, status, timings.
+- [x] Red test: Moli screenshot, PDF, metadata, download, and current capture work.
+- [x] Red test: Moli interaction, wait, accessibility, and challenge detection work.
+- [x] Red test: Moli request policy blocks readonly methods and WebSocket.
+- [x] Red test: Moli reconnect restores page context and lifecycle state.
+- [x] Red test: container launcher passes proxy flags and mounts profile and downloads.
+- [x] Add `internal/browser/moli_launcher.go`.
+- [x] Add `internal/browser/moli_connection.go` using shared CDP client.
+- [x] Add `internal/browser/moli_worker.go` and adapter factory.
+- [x] Add Moli-specific request policy configuration and error mapping.
+- [x] Add Moli container spec and `docker/moli.Containerfile`.
+- [x] Add `docker/moli-entrypoint.sh`.
+- [x] Add Moli container integration test with fake runtime and optional real Moli.
+- [x] Flip `DefaultEngine` and default runtime engine to Moli.
+- [x] Update config tests, CLI schema, help, and JSON goldens for default Moli.
+- [x] Verify `--engine chrome` still passes existing Chrome paths.
+- [x] Run `go test ./internal/browser ./internal/supervisor ./internal/cli`.
+- [x] Run `make quick`.
 - [ ] Run `make ci`.
 - [ ] Commit as `feat: add Moli browser engine`.
 

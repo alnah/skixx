@@ -363,7 +363,10 @@ func TestContainerPoolAcceptsStatelessOnlyConnection(t *testing.T) {
 }
 
 func TestContainerPoolConnectorCarriesReadOnlyPolicy(t *testing.T) {
-	connector := containerPoolConnector(poolConfig{requestPolicy: ReadOnlyRequestPolicy()})
+	connector := containerPoolConnector(poolConfig{
+		engine:        EngineChrome,
+		requestPolicy: ReadOnlyRequestPolicy(),
+	})
 	rodConnector, ok := connector.(rodPersistentConnector)
 	if !ok {
 		t.Fatalf("connector = %T, want rodPersistentConnector", connector)

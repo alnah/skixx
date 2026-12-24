@@ -50,7 +50,7 @@ type ContainerPoolOptions struct {
 }
 
 func defaultPoolConfig() poolConfig {
-	return poolConfig{engine: EngineChrome, headless: true}
+	return poolConfig{engine: DefaultEngine, headless: true}
 }
 
 // WithEngine selects the browser engine associated with pool operations.
