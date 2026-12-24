@@ -51,7 +51,6 @@ type Server struct {
 	handlers          map[string]methodHandler
 
 	browserMu sync.Mutex
-	browsers  map[browserServiceKey]*browser.PersistentService
 	managers  map[browserServiceKey]*browser.ProfileManager
 	lastReap  map[browserServiceKey]time.Time
 
@@ -133,7 +132,6 @@ func NewServer(options ServerOptions) *Server {
 		processGuard:      options.ProcessGuard,
 		newBrowserService: factory,
 		newProfileManager: options.ManagerFactory,
-		browsers:          make(map[browserServiceKey]*browser.PersistentService),
 		managers:          make(map[browserServiceKey]*browser.ProfileManager),
 		lastReap:          make(map[browserServiceKey]time.Time),
 		approvalSeen:      make(map[string]time.Time),

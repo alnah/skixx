@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func TestFetchBrowserSurvivesCLIHardKill(t *testing.T) {
@@ -69,8 +71,12 @@ func TestDaemonHardKillPreservesStateForRecovery(t *testing.T) {
 	if restarted.Status.Status.BrowserPID == oldBrowser.State.BrowserPID {
 		t.Fatalf("restarted browser = %#v, want new running Chrome", restarted.Status.Status)
 	}
-	if !strings.HasSuffix(restarted.State.DataDir, filepath.Join(".skixx", "browser", "chrome-data")) {
-		t.Fatalf("new data dir = %q, want test profile", restarted.State.DataDir)
+	wantDataSuffix := filepath.Join(
+		".skixx", "browser", "profiles", browser.ProfileHash("default"),
+		string(browser.EngineChrome), "chrome-data",
+	)
+	if !strings.HasSuffix(restarted.State.DataDir, wantDataSuffix) {
+		t.Fatalf("new data dir = %q, want suffix %q", restarted.State.DataDir, wantDataSuffix)
 	}
 
 	stopDaemonAndWait(t, env, restarted.Tree)

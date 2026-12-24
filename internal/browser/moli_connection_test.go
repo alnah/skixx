@@ -408,6 +408,9 @@ func TestMoliConnectionReportsNavigationStatusFromNetworkEvent(t *testing.T) {
 	if loaded.Status != 201 {
 		t.Fatalf("OpenStatelessPage().Status = %d, want 201 from Network.responseReceived", loaded.Status)
 	}
+	if count := server.commandCount("Network.enable"); count == 0 {
+		t.Fatal("Network.enable not called for default interactive page configuration")
+	}
 	page, err := connection.OpenPage(ctx, browser.OpenPageRequest{
 		ProfileName: "research", SessionName: "live", URL: pageURL,
 	})

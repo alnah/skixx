@@ -147,7 +147,9 @@ trusted CI or container environments where Chrome cannot start with its sandbox
 enabled. Browser host workers terminate through their owned process group on
 normal stop. Chrome startup failures include a bounded stderr tail, and a
 closed Chrome CDP connection adds a sandbox hint suggesting `ROD_NO_SANDBOX=1`
-for confined hosts.
+for confined hosts. A persistent Chrome session validates one CDP command
+before reporting `running`, so an unusable CDP connection fails `session start`
+instead of surfacing on the first page command.
 
 Every daemon starts a small internal process guard. Browser launchers register
 each owned host process and container, and stop tracking it after normal close.
@@ -160,15 +162,16 @@ reap removes verified orphan containers.
 
 ## Profiles
 
-Profiles use separate state and data directories per engine:
-`profiles/<profile-hash>/<engine>/`. A profile name belongs to one engine per
-scope; starting another engine on the same profile refuses before launch with
-`browser_engine_profile_mismatch`. Each state file also records its engine and
-rejects a mismatch. Legacy `chrome-data` and state files migrate into the
-`chrome` namespace without deleting the legacy copy. Moli and Obscura never
-receive Chrome profile files. Switch engines with `--profile`, or stop and
-clear the old session when you want a fresh profile instead of reusing another
-engine's data.
+Profiles use separate state and data directories per engine in host and
+container isolation: `profiles/<profile-hash>/<engine>/`. A profile name
+belongs to one engine per scope; starting another engine on the same profile
+refuses before launch with `browser_engine_profile_mismatch`. The claim stays
+after `session stop` while the engine data directory remains. Each state file
+also records its engine and rejects a mismatch. Legacy `chrome-data` and state
+files migrate into the `chrome` namespace without deleting the legacy copy.
+Moli and Obscura never receive Chrome profile files. Switch engines with
+`--profile`, or stop and clear the old session when you want a fresh profile
+instead of reusing another engine's data.
 
 ## State scopes
 
@@ -205,7 +208,8 @@ Skixx limits a session to 8 navigable pages. Skixx lists only `http` and `https`
 pages. Chromium internal targets, DevTools, extensions, `about:blank`, and
 `file` or `data` documents stay hidden. `browser_page` and `browser_pages` JSON
 carry the HTTP `status` of the current navigation, omitted when no navigation
-response was recorded.
+response was recorded. Moli enables its Network domain on every page so
+document response events provide the status consistently with Chrome.
 
 Commands that omit `--page` target the active page recorded in state. Skixx
 repairs a stale recorded id to the most recently used live page. A named id that

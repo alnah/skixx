@@ -32,20 +32,6 @@ func (server *Server) ReapWithOptions(
 	}
 	var errs []error
 	now := server.clock()
-	for _, key := range sortedBrowserServiceKeys(server.browsers) {
-		service := server.browsers[key]
-		var value browser.ReapReport
-		var err error
-		if options.DryRun {
-			value, err = service.ReapAll(ctx, browser.ReapOptions{DryRun: true})
-		} else {
-			value, err = service.Reap(ctx, now)
-		}
-		report.Add(value)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("reap browser %s/%s: %w", key.Local, key.Global, err))
-		}
-	}
 	for _, key := range sortedManagerKeys(server.managers) {
 		value, err := server.managers[key].ReapWithOptions(ctx, now, options)
 		report.Add(value)
@@ -179,12 +165,6 @@ func (server *Server) Close() error {
 		ctx, cancel := context.WithTimeout(context.Background(), defaultServerTimeout)
 		defer cancel()
 		var errs []error
-		for _, key := range sortedBrowserServiceKeys(server.browsers) {
-			if err := server.browsers[key].Shutdown(ctx); err != nil {
-				errs = append(errs, fmt.Errorf("close browser %s/%s: %w", key.Local, key.Global, err))
-			}
-		}
-		clear(server.browsers)
 		managers := make([]*browser.ProfileManager, 0, len(server.managers))
 		for _, key := range sortedManagerKeys(server.managers) {
 			manager := server.managers[key]
@@ -244,9 +224,6 @@ func (server *Server) activeBrowsers() int {
 	server.browserMu.Lock()
 	defer server.browserMu.Unlock()
 	active := 0
-	for _, service := range server.browsers {
-		active += service.ActiveBrowsers()
-	}
 	for _, manager := range server.managers {
 		active += manager.ActiveBrowsers()
 	}

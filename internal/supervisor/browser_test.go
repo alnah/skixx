@@ -72,16 +72,20 @@ func TestServerBrowserStartCreatesServiceAndReportsRunning(t *testing.T) {
 	if result.Status != "running" || !result.Owned || result.BrowserPID != 4242 {
 		t.Fatalf("browser.start = %#v, want running owned browser", result)
 	}
-	if result.DataDir != filepath.Join(dirs.Local, "profile") {
+	profileDirs, profileErr := browser.ProfileStateDirs(dirs, "default", browser.DefaultEngine)
+	if profileErr != nil {
+		t.Fatalf("ProfileStateDirs(default) error = %v", profileErr)
+	}
+	if result.DataDir != filepath.Join(profileDirs.Local, "profile") {
 		t.Fatalf("browser.start data dir = %q, want local Moli profile", result.DataDir)
 	}
 	if gotOptions.BrowserBin != "/opt/chrome" {
 		t.Fatalf("factory BrowserBin = %q, want /opt/chrome", gotOptions.BrowserBin)
 	}
-	if gotOptions.StateDirs != dirs {
-		t.Fatalf("factory StateDirs = %#v, want %#v", gotOptions.StateDirs, dirs)
+	if gotOptions.StateDirs != profileDirs {
+		t.Fatalf("factory StateDirs = %#v, want %#v", gotOptions.StateDirs, profileDirs)
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(profileDirs.Local, "state.json")); err != nil {
 		t.Fatalf("state after browser.start error = %v, want file", err)
 	}
 
@@ -167,7 +171,7 @@ func TestServerBrowserMapsStateErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cwd, dirs := browserTestStateDirs(t)
 			if tt.setup != nil {
-				tt.setup(t, dirs.Local)
+				tt.setup(t, hostProfileStateDir(t, dirs, "default", browser.DefaultEngine))
 			}
 			_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 				PersistentServiceFactory: newBrowserTestFactory(
@@ -275,7 +279,8 @@ func TestServerBrowserReapClosesIdleService(t *testing.T) {
 	if !connection.closed {
 		t.Fatal("Reap() did not close idle browser")
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); !os.IsNotExist(err) {
+	stateDir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
+	if _, err := os.Stat(filepath.Join(stateDir, "state.json")); !os.IsNotExist(err) {
 		t.Fatalf("state after Reap error = %v, want removed", err)
 	}
 
@@ -306,7 +311,8 @@ func TestServerCloseShutsDownPersistentServicesAndIsIdempotent(t *testing.T) {
 	if !connection.closed {
 		t.Fatal("Server.Close() did not close persistent browser")
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); !os.IsNotExist(err) {
+	stateDir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
+	if _, err := os.Stat(filepath.Join(stateDir, "state.json")); !os.IsNotExist(err) {
 		t.Fatalf("state after Server.Close error = %v, want removed", err)
 	}
 	if err := server.Close(); err != nil {

@@ -36,6 +36,8 @@ by `go run ./scripts/release-notes`.
 - Refuse profiles already owned by another engine before launching a persistent browser.
 - Default `browser session start` to local scope and resolve fresh `auto` sessions to local state.
 - Return capability-specific hints for `browser_capability_unsupported` instead of always suggesting `web fetch --raw`.
-- Report Moli page HTTP status from `Network.responseReceived` so `browser_page` and `browser_pages` match Chrome.
+- Report Moli page HTTP status from `Network.responseReceived` by enabling the Network domain on every page, so `browser_page` and `browser_pages` match Chrome.
+- Isolate host browser profiles under `profiles/<profile-hash>/<engine>/`, keep engine ownership after stop while engine data remains, and refuse sibling engines before launch.
+- Validate a persistent Chrome CDP command before `session start` reports `running`.
 - Include bounded Chrome stderr and a `ROD_NO_SANDBOX=1` hint in launch and CDP failure diagnostics.
 - Fail with `daemon_config_mismatch` when a client changes `browser.mode` while a daemon is running, with restart guidance.

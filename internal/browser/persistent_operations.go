@@ -141,8 +141,16 @@ func (service *PersistentService) launchBrowser(
 		state.Executable = identity.Executable
 	}
 	connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
-	if connectErr != nil {
+	if connectErr == nil {
+		if pingErr := connection.Ping(ctx); pingErr != nil {
+			connectErr = fmt.Errorf("validate %s connection: %w", engineLabel(service.engine), pingErr)
+		}
+	}
+	if connectErr != nil && (service.engine == EngineChrome || connection != nil) {
+		connectErr = fmt.Errorf("%w: %w", ErrEngineUnavailable, connectErr)
 		connectErr = appendChromeDiagnostics(connectErr, result.stderrOutput(), service.engine == EngineChrome)
+		abortErr := service.abortNewBrowser(ctx, scope, state, connection, connectErr)
+		return BrowserStatus{}, errors.Join(connectErr, abortErr)
 	}
 	if saveErr := service.saveState(state); saveErr != nil {
 		return BrowserStatus{}, errors.Join(saveErr, service.abortNewBrowser(ctx, scope, state, connection, connectErr))
@@ -153,7 +161,6 @@ func (service *PersistentService) launchBrowser(
 		_ = service.abortNewBrowser(ctx, scope, state, connection, connectErr)
 		return BrowserStatus{}, err
 	}
-	// A saved state is usable even when the eager cache fill failed.
 	return state.status("running"), nil
 }
 
@@ -167,8 +174,12 @@ func (service *PersistentService) abortNewBrowser(
 	service.invalidateConnection(scope)
 	service.deleteBrowser(scope)
 	var errs []error
-	if connectErr == nil && connection != nil {
-		errs = append(errs, connection.Close(ctx))
+	if connection != nil {
+		if connectErr == nil {
+			errs = append(errs, connection.Close(ctx))
+		} else {
+			errs = append(errs, connection.Disconnect(ctx))
+		}
 	}
 	if isContainerState(state) {
 		errs = append(errs, service.stopContainerBrowser(ctx, state))

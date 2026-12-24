@@ -44,6 +44,7 @@ type fakeMoliServer struct {
 	callFunctionValue      any
 	omitNavigationStatus   bool
 	emitNavigationResponse bool
+	networkEnabled         map[string]bool
 }
 
 func startFakeMoliServer(t *testing.T) *fakeMoliServer {
@@ -54,6 +55,7 @@ func startFakeMoliServer(t *testing.T) *fakeMoliServer {
 		titles:         make(map[string]string),
 		sessions:       make(map[string]string),
 		targetSessions: make(map[string]string),
+		networkEnabled: make(map[string]bool),
 		html: "<!doctype html><html><head><title>Moli Test</title></head><body>" +
 			`<button id="go">Go</button><a id="dl" download>file</a></body></html>`,
 		title:  "Moli Test",
@@ -102,6 +104,7 @@ func (server *fakeMoliServer) handleCommand(
 	conn *websocket.Conn,
 	command fakeMoliCommand,
 ) {
+	server.noteNetworkEnabled(command)
 	if command.Method == "DOM.resolveNode" && server.domResolveError != "" {
 		if err := writeMoliProtocolError(ctx, conn, command.ID, server.domResolveError); err != nil {
 			server.t.Errorf("write fake Moli protocol error for %s: %v", command.Method, err)
@@ -124,7 +127,7 @@ func (server *fakeMoliServer) handleCommand(
 	if !handled {
 		result = map[string]any{}
 	}
-	if command.Method == "Page.navigate" && server.emitNavigationResponse {
+	if server.shouldEmitNavigationResponse(command) {
 		server.mu.Lock()
 		status := server.status
 		server.mu.Unlock()
@@ -141,6 +144,30 @@ func (server *fakeMoliServer) handleCommand(
 	if command.Method == "Fetch.enable" && server.onFetchEnable != nil {
 		server.onFetchEnable(ctx, conn)
 	}
+}
+
+func (server *fakeMoliServer) noteNetworkEnabled(command fakeMoliCommand) {
+	if command.Method != "Network.enable" {
+		return
+	}
+	server.mu.Lock()
+	if server.networkEnabled == nil {
+		server.networkEnabled = make(map[string]bool)
+	}
+	server.networkEnabled[command.SessionID] = true
+	server.mu.Unlock()
+}
+
+func (server *fakeMoliServer) shouldEmitNavigationResponse(command fakeMoliCommand) bool {
+	return command.Method == "Page.navigate" &&
+		server.emitNavigationResponse &&
+		server.networkEnabledFor(command.SessionID)
+}
+
+func (server *fakeMoliServer) networkEnabledFor(sessionID string) bool {
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	return server.networkEnabled[sessionID]
 }
 
 func (server *fakeMoliServer) resultFor(command fakeMoliCommand) (any, bool) {

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/alnah/skixx/internal/browser"
@@ -117,44 +116,20 @@ func (server *Server) useBrowserWithReap(
 	if server.closed.Load() {
 		return errors.New("daemon closing")
 	}
-	if server.browserIsolation == browser.IsolationContainer {
-		manager := server.managers[key]
+	manager := server.managers[key]
+	if manager == nil {
+		manager = server.newProfileManager(server.managerOptions(dirs))
 		if manager == nil {
-			manager = server.newProfileManager(server.managerOptions(dirs))
-			if manager == nil {
-				return errors.New("browser manager unavailable")
-			}
-			server.managers[key] = manager
+			return errors.New("browser manager unavailable")
 		}
-		service := manager.ServiceForProfile(profile, engine)
-		if service == nil {
-			return errors.New("browser profile service unavailable")
-		}
-		if autoReap {
-			server.reapManagerOnFirstUse(key, manager)
-		}
-		return run(service)
+		server.managers[key] = manager
 	}
-
-	service := server.browsers[key]
+	service := manager.ServiceForProfile(profile, engine)
 	if service == nil {
-		service = server.newBrowserService(browser.PersistentServiceOptions{
-			Engine:       engine,
-			StateDirs:    dirs,
-			BrowserBin:   server.browserBinFor(engine),
-			Lifecycle:    server.lifecycle,
-			Policy:       server.policy,
-			Clock:        server.clock,
-			ProcessGuard: server.processGuard,
-			Logger:       server.logger.With("component", "browser"),
-		})
-		if service == nil {
-			return errors.New("browser service unavailable")
-		}
-		server.browsers[key] = service
+		return errors.New("browser profile service unavailable")
 	}
 	if autoReap {
-		server.reapOnFirstUse(key, service)
+		server.reapManagerOnFirstUse(key, manager)
 	}
 	return run(service)
 }
@@ -168,18 +143,6 @@ func (server *Server) reapManagerOnFirstUse(key browserServiceKey, manager *brow
 	ctx, cancel := context.WithTimeout(context.Background(), defaultReapTimeout)
 	defer cancel()
 	report, err := manager.Reap(ctx, now)
-	server.logReapReport("first_use", report, err)
-}
-
-func (server *Server) reapOnFirstUse(key browserServiceKey, service *browser.PersistentService) {
-	now := server.clock()
-	if last, ok := server.lastReap[key]; ok && now.Sub(last) < defaultFirstUseReapCooldown {
-		return
-	}
-	server.lastReap[key] = now
-	ctx, cancel := context.WithTimeout(context.Background(), defaultReapTimeout)
-	defer cancel()
-	report, err := service.ReapAll(ctx, browser.ReapOptions{})
 	server.logReapReport("first_use", report, err)
 }
 
@@ -226,7 +189,7 @@ func (server *Server) poolFor(engine browser.Engine) (*browser.Pool, error) {
 func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOptions {
 	return browser.ManagerOptions{
 		StateDirs:           dirs,
-		Isolation:           browser.IsolationContainer,
+		Isolation:           server.browserIsolation,
 		Runtime:             server.runtime,
 		Image:               server.browserImage,
 		SeccompProfile:      server.browserSeccomp,
@@ -242,21 +205,4 @@ func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOpti
 		},
 		ServiceFactory: server.newBrowserService,
 	}
-}
-
-func sortedBrowserServiceKeys(services map[browserServiceKey]*browser.PersistentService) []browserServiceKey {
-	keys := make([]browserServiceKey, 0, len(services))
-	for key := range services {
-		keys = append(keys, key)
-	}
-	sort.Slice(keys, func(i int, j int) bool {
-		if keys[i].Local != keys[j].Local {
-			return keys[i].Local < keys[j].Local
-		}
-		if keys[i].Global != keys[j].Global {
-			return keys[i].Global < keys[j].Global
-		}
-		return keys[i].Engine < keys[j].Engine
-	})
-	return keys
 }

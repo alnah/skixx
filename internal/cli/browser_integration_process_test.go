@@ -99,7 +99,7 @@ func (env *browserIntegrationEnv) waitPoolTree(t *testing.T, daemonPID int) proc
 func (env *browserIntegrationEnv) assertNoTestChrome(t *testing.T) {
 	t.Helper()
 
-	persistentProfile := filepath.Join(env.Work, ".skixx", "browser", "chrome-data")
+	persistentProfile := filepath.Join(env.Work, ".skixx", "browser")
 	poolProfile := env.poolProfile()
 	waitFor(t, browserIntegrationStop, func() error {
 		var alive []string

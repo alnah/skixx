@@ -2,12 +2,13 @@ package browser
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 )
 
 // profileOwnershipError reports the other engine that owns the profile in
-// service's resolved state scope. It returns nil for legacy flat state roots
-// and for profiles that no other engine has claimed.
+// service's resolved state scope. Ownership persists after stop through the
+// engine data directory, and returns nil for legacy flat state roots.
 func (service *PersistentService) profileOwnershipError(scope string) error {
 	dir := service.stateDir(scope)
 	owner, ok := siblingProfileEngine(dir, service.engine)
@@ -37,9 +38,22 @@ func siblingProfileEngine(engineDir string, engine Engine) (Engine, bool) {
 		if candidate == engine {
 			continue
 		}
-		if stateFileExists(filepath.Join(profileDir, string(candidate))) {
+		if profileEngineOwned(filepath.Join(profileDir, string(candidate)), candidate) {
 			return candidate, true
 		}
 	}
 	return "", false
+}
+
+// profileEngineOwned reports whether an engine profile directory retains state
+// or engine data from an earlier browser instance.
+func profileEngineOwned(engineDir string, engine Engine) bool {
+	if stateFileExists(engineDir) {
+		return true
+	}
+	if _, err := os.Stat(filepath.Join(engineDir, persistentLifecycleFileName)); err == nil {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(engineDir, profileDataDirName(engine)))
+	return err == nil
 }

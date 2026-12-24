@@ -38,8 +38,8 @@ func TestPersistentServiceStatusUsesCachedConnectionAndPings(t *testing.T) {
 	if status.Status != "running" {
 		t.Fatalf("Status() = %#v, want running", status)
 	}
-	if persistentBrowser.pings != 1 {
-		t.Fatalf("Ping calls = %d, want 1", persistentBrowser.pings)
+	if persistentBrowser.pings != 2 {
+		t.Fatalf("Ping calls = %d, want 2", persistentBrowser.pings)
 	}
 	if len(connector.connected) != connected {
 		t.Fatalf("connector calls = %d, want %d cached calls", len(connector.connected), connected)

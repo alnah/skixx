@@ -212,6 +212,9 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 	} else {
 		service = NewPersistentService(options)
 	}
+	if service == nil {
+		return nil
+	}
 	manager.services[key] = service
 	return service
 }

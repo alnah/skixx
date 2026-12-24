@@ -372,10 +372,8 @@ func (connection *moliConnection) configureNetworkDomain(
 	userAgent string,
 ) error {
 	patterns := blockedURLPatterns(connection.blocked)
-	if len(headers) > 0 || strings.TrimSpace(userAgent) != "" || len(patterns) > 0 {
-		if err := connection.call(ctx, page.sessionID, "Network.enable", map[string]any{}, nil); err != nil {
-			return fmt.Errorf("enable network domain: %w", err)
-		}
+	if err := connection.call(ctx, page.sessionID, "Network.enable", map[string]any{}, nil); err != nil {
+		return fmt.Errorf("enable network domain: %w", err)
 	}
 	if len(headers) > 0 {
 		if err := connection.call(ctx, page.sessionID, "Network.setExtraHTTPHeaders", map[string]any{

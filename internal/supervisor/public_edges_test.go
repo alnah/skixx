@@ -374,7 +374,7 @@ func TestServerLifecycleAndHandlerValidationViaPublicServer(t *testing.T) {
 
 func TestBrowserReapRequiresAllAtDaemon(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	writeBrowserMaintenanceState(t, dirs.Local, map[string]any{
+	writeBrowserMaintenanceState(t, dirs, map[string]any{
 		"debug_url":   "ws://dead",
 		"chrome_pid":  0,
 		"owned":       true,
@@ -398,7 +398,8 @@ func TestBrowserReapRequiresAllAtDaemon(t *testing.T) {
 	if !strings.Contains(message, "all") || !strings.Contains(message, "prune") {
 		t.Fatalf("browser.reap(all=false) message = %q, want all and prune", reply.Error.Message)
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); err != nil {
+	stateDir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
+	if _, err := os.Stat(filepath.Join(stateDir, "state.json")); err != nil {
 		t.Fatalf("state after rejected reap error = %v, want untouched state", err)
 	}
 	health := decodeBrowserResult[supervisor.Health](t, callBrowserServer(

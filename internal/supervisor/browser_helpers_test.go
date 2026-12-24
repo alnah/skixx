@@ -304,6 +304,20 @@ func decodeBrowserResult[T any](t *testing.T, reply supervisor.Reply) T {
 	return decodeResult[T](t, reply)
 }
 
+func hostProfileStateDir(
+	t *testing.T,
+	dirs browser.StateDirs,
+	profile string,
+	engine browser.Engine,
+) string {
+	t.Helper()
+	profileDirs, err := browser.ProfileStateDirs(dirs, profile, engine)
+	if err != nil {
+		t.Fatalf("ProfileStateDirs(%s/%s) error = %v", profile, engine, err)
+	}
+	return profileDirs.Local
+}
+
 func browserTestStateDirs(t *testing.T) (string, browser.StateDirs) {
 	t.Helper()
 	cwd := t.TempDir()

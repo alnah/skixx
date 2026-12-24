@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alnah/skixx/internal/browser"
 	"github.com/alnah/skixx/internal/supervisor"
 	"github.com/alnah/skixx/internal/tools"
 )
@@ -322,7 +323,15 @@ func (env *browserIntegrationEnv) poolProfile() string {
 }
 
 func (env *browserIntegrationEnv) localStatePath() string {
-	return filepath.Join(env.Work, ".skixx", "browser", "state.json")
+	return filepath.Join(
+		env.Work,
+		".skixx",
+		"browser",
+		"profiles",
+		browser.ProfileHash("default"),
+		string(browser.EngineChrome),
+		"state.json",
+	)
 }
 
 func readBrowserState(path string) (browserStateFile, error) {

@@ -47,6 +47,8 @@ than a large interface that pretends every engine supports every command.
   manual challenge, request policy, and headful.
 - Moli supports the full command set except headful. It launches with `serve`,
   `--lazy`, `--resource`, `--profile-dir`, host loopback, and a reserved port.
+  Every page enables the Network domain so `Network.responseReceived` supplies
+  the document HTTP status that Moli omits from performance metrics.
 - Obscura supports stateless page, screenshot, PDF, and page-level request
   policy. It rejects persistent sessions, persistent pages, interaction,
   accessibility, download, current capture, manual challenge, response metadata,
@@ -56,15 +58,17 @@ than a large interface that pretends every engine supports every command.
   an explicit test policy opts in.
 - Chrome keeps full compatibility and headful `--show`. Chrome launch failures
   keep a bounded stderr tail; closed CDP connections add a sandbox hint naming
-  `ROD_NO_SANDBOX=1` for confined hosts.
+  `ROD_NO_SANDBOX=1` for confined hosts. Persistent start validates a CDP
+  command before reporting `running`.
 - Interfaces split into narrow capability interfaces for pages, interaction,
   accessibility, download, metadata, PDF, current capture, challenge, and
   stateless work. Services compose only the capabilities they need. Missing
   capability returns an engine-aware error.
-- Profiles live under `profiles/<profile-hash>/<engine>/`. Each engine keeps its
-  native data format. Skixx control state stays JSON in `state.json` and
-  `lifecycle.json`; Skixx adds no SQLite dependency. A profile name belongs to
-  one engine per scope, and state files record the engine and reject a
+- Profiles live under `profiles/<profile-hash>/<engine>/` in host and container
+  isolation. Each engine keeps its native data format. Skixx control state stays
+  JSON in `state.json` and `lifecycle.json`; Skixx adds no SQLite dependency. A
+  profile name belongs to one engine per scope, including after stop while the
+  engine data directory remains, and state files record the engine and reject a
   mismatch before launch. Legacy Chrome state and `chrome-data` migrate into the
   `chrome` namespace without deletion and without copying into Moli or Obscura.
 - JSON uses `browser_pid`; legacy `chrome_pid` stays readable from old state.
