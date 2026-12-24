@@ -101,7 +101,8 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
 		got.BrowserMode != "approval" || len(got.BrowserApprovalHosts) != 1 ||
-		len(got.BrowserCriticalActions) != 1 || got.BrowserImage != "skixx/browser:test" ||
+		len(got.BrowserCriticalActions) != 1 || len(got.BrowserAllowHosts) != 1 ||
+		len(got.BrowserAllowPorts) != 2 || got.BrowserImage != "skixx/browser:test" ||
 		got.BrowserSeccompProfile != "/etc/skixx/seccomp.json" {
 		t.Fatalf("RunOptions = %#v", got)
 	}

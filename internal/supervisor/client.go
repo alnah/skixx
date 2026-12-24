@@ -187,6 +187,8 @@ func (client *Client) startDaemonLocked(ctx context.Context) (Health, error) {
 		BrowserMode:            client.options.BrowserMode,
 		BrowserApprovalHosts:   client.options.BrowserApprovalHosts,
 		BrowserCriticalActions: client.options.BrowserCriticalActions,
+		BrowserAllowHosts:      client.options.BrowserAllowHosts,
+		BrowserAllowPorts:      client.options.BrowserAllowPorts,
 		BrowserImage:           client.options.BrowserImage,
 		BrowserSeccompProfile:  client.options.BrowserSeccompProfile,
 	}

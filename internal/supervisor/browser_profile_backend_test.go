@@ -233,6 +233,8 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 		Version:               testVersion,
 		BrowserBackend:        "docker",
 		BrowserIsolation:      "container",
+		BrowserAllowHosts:     []string{"example.org"},
+		BrowserAllowPorts:     []int{443, 8443},
 		BrowserImage:          "skixx/browser:test",
 		BrowserSeccompProfile: "/etc/skixx/seccomp.json",
 		CommandFunc: func(_ context.Context, spec supervisor.DaemonSpec) error {
@@ -252,7 +254,9 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 		t.Fatalf("Health() error = %v", err)
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
-		got.BrowserImage != "skixx/browser:test" || got.BrowserSeccompProfile != "/etc/skixx/seccomp.json" {
+		got.BrowserImage != "skixx/browser:test" || got.BrowserSeccompProfile != "/etc/skixx/seccomp.json" ||
+		!slices.Equal(got.BrowserAllowHosts, []string{"example.org"}) ||
+		!slices.Equal(got.BrowserAllowPorts, []int{443, 8443}) {
 		t.Fatalf("DaemonSpec = %#v", got)
 	}
 }
