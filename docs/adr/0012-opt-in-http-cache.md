@@ -1,4 +1,4 @@
-# 0002. Opt-in HTTP response cache
+# 0012. Opt-in HTTP response cache
 
 ## Status
 

@@ -56,7 +56,8 @@ stateless.
 - `web fetch` accepts 1 to 20 URLs, preserves successful siblings on partial
   failure, and exits non-zero only when every URL fails.
 - Browser commands use container isolation by default and honor explicit mode,
-  scope, profile, approval, egress, and page limits.
+  scope, profile, approval, and page limits. Container browser traffic honors
+  egress policy.
 - `--yes` records consent for one invocation; `--no-input` never grants
   approval.
 - Artifacts are written with owner-only permissions and reported through a
@@ -65,8 +66,9 @@ stateless.
 ### Non-functional
 
 - Credentials come from environment variables only.
-- Destinations are validated against egress policy, including redirect hops,
-  private addresses, and allowed hosts and ports.
+- Guarded HTTP paths and browser container traffic validate destinations
+  against egress policy, including redirect hops, private addresses, and
+  allowed hosts and ports.
 - Tests cover public behavior, boundaries, error paths, and concurrency where
   relevant.
 - Browser integration tests run on Linux, Windows, and macOS in CI.

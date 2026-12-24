@@ -16,3 +16,5 @@ by `go run ./scripts/release-notes`.
 ### Fixed
 
 - Count each successful non-dry maintenance command once in the daemon `reaps` metric.
+- Align browser documentation with host browser discovery, host egress scope, and the per-session page limit.
+- Pass `browser.network.allow_hosts` and `allow_ports` to the auto-started daemon.

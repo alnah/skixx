@@ -28,7 +28,8 @@ files all run or live locally.
 ## Limits
 
 - Single user, no multi-tenant isolation.
-- Container isolation is optional. Host mode is explicit and weaker.
+- Container isolation is optional. Host mode is explicit and weaker: it uses
+  the local network without the egress proxy or its allowlists.
 - Process identity precision depends on the operating system.
 - Metrics are process-local. They reset when the daemon restarts.
 - Rollback does not migrate state forward. See `docs/rollback.md`.

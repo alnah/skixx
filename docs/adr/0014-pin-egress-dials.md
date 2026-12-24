@@ -1,4 +1,4 @@
-# 0004. Pin egress dials to validated addresses
+# 0014. Pin egress dials to validated addresses
 
 ## Status
 

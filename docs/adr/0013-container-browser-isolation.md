@@ -1,8 +1,8 @@
-# 0003. Container browser isolation by default
+# 0013. Container browser isolation by default
 
 ## Status
 
-Accepted.
+Accepted. Amended by [0016](0016-host-browser-discovery.md).
 
 ## Context
 

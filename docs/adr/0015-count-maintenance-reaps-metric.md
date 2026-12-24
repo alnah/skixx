@@ -1,4 +1,4 @@
-# 0005. Count successful maintenance runs in the reaps metric
+# 0015. Count successful maintenance runs in the reaps metric
 
 ## Status
 

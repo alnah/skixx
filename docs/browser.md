@@ -47,8 +47,21 @@ runtime.
 
 Browser container traffic goes through the egress proxy, a network gatekeeper
 for browser containers. `browser.network.allow_hosts` and
-`browser.network.allow_ports` limit destinations. A blocked destination fails
-with `egress_blocked` and exit code 5.
+`browser.network.allow_ports` limit destinations. A blocked HTTP destination
+fails with `egress_blocked` and exit code 5. A blocked HTTPS CONNECT tunnel
+fails with `navigation_failed` and exit code 4. Host mode does not use this
+proxy.
+
+The launcher hardens both containers:
+
+- Browser container: read-only root filesystem, user `1000:1000`,
+  `--cap-drop ALL` with `SYS_CHROOT` added, `no-new-privileges`, the seccomp
+  profile, a 512 process limit, a 64 MiB `/tmp`, a 1 GiB `/dev/shm`, and only
+  the internal network. The launch uses no runtime socket, no privileged mode,
+  and no host network.
+- Egress sidecar: read-only root filesystem, `--cap-drop ALL`,
+  `no-new-privileges`, the seccomp profile, a 128 process limit, and an
+  internal plus external network. Published ports bind to `127.0.0.1` only.
 
 Skixx writes the embedded seccomp profile, a Linux system-call filter,
 owner-only into each browser profile state directory. Set
@@ -56,7 +69,7 @@ owner-only into each browser profile state directory. Set
 
 ## Host mode
 
-Host mode needs an explicit browser path:
+Select host isolation explicitly:
 
 ```json
 {
@@ -67,10 +80,14 @@ Host mode needs an explicit browser path:
 }
 ```
 
-`ROD_BROWSER_BIN` sets the same path through the environment. Skixx does not
-search common install paths for a host browser. The internal `skixx daemon run`
-command also accepts `--browser-bin`, and `browser session start --show` opens
-the browser window.
+`browser.bin` is optional. Skixx resolves the host browser in this order:
+`browser.bin`, `ROD_BROWSER_BIN`, then common install paths and `PATH`. An
+explicit path that does not exist fails before launch. The internal
+`skixx daemon run` command also accepts `--browser-bin`, and
+`browser session start --show` opens the browser window.
+
+Host mode uses the local network directly. `browser.network.allow_hosts` and
+`browser.network.allow_ports` apply to container mode only.
 
 `ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
 trusted CI or container environments where Chrome cannot start with its sandbox
@@ -126,9 +143,10 @@ readiness with `isolation`, `ready`, `reason`, and `hint`. Container isolation
 without a container runtime stays `running` with `browser.ready` false and
 `browser.reason` set to `browser_isolation_unavailable`.
 
-`skixx daemon stop` waits up to fifteen seconds for the runtime file to
-disappear. Skixx treats a missing runtime file, or one left by a dead daemon, as
-stopped. The command is idempotent.
+`skixx daemon stop --yes` waits up to fifteen seconds for the runtime file to
+disappear. Without `--yes`, the command fails with `approval_required`. Skixx
+treats a missing runtime file, or one left by a dead daemon, as stopped. The
+command is idempotent.
 
 ## Maintenance
 
@@ -164,8 +182,8 @@ and never grants approval. Without `--yes`, a non-TTY run fails with
 
 | Error | Cause | Action |
 | --- | --- | --- |
-| `browser_isolation_unavailable` | No container runtime, or container mode forced. | Start Podman or Docker, or set `browser.isolation=host` with `browser.bin`. |
-| `egress_blocked` | Destination rejected by policy. | Review `browser.network.allow_hosts` and `allow_ports`. |
+| `browser_isolation_unavailable` | No container runtime, or container mode forced. | Start Podman or Docker, or set `browser.isolation=host`. |
+| `egress_blocked` | Destination rejected by policy. | Review the URL, `browser.network.allow_hosts`, and `allow_ports`. |
 | `page_limit_reached` | A ninth navigable page was requested. | Close a page or reuse an equivalent URL. |
 | `page_not_found` | Named page id is gone. | Run `skixx browser page list` and retry with a live id. |
 | `browser_state_unavailable` | Page handle or transport failed. | Run `skixx browser session start`, then retry. |

@@ -341,11 +341,13 @@ defaults to 65536 bytes (64 KiB). Run `skixx help config` for the full key list.
 ## Browser
 
 Skixx runs browser commands in a container by default and never falls back to
-the host. Set `browser.isolation=host` with `browser.bin` or `ROD_BROWSER_BIN`
-when no container runtime exists. Without a runtime, browser commands fail with
+the host. Set `browser.isolation=host` when no container runtime exists.
+`browser.bin` and `ROD_BROWSER_BIN` set an explicit host browser path; without
+them, Skixx checks common install paths. Host mode does not use the egress
+proxy. Without a runtime, browser commands fail with
 `browser_isolation_unavailable`, while non-browser commands keep working.
 
-Skixx keeps up to 8 navigable pages per profile under `--scope auto|local|global`.
+Skixx keeps up to 8 navigable pages per session under `--scope auto|local|global`.
 Commands that omit `--page` act on the active page.
 
 Build instructions, egress policy, state scopes, maintenance, and troubleshooting
