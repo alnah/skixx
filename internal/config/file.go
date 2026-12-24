@@ -23,6 +23,7 @@ type FileConfig struct {
 // BrowserConfig contains browser settings from the config file.
 type BrowserConfig struct {
 	Bin             string        `json:"bin"`
+	Engine          string        `json:"engine,omitempty"`
 	Backend         string        `json:"backend,omitempty"`
 	Isolation       string        `json:"isolation,omitempty"`
 	Mode            string        `json:"mode,omitempty"`
@@ -36,6 +37,7 @@ type BrowserConfig struct {
 // FileConfigPresence reports fields explicitly present in the config file.
 type FileConfigPresence struct {
 	BrowserBin             bool
+	BrowserEngine          bool
 	BrowserBackend         bool
 	BrowserIsolation       bool
 	BrowserMode            bool
@@ -87,6 +89,7 @@ func LoadFile(path string) (FileConfig, error) {
 		}
 		fileConfig.Browser = browser
 		fileConfig.Presence.BrowserBin = present.BrowserBin
+		fileConfig.Presence.BrowserEngine = present.BrowserEngine
 		fileConfig.Presence.BrowserBackend = present.BrowserBackend
 		fileConfig.Presence.BrowserIsolation = present.BrowserIsolation
 		fileConfig.Presence.BrowserImage = present.BrowserImage

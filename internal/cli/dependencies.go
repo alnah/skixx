@@ -200,6 +200,7 @@ type defaultDependencyOptions struct {
 	Limits                 limits.Options
 	NoInput                bool
 	BrowserBin             string
+	BrowserEngine          string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -234,6 +235,7 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 		Limits:                 runtime.options.Runtime.Limits,
 		NoInput:                runtime.options.Terminal.NoInput,
 		BrowserBin:             runtime.options.Runtime.BrowserBin,
+		BrowserEngine:          runtime.options.Runtime.BrowserEngine,
 		BrowserBackend:         runtime.options.Runtime.BrowserBackend,
 		BrowserIsolation:       runtime.options.Runtime.BrowserIsolation,
 		BrowserMode:            runtime.options.Runtime.BrowserMode,
@@ -294,7 +296,11 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	retryingHTTPClient := defaultRetryingHTTPClient(options.Limits)
 	browserBin := ""
 	if !isContainerIsolation(options.BrowserIsolation) {
-		browserBin = resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
+		browserBin = resolvedBrowserBinForEngine(
+			options.BrowserEngine,
+			options.BrowserBin,
+			environmentSettings,
+		)
 	}
 	var approver audit.Approver
 	if !options.NoInput {
@@ -306,6 +312,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	supervisorClient := supervisor.NewClient(supervisor.ClientOptions{
 		Version:                version,
 		BrowserBin:             browserBin,
+		BrowserEngine:          options.BrowserEngine,
 		BrowserBackend:         options.BrowserBackend,
 		BrowserIsolation:       options.BrowserIsolation,
 		BrowserMode:            options.BrowserMode,
@@ -393,13 +400,42 @@ func resolvedTrafilaturaPython(configuredPath string) string {
 var resolveHostBrowser = tools.ResolveBrowser
 
 func resolvedBrowserBin(configuredPath string, environmentPath string) string {
+	return resolvedBrowserBinForEngine(
+		string(browser.EngineChrome),
+		configuredPath,
+		config.EnvironmentSettings{RodBrowserBin: environmentPath},
+	)
+}
+
+func resolvedBrowserBinForEngine(
+	engine string,
+	configuredPath string,
+	settings config.EnvironmentSettings,
+) string {
 	if configuredPath != "" {
 		return configuredPath
 	}
-	if environmentPath != "" {
-		return environmentPath
+	if settings.SkixxBrowserBin != "" {
+		return settings.SkixxBrowserBin
 	}
+	normalized := browser.Engine(strings.TrimSpace(engine))
+	if normalized == "" {
+		normalized = browser.DefaultEngine
+	}
+	if normalized == browser.EngineChrome {
+		if settings.RodBrowserBin != "" {
+			return settings.RodBrowserBin
+		}
+		return discoverHostChrome()
+	}
+	resolved, err := tools.Resolve(context.Background(), tools.ResolveOptions{Name: tools.ToolName(normalized)})
+	if err != nil {
+		return ""
+	}
+	return resolved.Path
+}
 
+func discoverHostChrome() string {
 	resolved, err := resolveHostBrowser(context.Background(), tools.BrowserDoctorOptions{
 		SearchCommonInstallPaths: true,
 	}, tools.Platform{OS: runtime.GOOS})

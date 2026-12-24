@@ -1078,21 +1078,21 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 2: config and daemon engine plumbing
 
-- [ ] Red test: `config.LoadFile` accepts `browser.engine` and rejects unknown values.
-- [ ] Red test: config presence records `BrowserEngine`.
-- [ ] Red test: config merge keeps CLI override over file value.
-- [ ] Red test: daemon spec, client options, run options, server options carry engine.
-- [ ] Red test: host binary resolution prefers `browser.bin`, `SKIXX_BROWSER_BIN`, then legacy `ROD_BROWSER_BIN` for Chrome.
-- [ ] Red test: Moli and Obscura ignore `ROD_BROWSER_BIN`.
-- [ ] Red test: daemon spawn carries engine through `SKIXX_DAEMON_SPEC`.
-- [ ] Add `Engine` to `config.BrowserConfig`, `FileConfigPresence`, `merge`, `RuntimeConfig`.
-- [ ] Add `browser.engine` parsing and allowed set in `internal/config`.
-- [ ] Add `BrowserEngine` to `supervisor.DaemonSpec`, `ClientOptions`, `RunOptions`, `ServerOptions`.
-- [ ] Add `--engine` parsing validation at CLI boundary.
-- [ ] Add `browser.engine` to `config_help.go`.
-- [ ] Update config characterization and daemon config tests.
-- [ ] Run `go test ./internal/config ./internal/supervisor ./internal/cli`.
-- [ ] Run `make quick`.
+- [x] Red test: `config.LoadFile` accepts `browser.engine` and rejects unknown values.
+- [x] Red test: config presence records `BrowserEngine`.
+- [x] Red test: config merge keeps CLI override over file value.
+- [x] Red test: daemon spec, client options, run options, server options carry engine.
+- [x] Red test: host binary resolution prefers `browser.bin`, `SKIXX_BROWSER_BIN`, then legacy `ROD_BROWSER_BIN` for Chrome.
+- [x] Red test: Moli and Obscura ignore `ROD_BROWSER_BIN`.
+- [x] Red test: daemon spawn carries engine through `SKIXX_DAEMON_SPEC`.
+- [x] Add `Engine` to `config.BrowserConfig`, `FileConfigPresence`, `merge`, `RuntimeConfig`.
+- [x] Add `browser.engine` parsing and allowed set in `internal/config`.
+- [x] Add `BrowserEngine` to `supervisor.DaemonSpec`, `ClientOptions`, `RunOptions`, `ServerOptions`.
+- [x] Add `--engine` parsing validation at CLI boundary.
+- [x] Add `browser.engine` to `config_help.go`.
+- [x] Update config characterization and daemon config tests.
+- [x] Run `go test ./internal/config ./internal/supervisor ./internal/cli`.
+- [x] Run `make quick`.
 - [ ] Commit as `feat: add browser engine configuration`.
 
 ### Phase 3: profile namespace and state migration

@@ -11,6 +11,7 @@ import (
 
 	"github.com/alnah/skixx/internal/audit"
 	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/config"
 	"github.com/alnah/skixx/internal/supervisor"
 	"github.com/alnah/skixx/internal/tools"
 )
@@ -20,6 +21,7 @@ func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) 
 	spec := supervisor.DaemonSpec{
 		RuntimeDir:             "/tmp/skixx-run",
 		BrowserBin:             "/opt/chrome",
+		BrowserEngine:          "moli",
 		BrowserBackend:         "podman",
 		BrowserIsolation:       "container",
 		BrowserMode:            "approval",
@@ -62,6 +64,7 @@ func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) 
 		t.Fatalf("decode daemon spec: %v", err)
 	}
 	if got.BrowserBackend != spec.BrowserBackend || got.BrowserIsolation != spec.BrowserIsolation ||
+		got.BrowserEngine != spec.BrowserEngine ||
 		got.BrowserMode != spec.BrowserMode || len(got.BrowserApprovalHosts) != 1 ||
 		len(got.BrowserCriticalActions) != 1 || len(got.BrowserAllowHosts) != 1 ||
 		len(got.BrowserAllowPorts) != 2 || got.BrowserImage != spec.BrowserImage ||
@@ -80,6 +83,7 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 		return nil
 	}
 	encoded, err := json.Marshal(supervisor.DaemonSpec{
+		BrowserEngine:          "obscura",
 		BrowserBackend:         "docker",
 		BrowserIsolation:       "container",
 		BrowserMode:            "approval",
@@ -100,6 +104,7 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
+		got.BrowserEngine != "obscura" ||
 		got.BrowserMode != "approval" || len(got.BrowserApprovalHosts) != 1 ||
 		len(got.BrowserCriticalActions) != 1 || len(got.BrowserAllowHosts) != 1 ||
 		len(got.BrowserAllowPorts) != 2 || got.BrowserImage != "skixx/browser:test" ||
@@ -197,8 +202,9 @@ func TestDaemonRunDefaultsToContainerAndImage(t *testing.T) {
 	if _, stderr, err := executeRootCommand("daemon", "run"); err != nil {
 		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
 	}
-	if got.BrowserIsolation != "container" || got.BrowserImage != "localhost/skixx/browser:latest" {
-		t.Fatalf("RunOptions = %#v, want container and default image", got)
+	if got.BrowserIsolation != "container" || got.BrowserImage != "localhost/skixx/browser:latest" ||
+		got.BrowserEngine != "moli" {
+		t.Fatalf("RunOptions = %#v, want container, default image, and moli engine", got)
 	}
 }
 
@@ -216,6 +222,80 @@ func TestDaemonRunUsesExplicitHostIsolationConfig(t *testing.T) {
 	}
 	if got.BrowserIsolation != "host" {
 		t.Fatalf("BrowserIsolation = %q, want host", got.BrowserIsolation)
+	}
+}
+
+func TestDaemonRunUsesExplicitBrowserEngineConfig(t *testing.T) {
+	previousRunDaemon := runDaemon
+	t.Cleanup(func() { runDaemon = previousRunDaemon })
+	var got supervisor.RunOptions
+	runDaemon = func(_ context.Context, options supervisor.RunOptions) error {
+		got = options
+		return nil
+	}
+	configPath := writeCLIConfigFile(t, `{"browser":{"engine":"obscura"}}`)
+	if _, stderr, err := executeRootCommand("--config", configPath, "daemon", "run"); err != nil {
+		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
+	}
+	if got.BrowserEngine != "obscura" {
+		t.Fatalf("BrowserEngine = %q, want obscura", got.BrowserEngine)
+	}
+}
+
+func TestConfigUnknownBrowserEngineReturnsEngineError(t *testing.T) {
+	configPath := writeCLIConfigFile(t, `{"browser":{"engine":"firefox"}}`)
+	harness := newCommandHarness()
+	_, stderr, err := harness.execute("--config", configPath, "tools", "check")
+	if err == nil {
+		t.Fatal("execute tools check error = nil, want browser engine error")
+	}
+	document := decodeSingleJSONErrorDocument(t, stderr)
+	if document.Error.Code != "browser_engine_unknown" {
+		t.Fatalf("error.code = %q, want browser_engine_unknown", document.Error.Code)
+	}
+	if got := ExitCode(err); got != exitInvalidArgument {
+		t.Fatalf("ExitCode(error) = %d, want %d", got, exitInvalidArgument)
+	}
+}
+
+func TestParseBrowserEngineAcceptsSupportedValues(t *testing.T) {
+	for _, want := range []browser.Engine{browser.EngineMoli, browser.EngineObscura, browser.EngineChrome} {
+		got, err := parseBrowserEngine(string(want))
+		if err != nil || got != want {
+			t.Fatalf("parseBrowserEngine(%q) = %q, %v, want %q", want, got, err, want)
+		}
+	}
+	for _, value := range []string{"firefox", "MOLI"} {
+		if _, err := parseBrowserEngine(value); err == nil {
+			t.Fatalf("parseBrowserEngine(%q) error = nil, want error", value)
+		}
+	}
+}
+
+func TestResolvedBrowserBinForEnginePrecedence(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	settings := config.EnvironmentSettings{
+		SkixxBrowserBin: "/env/skixx",
+		RodBrowserBin:   "/env/rod",
+	}
+	if got := resolvedBrowserBinForEngine("chrome", "/explicit/chrome", settings); got != "/explicit/chrome" {
+		t.Fatalf("explicit path = %q, want /explicit/chrome", got)
+	}
+	if got := resolvedBrowserBinForEngine("moli", "/explicit/moli", settings); got != "/explicit/moli" {
+		t.Fatalf("explicit moli path = %q, want /explicit/moli", got)
+	}
+	if got := resolvedBrowserBinForEngine("chrome", "", settings); got != "/env/skixx" {
+		t.Fatalf("chrome env path = %q, want SKIXX_BROWSER_BIN", got)
+	}
+	settings.SkixxBrowserBin = ""
+	if got := resolvedBrowserBinForEngine("chrome", "", settings); got != "/env/rod" {
+		t.Fatalf("chrome legacy env path = %q, want ROD_BROWSER_BIN", got)
+	}
+	if got := resolvedBrowserBinForEngine("moli", "", settings); got != "" {
+		t.Fatalf("moli ignored ROD_BROWSER_BIN = %q, want empty", got)
+	}
+	if got := resolvedBrowserBinForEngine("obscura", "", settings); got != "" {
+		t.Fatalf("obscura ignored ROD_BROWSER_BIN = %q, want empty", got)
 	}
 }
 

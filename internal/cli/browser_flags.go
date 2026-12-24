@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -72,6 +73,24 @@ func addBrowserHostFlag(cmd *cobra.Command, host *string) {
 // addBrowserA11yIDFlag registers the accessibility node target flag.
 func addBrowserA11yIDFlag(cmd *cobra.Command, a11yID *string) {
 	cmd.Flags().StringVar(a11yID, browserA11yIDFlagName, "", browserA11yIDFlagUsage)
+}
+
+// parseBrowserEngine validates one browser engine value and returns it.
+func parseBrowserEngine(raw string) (browser.Engine, error) {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return browser.DefaultEngine, nil
+	}
+	engine := browser.Engine(value)
+	if _, err := browser.NewEngineRegistry().Descriptor(engine); err != nil {
+		return "", newCommandError(
+			codeBrowserEngineUnknown,
+			fmt.Sprintf("invalid browser engine %q", value),
+			err,
+			"write browser engine error",
+		)
+	}
+	return engine, nil
 }
 
 // parseBrowserScope validates one state scope value and returns it.

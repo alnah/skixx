@@ -177,6 +177,7 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		Logger:                 logger,
 		Pool:                   pool,
 		BrowserBin:             options.BrowserBin,
+		BrowserEngine:          options.BrowserEngine,
 		BrowserBackend:         options.BrowserBackend,
 		BrowserIsolation:       isolation,
 		BrowserImage:           browserImage,

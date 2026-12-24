@@ -29,6 +29,7 @@ File:
 
 browser:
   browser.bin: string, browser executable path
+  browser.engine: moli, obscura, chrome (default moli)
   browser.backend: auto, podman, docker
   browser.isolation: container, host
   browser.isolation=host: explicit fallback when no container runtime is available

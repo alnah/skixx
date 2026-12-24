@@ -107,3 +107,23 @@ func TestClientWorkingDirRejectsInvalidPath(t *testing.T) {
 		t.Fatal("browserHeaders(invalid working dir) error = nil, want error")
 	}
 }
+
+func TestBrowserEngineConfigTypesCarryEngine(t *testing.T) {
+	spec := DaemonSpec{BrowserEngine: "moli"}
+	clientOptions := ClientOptions{BrowserEngine: "moli"}
+	runOptions := RunOptions{BrowserEngine: "moli"}
+	serverOptions := ServerOptions{
+		Version:       "v1",
+		Token:         "token",
+		BrowserEngine: "obscura",
+	}
+	if spec.BrowserEngine != "moli" || clientOptions.BrowserEngine != "moli" ||
+		runOptions.BrowserEngine != "moli" || serverOptions.BrowserEngine != "obscura" {
+		t.Fatalf("engine config fields = %q %q %q %q", spec.BrowserEngine,
+			clientOptions.BrowserEngine, runOptions.BrowserEngine, serverOptions.BrowserEngine)
+	}
+	server := NewServer(serverOptions)
+	if server.browserEngine != "obscura" {
+		t.Fatalf("server.browserEngine = %q, want obscura", server.browserEngine)
+	}
+}

@@ -231,6 +231,7 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 	client := supervisor.NewClient(supervisor.ClientOptions{
 		RuntimeDir:            runtimeDir,
 		Version:               testVersion,
+		BrowserEngine:         "moli",
 		BrowserBackend:        "docker",
 		BrowserIsolation:      "container",
 		BrowserAllowHosts:     []string{"example.org"},
@@ -254,6 +255,7 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 		t.Fatalf("Health() error = %v", err)
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
+		got.BrowserEngine != "moli" ||
 		got.BrowserImage != "skixx/browser:test" || got.BrowserSeccompProfile != "/etc/skixx/seccomp.json" ||
 		!slices.Equal(got.BrowserAllowHosts, []string{"example.org"}) ||
 		!slices.Equal(got.BrowserAllowPorts, []int{443, 8443}) {

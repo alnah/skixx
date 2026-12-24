@@ -48,11 +48,8 @@ func ResolveBrowser(ctx context.Context, options BrowserDoctorOptions, platform 
 		return ResolvedTool{}, fmt.Errorf("resolve explicit browser path %q: %w", options.ExplicitPath, ErrToolMissing)
 	}
 
-	if envPath := os.Getenv("ROD_BROWSER_BIN"); envPath != "" {
-		if executableExists(envPath) {
-			return resolvedTool(ToolChromium, envPath, SourceEnvPath), nil
-		}
-		return ResolvedTool{}, fmt.Errorf("resolve browser from ROD_BROWSER_BIN=%q: %w", envPath, ErrToolMissing)
+	if resolved, found, err := resolveBrowserEnv(executableExists); found {
+		return resolved, err
 	}
 
 	if options.SearchCommonInstallPaths || options.ExecutableExists != nil {
@@ -82,6 +79,29 @@ func ResolveBrowser(ctx context.Context, options BrowserDoctorOptions, platform 
 	}
 
 	return ResolvedTool{}, fmt.Errorf("resolve browser: %w", ErrToolMissing)
+}
+
+func resolveBrowserEnv(
+	executableExists func(string) bool,
+) (ResolvedTool, bool, error) {
+	envName := "SKIXX_BROWSER_BIN"
+	envPath := os.Getenv(envName)
+	if envPath == "" {
+		envName = "ROD_BROWSER_BIN"
+		envPath = os.Getenv(envName)
+	}
+	if envPath == "" {
+		return ResolvedTool{}, false, nil
+	}
+	if executableExists(envPath) {
+		return resolvedTool(ToolChromium, envPath, SourceEnvPath), true, nil
+	}
+	return ResolvedTool{}, true, fmt.Errorf(
+		"resolve browser from %s=%q: %w",
+		envName,
+		envPath,
+		ErrToolMissing,
+	)
 }
 
 func normalizeBrowserPlatform(platform Platform) Platform {

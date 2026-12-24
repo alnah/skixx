@@ -93,6 +93,7 @@ var daemonEnvironmentAllowlist = map[string]struct{}{
 	"WAYLAND_DISPLAY":         {},
 	"XDG_RUNTIME_DIR":         {},
 	"ROD_NO_SANDBOX":          {},
+	"SKIXX_BROWSER_BIN":       {},
 	"ROD_BROWSER_BIN":         {},
 	"DOCKER_HOST":             {},
 	"DOCKER_CONFIG":           {},
@@ -100,7 +101,7 @@ var daemonEnvironmentAllowlist = map[string]struct{}{
 
 func daemonEnvironmentWithSpec(environment []string, spec supervisor.DaemonSpec) ([]string, error) {
 	filtered := daemonEnvironment(environment)
-	if spec.BrowserBackend == "" && spec.BrowserIsolation == "" &&
+	if spec.BrowserEngine == "" && spec.BrowserBackend == "" && spec.BrowserIsolation == "" &&
 		spec.BrowserMode == "" && len(spec.BrowserApprovalHosts) == 0 &&
 		len(spec.BrowserCriticalActions) == 0 && len(spec.BrowserAllowHosts) == 0 &&
 		len(spec.BrowserAllowPorts) == 0 && spec.BrowserImage == "" &&

@@ -36,6 +36,7 @@ type Server struct {
 	logger            *slog.Logger
 	pool              *browser.Pool
 	browserBin        string
+	browserEngine     string
 	browserImage      string
 	browserSeccomp    string
 	browserIsolation  browser.Isolation
@@ -108,6 +109,7 @@ func NewServer(options ServerOptions) *Server {
 		logger:            logger,
 		pool:              options.Pool,
 		browserBin:        options.BrowserBin,
+		browserEngine:     options.BrowserEngine,
 		browserImage:      options.BrowserImage,
 		browserSeccomp:    options.BrowserSeccompProfile,
 		browserIsolation:  isolation,

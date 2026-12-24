@@ -182,6 +182,7 @@ func (client *Client) startDaemonLocked(ctx context.Context) (Health, error) {
 		RuntimeDir:             client.options.RuntimeDir,
 		Version:                client.options.Version,
 		BrowserBin:             client.options.BrowserBin,
+		BrowserEngine:          client.options.BrowserEngine,
 		BrowserBackend:         client.options.BrowserBackend,
 		BrowserIsolation:       client.options.BrowserIsolation,
 		BrowserMode:            client.options.BrowserMode,

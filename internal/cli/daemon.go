@@ -81,9 +81,10 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				return err
 			}
 			isolation := daemonConfigValue(spec.BrowserIsolation, rootOptions.Runtime.BrowserIsolation)
+			engine := daemonConfigValue(spec.BrowserEngine, rootOptions.Runtime.BrowserEngine)
 			configuredBrowserBin := ""
 			if !isContainerIsolation(isolation) {
-				configuredBrowserBin = daemonBrowserBin(browserBin, rootOptions)
+				configuredBrowserBin = daemonBrowserBinForEngine(engine, browserBin, rootOptions)
 			} else if browserBin != "" {
 				configuredBrowserBin = browserBin
 			}
@@ -91,6 +92,7 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				RuntimeDir:             daemonOptions.runtimeDir(),
 				Version:                version,
 				BrowserBin:             configuredBrowserBin,
+				BrowserEngine:          engine,
 				BrowserBackend:         daemonConfigValue(spec.BrowserBackend, rootOptions.Runtime.BrowserBackend),
 				BrowserIsolation:       isolation,
 				BrowserMode:            daemonConfigValue(spec.BrowserMode, rootOptions.Runtime.BrowserMode),
@@ -254,11 +256,15 @@ func daemonConfigValue(configured string, configValue string) string {
 }
 
 func daemonBrowserBin(configured string, rootOptions *rootFlags) string {
+	return daemonBrowserBinForEngine(rootOptions.Runtime.BrowserEngine, configured, rootOptions)
+}
+
+func daemonBrowserBinForEngine(engine string, configured string, rootOptions *rootFlags) string {
 	if configured != "" {
 		return configured
 	}
 	_, environmentSettings, _ := config.LoadFromEnv(nil)
-	return resolvedBrowserBin(rootOptions.Runtime.BrowserBin, environmentSettings.RodBrowserBin)
+	return resolvedBrowserBinForEngine(engine, rootOptions.Runtime.BrowserBin, environmentSettings)
 }
 
 func markCommandWithoutDependencies(cmd *cobra.Command) {

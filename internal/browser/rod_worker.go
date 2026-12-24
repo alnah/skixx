@@ -94,6 +94,9 @@ func resolvedBrowserBin(path string) string {
 	if path != "" {
 		return path
 	}
+	if envPath := os.Getenv("SKIXX_BROWSER_BIN"); envPath != "" {
+		return envPath
+	}
 	return os.Getenv("ROD_BROWSER_BIN")
 }
 

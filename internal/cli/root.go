@@ -87,6 +87,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := loadConfigBeforeExecution(cmd, options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
+			if _, err := parseBrowserEngine(options.Runtime.BrowserEngine); err != nil {
+				return renderCommandError(cmd, options.Output, err)
+			}
 			if err := validateGlobalLimits(options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
@@ -175,6 +178,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 func newRootFlags() *rootFlags {
 	return &rootFlags{
 		Runtime: config.RuntimeConfig{
+			BrowserEngine:    string(browser.DefaultEngine),
 			BrowserIsolation: string(browser.IsolationContainer),
 			BrowserImage:     browser.DefaultBrowserImage,
 			Limits:           limits.DefaultOptions(),
@@ -209,8 +213,12 @@ func newInvalidArgumentsError(cause error) error {
 }
 
 func newConfigLoadError(path string, cause error) error {
+	code := codeInvalidArguments
+	if errors.Is(cause, config.ErrUnknownBrowserEngine) {
+		code = codeBrowserEngineUnknown
+	}
 	return newCommandError(
-		codeInvalidArguments,
+		code,
 		fmt.Sprintf("load config %q: %v", path, cause),
 		cause,
 		"write config error",
@@ -238,12 +246,13 @@ func applyConfigSettings(root *cobra.Command, options *rootFlags, fileConfig con
 
 func changedPersistentConfigFields(root *cobra.Command) config.FieldSet {
 	return config.FieldSet{
-		Timeout:   persistentFlagChanged(root, "timeout"),
-		Limit:     persistentFlagChanged(root, limitFlagName),
-		MaxBytes:  persistentFlagChanged(root, "max-bytes"),
-		Retries:   persistentFlagChanged(root, "retries"),
-		RetryBase: persistentFlagChanged(root, "retry-base"),
-		RetryMax:  persistentFlagChanged(root, "retry-max"),
+		BrowserEngine: persistentFlagChanged(root, "engine"),
+		Timeout:       persistentFlagChanged(root, "timeout"),
+		Limit:         persistentFlagChanged(root, limitFlagName),
+		MaxBytes:      persistentFlagChanged(root, "max-bytes"),
+		Retries:       persistentFlagChanged(root, "retries"),
+		RetryBase:     persistentFlagChanged(root, "retry-base"),
+		RetryMax:      persistentFlagChanged(root, "retry-max"),
 	}
 }
 

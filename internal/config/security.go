@@ -2,10 +2,14 @@ package config
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 )
+
+// ErrUnknownBrowserEngine reports a browser.engine value outside the supported set.
+var ErrUnknownBrowserEngine = errors.New("unsupported browser engine")
 
 // NetworkConfig contains destination allowlists for browser egress.
 type NetworkConfig struct {
@@ -20,6 +24,11 @@ type AuditConfig struct {
 }
 
 var (
+	browserEngines = map[string]struct{}{
+		"moli":    {},
+		"obscura": {},
+		"chrome":  {},
+	}
 	browserBackends = map[string]struct{}{
 		"auto":   {},
 		"podman": {},
@@ -90,12 +99,34 @@ func parseBrowserSecurityOptions(raw map[string]json.RawMessage, browser *Browse
 	return nil
 }
 
+func parseBrowserEngineValue(data json.RawMessage) (string, error) {
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil {
+		return "", fmt.Errorf("parse JSON config browser.engine: %w", err)
+	}
+	if _, ok := browserEngines[value]; !ok {
+		return "", fmt.Errorf(
+			"validate config browser.engine: unsupported value %q: %w",
+			value,
+			ErrUnknownBrowserEngine,
+		)
+	}
+	return value, nil
+}
+
 func rawHas(raw map[string]json.RawMessage, field string) bool {
 	_, ok := raw[field]
 	return ok
 }
 
 func parseBrowserRuntimeOptions(raw map[string]json.RawMessage, browser *BrowserConfig) error {
+	if data, ok := raw["engine"]; ok {
+		value, err := parseBrowserEngineValue(data)
+		if err != nil {
+			return err
+		}
+		browser.Engine = value
+	}
 	if data, ok := raw["image"]; ok {
 		if err := json.Unmarshal(data, &browser.Image); err != nil {
 			return fmt.Errorf("parse JSON config browser.image: %w", err)

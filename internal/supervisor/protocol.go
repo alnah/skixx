@@ -153,6 +153,7 @@ type DaemonSpec struct {
 	RuntimeDir             string   `json:"runtime_dir,omitempty"`
 	Version                string   `json:"version,omitempty"`
 	BrowserBin             string   `json:"browser_bin,omitempty"`
+	BrowserEngine          string   `json:"browser_engine,omitempty"`
 	BrowserBackend         string   `json:"browser_backend,omitempty"`
 	BrowserIsolation       string   `json:"browser_isolation,omitempty"`
 	BrowserMode            string   `json:"browser_mode,omitempty"`
@@ -169,6 +170,7 @@ type ClientOptions struct {
 	RuntimeDir             string
 	Version                string
 	BrowserBin             string
+	BrowserEngine          string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -191,6 +193,7 @@ type RunOptions struct {
 	RuntimeDir             string
 	Version                string
 	BrowserBin             string
+	BrowserEngine          string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -229,6 +232,7 @@ type ServerOptions struct {
 	Logger                   *slog.Logger
 	Pool                     *browser.Pool
 	BrowserBin               string
+	BrowserEngine            string
 	BrowserBackend           string
 	BrowserIsolation         browser.Isolation
 	BrowserMode              string
