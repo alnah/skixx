@@ -537,6 +537,12 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"code":"approval_denied","description":"An interactive approval was denied."},` +
 	`{"code":"approval_required","description":"The command needs explicit approval."},` +
 	`{"code":"audit_unavailable","description":"The audit recorder is unavailable."},` +
+	`{"code":"browser_capability_unsupported","description":` +
+	`"The browser engine does not support the requested capability."},` +
+	`{"code":"browser_engine_not_installed","description":"The browser engine binary is not installed."},` +
+	`{"code":"browser_engine_profile_mismatch","description":"The browser profile state belongs to another engine."},` +
+	`{"code":"browser_engine_unavailable","description":"The browser engine failed to start."},` +
+	`{"code":"browser_engine_unknown","description":"The browser engine name is unknown."},` +
 	`{"code":"browser_isolation_unavailable","description":"The browser container runtime is unavailable."},` +
 	`{"code":"browser_lifecycle_corrupt","description":"The persistent browser lifecycle is corrupt."},` +
 	`{"code":"browser_lifecycle_unsupported","description":"The persistent browser lifecycle version is unsupported."},` +

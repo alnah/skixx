@@ -26,6 +26,36 @@ var schemaGuidanceBrowserEdges = []schemaGuidanceEdge{
 		why:     "set browser.isolation=host",
 	},
 	{
+		source:  "browser.session.status",
+		command: "help config",
+		when:    "error browser_engine_profile_mismatch",
+		why:     "use the matching engine or a new profile",
+	},
+	{
+		source:  "browser.session.start",
+		command: "help config",
+		when:    "error browser_engine_unknown",
+		why:     "choose moli, obscura, or chrome",
+	},
+	{
+		source:  "browser.session.start",
+		command: "help config",
+		when:    "error browser_engine_not_installed",
+		why:     "install the engine or select another",
+	},
+	{
+		source:  "browser.session.start",
+		command: "help config",
+		when:    "error browser_engine_unavailable",
+		why:     "check engine binary, image, and runtime",
+	},
+	{
+		source:  "browser.page.open",
+		command: "help config",
+		when:    "error browser_capability_unsupported",
+		why:     "select an engine with the capability",
+	},
+	{
 		source:  "browser.session.start",
 		command: "browser.page.open",
 		when:    "always",

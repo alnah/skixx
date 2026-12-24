@@ -18,27 +18,32 @@ var ErrNegativeResult = errors.New("negative result")
 
 // Stable command error codes shared by error documents and help guidance.
 const (
-	codeInvalidArguments            = "invalid_arguments"
-	codeUnknownCommand              = "unknown_command"
-	codeCommandFailed               = "command_failed"
-	codeApprovalRequired            = "approval_required"
-	codePolicyDenied                = "policy_denied"
-	codeEgressBlocked               = "egress_blocked"
-	codeFileTooLarge                = "file_too_large"
-	codeBrowserStateUnavailable     = "browser_state_unavailable"
-	codeBrowserIsolationUnavailable = "browser_isolation_unavailable"
-	codeBrowserStateCorrupt         = "browser_state_corrupt"
-	codeBrowserLifecycleCorrupt     = "browser_lifecycle_corrupt"
-	codeBrowserLifecycleUnsupported = "browser_lifecycle_unsupported"
-	codeSelectorNotFound            = "selector_not_found"
-	codeElementNotInteractive       = "element_not_interactive"
-	codeDownloadTimeout             = "download_timeout"
-	codePageNotFound                = "page_not_found"
-	codePageLimit                   = "page_limit_reached"
-	codeFormatUnavailable           = "format_unavailable"
-	codeVideoUnavailable            = "video_unavailable"
-	codeRateLimited                 = "rate_limited"
-	codeSubtitlesMissing            = "subtitles_missing"
+	codeInvalidArguments             = "invalid_arguments"
+	codeUnknownCommand               = "unknown_command"
+	codeCommandFailed                = "command_failed"
+	codeApprovalRequired             = "approval_required"
+	codePolicyDenied                 = "policy_denied"
+	codeEgressBlocked                = "egress_blocked"
+	codeFileTooLarge                 = "file_too_large"
+	codeBrowserStateUnavailable      = "browser_state_unavailable"
+	codeBrowserIsolationUnavailable  = "browser_isolation_unavailable"
+	codeBrowserCapabilityUnsupported = "browser_capability_unsupported"
+	codeBrowserEngineNotInstalled    = "browser_engine_not_installed"
+	codeBrowserEngineProfileMismatch = "browser_engine_profile_mismatch"
+	codeBrowserEngineUnavailable     = "browser_engine_unavailable"
+	codeBrowserEngineUnknown         = "browser_engine_unknown"
+	codeBrowserStateCorrupt          = "browser_state_corrupt"
+	codeBrowserLifecycleCorrupt      = "browser_lifecycle_corrupt"
+	codeBrowserLifecycleUnsupported  = "browser_lifecycle_unsupported"
+	codeSelectorNotFound             = "selector_not_found"
+	codeElementNotInteractive        = "element_not_interactive"
+	codeDownloadTimeout              = "download_timeout"
+	codePageNotFound                 = "page_not_found"
+	codePageLimit                    = "page_limit_reached"
+	codeFormatUnavailable            = "format_unavailable"
+	codeVideoUnavailable             = "video_unavailable"
+	codeRateLimited                  = "rate_limited"
+	codeSubtitlesMissing             = "subtitles_missing"
 )
 
 // Stable process exit statuses returned by ExitCode.
@@ -85,7 +90,9 @@ func ExitCode(err error) int {
 }
 
 func isInvalidArguments(err error) bool {
-	if errors.Is(err, ErrUnknownCommand) {
+	if errors.Is(err, ErrUnknownCommand) ||
+		errors.Is(err, browser.ErrEngineUnknown) ||
+		errors.Is(err, browser.ErrCapabilityUnsupported) {
 		return true
 	}
 	commandErr, ok := errors.AsType[*commandError](err)
@@ -94,7 +101,10 @@ func isInvalidArguments(err error) bool {
 
 // isArgumentErrorCode reports whether code identifies a caller mistake.
 func isArgumentErrorCode(code string) bool {
-	return code == codeInvalidArguments || code == codeUnknownCommand
+	return code == codeInvalidArguments ||
+		code == codeUnknownCommand ||
+		code == codeBrowserCapabilityUnsupported ||
+		code == codeBrowserEngineUnknown
 }
 
 func isPolicyRefusal(err error) bool {
@@ -121,10 +131,20 @@ func isLocalInputFailure(err error) bool {
 		errors.Is(err, errLocalInputUnavailable)
 }
 
+// isLocalErrorCode reports whether code identifies a local engine failure.
+func isLocalErrorCode(code string) bool {
+	return code == codeBrowserEngineNotInstalled ||
+		code == codeBrowserEngineUnavailable ||
+		code == codeBrowserEngineProfileMismatch
+}
+
 // isLocalFailure reports whether err stems from local state: a local input path,
 // other filesystem access, browser or daemon state, or an unavailable local
 // tool.
 func isLocalFailure(err error) bool {
+	if commandErr, ok := errors.AsType[*commandError](err); ok && isLocalErrorCode(commandErr.code) {
+		return true
+	}
 	return isLocalInputFailure(err) ||
 		errors.Is(err, errArtifactDestinationUnavailable) ||
 		errors.Is(err, browser.ErrBrowserStateUnavailable) ||
@@ -132,6 +152,9 @@ func isLocalFailure(err error) bool {
 		errors.Is(err, browser.ErrBrowserLifecycleCorrupt) ||
 		errors.Is(err, browser.ErrBrowserLifecycleUnsupported) ||
 		errors.Is(err, browser.ErrBrowserMissing) ||
+		errors.Is(err, browser.ErrEngineNotInstalled) ||
+		errors.Is(err, browser.ErrEngineUnavailable) ||
+		errors.Is(err, browser.ErrEngineProfileMismatch) ||
 		errors.Is(err, extract.ErrUnavailable) ||
 		errors.Is(err, supervisor.ErrDaemonUnavailable) ||
 		errors.Is(err, audit.ErrUnavailable)

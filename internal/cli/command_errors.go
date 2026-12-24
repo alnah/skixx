@@ -87,6 +87,9 @@ func newCommandErrorWithHint(code string, message string, cause error, hint stri
 // commandErrorGuidance returns the hint and docs for a command error code, or
 // empty strings when the code carries no guidance.
 func commandErrorGuidance(code string) (string, string) {
+	if hint, docs, found := browserEngineErrorGuidance(code); found {
+		return hint, docs
+	}
 	switch code {
 	case codeInvalidArguments:
 		return `run "skixx --help" to review command usage`, "skixx help"
@@ -111,6 +114,27 @@ func commandErrorGuidance(code string) (string, string) {
 		return "rerun with --verbose to inspect the cause and failing step", "skixx help"
 	default:
 		return "", ""
+	}
+}
+
+// browserEngineErrorGuidance returns guidance for engine selection and capability errors.
+func browserEngineErrorGuidance(code string) (string, string, bool) {
+	switch code {
+	case codeBrowserEngineUnknown:
+		return "select one of moli, obscura, or chrome with browser.engine or --engine", "skixx help config", true
+	case codeBrowserEngineNotInstalled:
+		return "install the engine binary or select another engine with --engine", "skixx help config", true
+	case codeBrowserEngineUnavailable:
+		return "check the engine binary, container runtime, and image, then rerun with --verbose",
+			"skixx help browser", true
+	case codeBrowserCapabilityUnsupported:
+		return `run "skixx browser engines" to review capabilities, or use "web fetch --raw" ` +
+			"for direct downloads", "skixx help browser", true
+	case codeBrowserEngineProfileMismatch:
+		return "use the engine that owns this profile or choose a new profile name",
+			"skixx help browser session start", true
+	default:
+		return "", "", false
 	}
 }
 
@@ -172,6 +196,31 @@ var commandErrorMappings = []struct {
 		err:          httpdownload.ErrFileTooLarge,
 		code:         codeFileTooLarge,
 		writeContext: "write download error",
+	},
+	{
+		err:          browser.ErrEngineUnknown,
+		code:         codeBrowserEngineUnknown,
+		writeContext: "write browser engine error",
+	},
+	{
+		err:          browser.ErrEngineNotInstalled,
+		code:         codeBrowserEngineNotInstalled,
+		writeContext: "write browser engine error",
+	},
+	{
+		err:          browser.ErrEngineUnavailable,
+		code:         codeBrowserEngineUnavailable,
+		writeContext: "write browser engine error",
+	},
+	{
+		err:          browser.ErrCapabilityUnsupported,
+		code:         codeBrowserCapabilityUnsupported,
+		writeContext: "write browser capability error",
+	},
+	{
+		err:          browser.ErrEngineProfileMismatch,
+		code:         codeBrowserEngineProfileMismatch,
+		writeContext: "write browser engine profile error",
 	},
 	{
 		err:          browser.ErrBrowserStateUnavailable,

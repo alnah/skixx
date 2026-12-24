@@ -31,6 +31,11 @@ var daemonErrorMappings = []struct {
 }{
 	{err: browser.ErrPolicyDenied, code: codePolicyDenied},
 	{err: browser.ErrApprovalRequired, code: "approval_required"},
+	{err: browser.ErrEngineUnknown, code: codeBrowserEngineUnknown},
+	{err: browser.ErrEngineNotInstalled, code: codeBrowserEngineNotInstalled},
+	{err: browser.ErrEngineUnavailable, code: codeBrowserEngineUnavailable},
+	{err: browser.ErrCapabilityUnsupported, code: codeBrowserCapabilityUnsupported},
+	{err: browser.ErrEngineProfileMismatch, code: codeBrowserEngineProfileMismatch},
 	{err: audit.ErrApprovalDenied, code: "approval_denied"},
 	{err: audit.ErrApprovalNotTTY, code: "approval_required"},
 	{err: audit.ErrUnavailable, code: "audit_unavailable"},

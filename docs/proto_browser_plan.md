@@ -1058,22 +1058,22 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 1: engine model, registry, and errors
 
-- [ ] Start gate with `go test ./internal/browser ./internal/cli`.
-- [ ] Red test: `Engine` values and `DefaultEngine` equal `moli`.
-- [ ] Red test: unknown engine returns `ErrEngineUnknown`.
-- [ ] Red test: capability matrix matches section 4.
-- [ ] Red test: `Require` returns `ErrCapabilityUnsupported` with engine and capability.
-- [ ] Red test: error catalog exposes new codes and exit mapping.
-- [ ] Add `internal/browser/engine.go` with engine values, capability constants, descriptor, and sentinel errors.
-- [ ] Add `internal/browser/engine_registry.go` with `NewEngineRegistry`, `Default`, `Descriptor`, `List`, `Require`.
-- [ ] Add `CapabilityUnsupportedError` with `Engine` and `Capability` fields.
-- [ ] Add `browser_engine_unknown`, `browser_engine_not_installed`, `browser_engine_unavailable`, `browser_capability_unsupported`, `browser_engine_profile_mismatch` to `internal/cli/error_catalog.go`.
-- [ ] Add exit mapping in `internal/cli/exit.go`.
-- [ ] Add hints in `internal/cli/command_errors.go`.
-- [ ] Add schema guidance entries for engine errors.
-- [ ] Add tests for error catalog and schema golden output.
-- [ ] Run `go test ./internal/browser ./internal/cli`.
-- [ ] Run `make quick`.
+- [x] Start gate with `go test ./internal/browser ./internal/cli`.
+- [x] Red test: `Engine` values and `DefaultEngine` equal `moli`.
+- [x] Red test: unknown engine returns `ErrEngineUnknown`.
+- [x] Red test: capability matrix matches section 4.
+- [x] Red test: `Require` returns `ErrCapabilityUnsupported` with engine and capability.
+- [x] Red test: error catalog exposes new codes and exit mapping.
+- [x] Add `internal/browser/engine.go` with engine values, capability constants, descriptor, and sentinel errors.
+- [x] Add `internal/browser/engine_registry.go` with `NewEngineRegistry`, `Default`, `Descriptor`, `List`, `Require`.
+- [x] Add `CapabilityUnsupportedError` with `Engine` and `Capability` fields.
+- [x] Add `browser_engine_unknown`, `browser_engine_not_installed`, `browser_engine_unavailable`, `browser_capability_unsupported`, `browser_engine_profile_mismatch` to `internal/cli/error_catalog.go`.
+- [x] Add exit mapping in `internal/cli/exit.go`.
+- [x] Add hints in `internal/cli/command_errors.go`.
+- [x] Add schema guidance entries for engine errors.
+- [x] Add tests for error catalog and schema golden output.
+- [x] Run `go test ./internal/browser ./internal/cli`.
+- [x] Run `make quick`.
 - [ ] Commit as `feat: add browser engine capability model`.
 
 ### Phase 2: config and daemon engine plumbing
