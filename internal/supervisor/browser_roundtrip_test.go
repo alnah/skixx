@@ -15,7 +15,7 @@ import (
 
 func TestServerBrowserPersistentCommandsRoundTrip(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -217,7 +217,7 @@ func TestClientBrowserAccessibilityValueStateAndA11yIDRoundTrip(t *testing.T) {
 
 func TestServerBrowserAccessibilityIDAndValueStateRoundTrip(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connection.tree = browser.AccessibilityTree{Nodes: []browser.AccessibilityNode{{
 		ID:    "42",

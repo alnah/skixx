@@ -272,12 +272,13 @@ type BrowserMaintenanceResult struct {
 // BrowserStatusResult describes persistent browser state.
 type BrowserStatusResult struct {
 	Status       string `json:"status"`
+	Engine       string `json:"engine,omitempty"`
 	Scope        string `json:"scope"`
 	Profile      string `json:"profile,omitempty"`
 	Isolation    string `json:"isolation,omitempty"`
 	ContainerID  string `json:"container_id,omitempty"`
 	DebugURL     string `json:"debug_url,omitempty"`
-	ChromePID    int    `json:"chrome_pid,omitempty"`
+	BrowserPID   int    `json:"browser_pid,omitempty"`
 	Owned        bool   `json:"owned"`
 	DataDir      string `json:"data_dir,omitempty"`
 	ActivePageID string `json:"active_page_id,omitempty"`

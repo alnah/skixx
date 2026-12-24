@@ -26,7 +26,7 @@ func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
 	stateDirs := newTestStateDirs(t)
 	firstBrowser := newFakePersistentBrowser()
 	secondBrowser := newFakePersistentBrowser()
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-one", ChromePID: 4242}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-one", BrowserPID: 4242}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{
 		"ws://owned-one": firstBrowser,
 		"ws://owned-two": secondBrowser,
@@ -43,12 +43,13 @@ func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
 		t.Fatalf("PersistentService.Start(first) error = %v, want nil", err)
 	}
 	assertBrowserStatus(t, started, BrowserStatus{
-		Status:    "running",
-		Scope:     "local",
-		DebugURL:  "ws://owned-one",
-		ChromePID: 4242,
-		Owned:     true,
-		DataDir:   filepath.Join(stateDirs.Local, "chrome-data"),
+		Status:     "running",
+		Engine:     EngineChrome,
+		Scope:      "local",
+		DebugURL:   "ws://owned-one",
+		BrowserPID: 4242,
+		Owned:      true,
+		DataDir:    filepath.Join(stateDirs.Local, "chrome-data"),
 	})
 	if launcher.calls != 1 {
 		t.Fatalf("launcher calls after first Start = %d, want 1", launcher.calls)
@@ -66,12 +67,12 @@ func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
 	}
 
 	connector.failures["ws://owned-one"] = errors.New("browser went away")
-	launcher.result = LaunchResult{DebugURL: "ws://owned-two", ChromePID: 5252}
+	launcher.result = LaunchResult{DebugURL: "ws://owned-two", BrowserPID: 5252}
 	replaced, err := service.Start(ctx, StartRequest{Scope: "local"})
 	if err != nil {
 		t.Fatalf("PersistentService.Start(replace stale) error = %v, want nil", err)
 	}
-	if replaced.DebugURL != "ws://owned-two" || replaced.ChromePID != 5252 {
+	if replaced.DebugURL != "ws://owned-two" || replaced.BrowserPID != 5252 {
 		t.Fatalf("Start(replace stale) = %#v, want second launched browser", replaced)
 	}
 	if launcher.calls != 2 {
@@ -89,7 +90,7 @@ func TestPersistentServiceReopensStoredBrowserAndPersistsActivePages(t *testing.
 
 	stateDirs := newTestStateDirs(t)
 	persistentBrowser := newFakePersistentBrowser()
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-browser", ChromePID: 4242}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-browser", BrowserPID: 4242}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://owned-browser": persistentBrowser})
 
 	firstService := NewPersistentService(PersistentServiceOptions{
@@ -332,7 +333,7 @@ func TestPersistentServiceStartAutoWritesGlobalWhenNoLocalStateExists(t *testing
 	defer cancel()
 
 	stateDirs := newTestStateDirs(t)
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-auto", ChromePID: 4242}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-auto", BrowserPID: 4242}}
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
 		Launcher:  launcher,
@@ -553,7 +554,7 @@ func TestPersistentServiceStatusAndPageCommandsHandleMissingStaleAndCorruptState
 	if err != nil {
 		t.Fatalf("PersistentService.Status(stale) error = %v, want nil", err)
 	}
-	if stale.Status != "stale" || stale.ChromePID != 5151 {
+	if stale.Status != "stale" || stale.BrowserPID != 5151 {
 		t.Fatalf("Status(stale) = %#v, want stale status with PID", stale)
 	}
 	if _, err := service.ListPages(ctx, SessionRequest{}); !errors.Is(err, ErrBrowserStateUnavailable) {
@@ -587,7 +588,8 @@ func fixedPersistentClock() time.Time {
 func assertBrowserStatus(t *testing.T, got BrowserStatus, want BrowserStatus) {
 	t.Helper()
 	if got.Status != want.Status || got.Scope != want.Scope || got.DebugURL != want.DebugURL ||
-		got.ChromePID != want.ChromePID || got.Owned != want.Owned || got.DataDir != want.DataDir {
+		got.Engine != want.Engine || got.BrowserPID != want.BrowserPID ||
+		got.Owned != want.Owned || got.DataDir != want.DataDir {
 		t.Fatalf("browser status = %#v, want fields %#v", got, want)
 	}
 }

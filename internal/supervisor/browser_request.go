@@ -119,7 +119,7 @@ func (server *Server) useBrowserWithReap(
 			}
 			server.managers[key] = manager
 		}
-		service := manager.ServiceForProfile(profile)
+		service := manager.ServiceForProfile(profile, server.browserEngineOrDefault())
 		if service == nil {
 			return errors.New("browser profile service unavailable")
 		}
@@ -132,6 +132,7 @@ func (server *Server) useBrowserWithReap(
 	service := server.browsers[key]
 	if service == nil {
 		service = server.newBrowserService(browser.PersistentServiceOptions{
+			Engine:     server.browserEngineOrDefault(),
 			StateDirs:  dirs,
 			BrowserBin: server.browserBin,
 			Lifecycle:  server.lifecycle,
@@ -172,6 +173,13 @@ func (server *Server) reapOnFirstUse(key browserServiceKey, service *browser.Per
 	defer cancel()
 	report, err := service.ReapAll(ctx, browser.ReapOptions{})
 	server.logReapReport("first_use", report, err)
+}
+
+func (server *Server) browserEngineOrDefault() browser.Engine {
+	if engine := browser.Engine(strings.TrimSpace(server.browserEngine)); engine != "" {
+		return engine
+	}
+	return browser.EngineChrome
 }
 
 func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOptions {

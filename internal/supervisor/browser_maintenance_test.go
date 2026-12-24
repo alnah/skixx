@@ -123,7 +123,7 @@ func TestServerBrowserPruneLogsDecisionsWithoutSecrets(t *testing.T) {
 func TestServerFirstUseReapHonorsCooldown(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	now := time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -221,7 +221,7 @@ func TestServerBrowserOpenMapsLifecycleCorruption(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), []byte("{"), 0o600); err != nil {
 		t.Fatalf("write corrupt lifecycle: %v", err)
 	}
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{

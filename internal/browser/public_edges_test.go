@@ -15,7 +15,7 @@ import (
 type captureLauncher struct{}
 
 func (captureLauncher) LaunchBrowser(context.Context, browser.LaunchRequest) (browser.LaunchResult, error) {
-	return browser.LaunchResult{DebugURL: "ws://capture", ChromePID: 4242, Isolation: browser.IsolationHost}, nil
+	return browser.LaunchResult{DebugURL: "ws://capture", BrowserPID: 4242, Isolation: browser.IsolationHost}, nil
 }
 
 type captureConnector struct {

@@ -60,7 +60,7 @@ type browserCLIProcess struct {
 
 type browserStateFile struct {
 	DebugURL     string `json:"debug_url"`
-	ChromePID    int    `json:"chrome_pid"`
+	BrowserPID   int    `json:"browser_pid"`
 	Owned        bool   `json:"owned"`
 	DataDir      string `json:"data_dir"`
 	ActivePageID string `json:"active_page_id"`
@@ -309,18 +309,18 @@ func (env *browserIntegrationEnv) cleanupProcesses(t *testing.T) {
 	}
 
 	state, err := readBrowserState(env.localStatePath())
-	if err != nil || !state.Owned || state.ChromePID <= 0 {
+	if err != nil || !state.Owned || state.BrowserPID <= 0 {
 		return
 	}
 	if !pathWithin(env.Work, state.DataDir) {
 		return
 	}
 	table := readProcessTable(t)
-	chrome, ok := table[state.ChromePID]
+	chrome, ok := table[state.BrowserPID]
 	if !ok || !strings.Contains(chrome.Command, state.DataDir) {
 		return
 	}
-	_ = terminateChrome(state.ChromePID)
+	_ = terminateChrome(state.BrowserPID)
 }
 
 func (env *browserIntegrationEnv) poolProfile() string {

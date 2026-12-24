@@ -22,7 +22,7 @@ func TestPersistentServiceStatusUsesCachedConnectionAndPings(t *testing.T) {
 	})
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
-		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}},
+		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}},
 		Connector: connector,
 	})
 
@@ -176,7 +176,7 @@ func TestPersistentServiceStartTerminatesStaleOwnedBeforeLaunch(t *testing.T) {
 	terminatedPID := 0
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
-		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", ChromePID: 5252}},
+		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", BrowserPID: 5252}},
 		Connector: connector,
 		TerminateProcess: func(pid int) error {
 			terminatedPID = pid
@@ -215,7 +215,7 @@ func TestPersistentServiceStartClosesNewBrowserOnStateSaveFailure(t *testing.T) 
 	newBrowser := newFakePersistentBrowser()
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
-		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", ChromePID: 5252}},
+		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", BrowserPID: 5252}},
 		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{
 			"ws://new": newBrowser,
 		}),

@@ -92,7 +92,7 @@ func TestServerAuditRecordsAllMethodSubjects(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	recorder := &recordingAudit{}
 	launcher := &browserTestLauncher{
-		result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242},
+		result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242},
 	}
 	connector := newBrowserTestConnector(
 		map[string]*browserTestConnection{"ws://owned": newBrowserTestConnection()},
@@ -242,7 +242,7 @@ func TestServerAuditRecordsAllMethodSubjects(t *testing.T) {
 }
 
 func TestRequestMetadataAndClientPathBranches(t *testing.T) {
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": newBrowserTestConnection()})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: newBrowserTestFactory(launcher, connector, nil),
@@ -338,7 +338,7 @@ func TestServerLifecycleAndHandlerValidationViaPublicServer(t *testing.T) {
 		t.Fatal("browser.start nil service error = nil, want error")
 	}
 
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": newBrowserTestConnection()})
 	_, validationHTTP := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: newBrowserTestFactory(launcher, connector, nil),

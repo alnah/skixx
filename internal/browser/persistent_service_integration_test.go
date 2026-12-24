@@ -63,7 +63,7 @@ func TestPersistentServiceRealBrowserSequentialOperations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Start(real persistent browser) error = %v, want nil", err)
 	}
-	if started.Status != "running" || !started.Owned || started.DebugURL == "" || started.ChromePID <= 0 {
+	if started.Status != "running" || !started.Owned || started.DebugURL == "" || started.BrowserPID <= 0 {
 		t.Fatalf("Start(real persistent browser) = %#v, want running owned browser", started)
 	}
 	if service.ActiveBrowsers() != 1 {

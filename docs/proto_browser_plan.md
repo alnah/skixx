@@ -1097,24 +1097,24 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 3: profile namespace and state migration
 
-- [ ] Red test: `ProfileStateDirs` returns `profiles/<hash>/<engine>`.
-- [ ] Red test: unknown engine in profile path returns `ErrEngineUnknown`.
-- [ ] Red test: legacy `profiles/<hash>/state.json` and `chrome-data` migrate to `chrome/`.
-- [ ] Red test: migration is idempotent and keeps legacy files.
-- [ ] Red test: Moli and Obscura never receive Chrome profile files.
-- [ ] Red test: `state.json` writes `engine` and `browser_pid`.
-- [ ] Red test: legacy `chrome_pid` state reads as `browser_pid`.
-- [ ] Red test: state engine mismatch returns `browser_engine_profile_mismatch`.
-- [ ] Add `Engine` to `InstanceKey`, `ProfileStateDirs`, `persistentBrowserState`, `BrowserStatus`.
-- [ ] Rename `ChromePID` JSON to `browser_pid`; keep legacy state reader for `chrome_pid`.
-- [ ] Add engine segment to state dirs and profile data paths.
-- [ ] Extend `MigrateLegacyProfile` for Chrome namespace only.
-- [ ] Update `Manager` service key, `ServiceForProfile`, and `ActiveBrowsers`.
-- [ ] Update reaper labels and state discovery with engine.
-- [ ] Update maintenance report reasons and tests.
-- [ ] Update all path assertions in browser tests.
-- [ ] Run `go test ./internal/browser ./internal/supervisor`.
-- [ ] Run `make quick`.
+- [x] Red test: `ProfileStateDirs` returns `profiles/<hash>/<engine>`.
+- [x] Red test: unknown engine in profile path returns `ErrEngineUnknown`.
+- [x] Red test: legacy `profiles/<hash>/state.json` and `chrome-data` migrate to `chrome/`.
+- [x] Red test: migration is idempotent and keeps legacy files.
+- [x] Red test: Moli and Obscura never receive Chrome profile files.
+- [x] Red test: `state.json` writes `engine` and `browser_pid`.
+- [x] Red test: legacy `chrome_pid` state reads as `browser_pid`.
+- [x] Red test: state engine mismatch returns `browser_engine_profile_mismatch`.
+- [x] Add `Engine` to `InstanceKey`, `ProfileStateDirs`, `persistentBrowserState`, `BrowserStatus`.
+- [x] Rename `ChromePID` JSON to `browser_pid`; keep legacy state reader for `chrome_pid`.
+- [x] Add engine segment to state dirs and profile data paths.
+- [x] Extend `MigrateLegacyProfile` for Chrome namespace only.
+- [x] Update `Manager` service key, `ServiceForProfile`, and `ActiveBrowsers`.
+- [x] Update reaper labels and state discovery with engine.
+- [x] Update maintenance report reasons and tests.
+- [x] Update all path assertions in browser tests.
+- [x] Run `go test ./internal/browser ./internal/supervisor`.
+- [x] Run `make quick`.
 - [ ] Commit as `feat: namespace browser profiles by engine`.
 
 ### Phase 4: narrow interfaces and Chrome adapter

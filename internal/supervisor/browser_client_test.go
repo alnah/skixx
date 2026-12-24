@@ -128,10 +128,10 @@ func TestClientBrowserMethodsSendMetadataAndRoundTrip(t *testing.T) {
 		switch call.method {
 		case supervisor.MethodBrowserStart:
 			return browserClientReply(t, supervisor.BrowserStatusResult{
-				Status:    "running",
-				Scope:     "local",
-				ChromePID: 4242,
-				Owned:     true,
+				Status:     "running",
+				Scope:      "local",
+				BrowserPID: 4242,
+				Owned:      true,
 			})
 		case supervisor.MethodBrowserOpen:
 			return browserClientReply(t, supervisor.BrowserPageResult{
@@ -160,7 +160,7 @@ func TestClientBrowserMethodsSendMetadataAndRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Start() error = %v", err)
 	}
-	if status.Status != "running" || status.ChromePID != 4242 {
+	if status.Status != "running" || status.BrowserPID != 4242 {
 		t.Fatalf("Start() = %#v, want running", status)
 	}
 

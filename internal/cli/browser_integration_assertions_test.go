@@ -33,7 +33,7 @@ func startRealBrowser(t *testing.T, env *browserIntegrationEnv) realBrowser {
 	if status.Type != "browser_status" || status.Status.Status != "running" {
 		t.Fatalf("browser start = %#v, want running status", status)
 	}
-	if !status.Status.Owned || status.Status.ChromePID <= 0 || status.Status.Scope != "local" {
+	if !status.Status.Owned || status.Status.BrowserPID <= 0 || status.Status.Scope != "local" {
 		t.Fatalf("browser start status = %#v, want owned local Chrome", status.Status)
 	}
 
@@ -42,8 +42,8 @@ func startRealBrowser(t *testing.T, env *browserIntegrationEnv) realBrowser {
 		t.Fatal("daemon pid equals test pid, want detached child")
 	}
 	state := env.waitState(t)
-	if state.ChromePID != status.Status.ChromePID || !state.Owned {
-		t.Fatalf("state = %#v, want owned Chrome %d", state, status.Status.ChromePID)
+	if state.BrowserPID != status.Status.BrowserPID || !state.Owned {
+		t.Fatalf("state = %#v, want owned Chrome %d", state, status.Status.BrowserPID)
 	}
 	tree := env.assertOwnedTree(t, runtimeState, state)
 	return realBrowser{

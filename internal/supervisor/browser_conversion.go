@@ -10,12 +10,13 @@ import (
 func newBrowserStatusResult(value browser.BrowserStatus) BrowserStatusResult {
 	return BrowserStatusResult{
 		Status:       value.Status,
+		Engine:       string(value.Engine),
 		Scope:        value.Scope,
 		Profile:      value.Profile,
 		Isolation:    string(value.Isolation),
 		ContainerID:  value.ContainerID,
 		DebugURL:     value.DebugURL,
-		ChromePID:    value.ChromePID,
+		BrowserPID:   value.BrowserPID,
 		Owned:        value.Owned,
 		DataDir:      value.DataDir,
 		ActivePageID: value.ActivePageID,

@@ -269,7 +269,8 @@ func managedBrowserContainer(id, profile string, running bool, started time.Time
 		ID: id, Running: running, StartedAt: started,
 		Labels: map[string]string{
 			"skixx.managed": "true", "skixx.role": "browser", "skixx.network": defaultContainerNetwork,
-			"skixx.scope": "local", "skixx.profile": profile, "skixx.isolation": string(IsolationContainer),
+			"skixx.scope": "local", "skixx.profile": profile, "skixx.engine": string(EngineChrome),
+			"skixx.isolation": string(IsolationContainer),
 		},
 	}
 }
@@ -279,14 +280,15 @@ func managedProxyContainer(id, profile string) oci.ContainerState {
 		ID: id, Running: true,
 		Labels: map[string]string{
 			"skixx.managed": "true", "skixx.role": "egress-proxy", "skixx.network": defaultContainerNetwork,
-			"skixx.scope": "local", "skixx.profile": profile, "skixx.isolation": string(IsolationContainer),
+			"skixx.scope": "local", "skixx.profile": profile, "skixx.engine": string(EngineChrome),
+			"skixx.isolation": string(IsolationContainer),
 		},
 	}
 }
 
 func writeManagerState(t *testing.T, dirs StateDirs, profile, scope, containerID string) {
 	t.Helper()
-	profileDirs := ProfileStateDirs(dirs, profile)
+	profileDirs := chromeProfileDirs(dirs, profile)
 	dir := profileDirs.Local
 	if scope == "global" {
 		dir = profileDirs.Global
@@ -313,7 +315,7 @@ func countDecisionReason(report ReapReport, reason string) int {
 
 func TestManagerReapDiscoversProfileOutsideStateFile(t *testing.T) {
 	dirs := newTestStateDirs(t)
-	if err := os.MkdirAll(ProfileStateDirs(dirs, "research").Local, 0o700); err != nil {
+	if err := os.MkdirAll(chromeProfileDirs(dirs, "research").Local, 0o700); err != nil {
 		t.Fatalf("create profile dir: %v", err)
 	}
 	runtime := &fakeOCIRuntime{listStates: []oci.ContainerState{
@@ -351,7 +353,7 @@ func TestManagerReapRemovesStoppedProxyAndStateBackedBrowser(t *testing.T) {
 	if len(runtime.stopped) != 0 {
 		t.Fatalf("stopped = %#v, want none for stopped containers", runtime.stopped)
 	}
-	statePath := filepath.Join(ProfileStateDirs(dirs, "research").Local, persistentStateFileName)
+	statePath := filepath.Join(chromeProfileDirs(dirs, "research").Local, persistentStateFileName)
 	if _, err := os.Stat(statePath); !os.IsNotExist(err) {
 		t.Fatalf("state after reap error = %v, want removed", err)
 	}
@@ -405,7 +407,7 @@ func TestManagerReapContainerFailurePaths(t *testing.T) {
 }
 func TestManagerReapSkipsUnreadableOrMismatchedStateAndUnknownAge(t *testing.T) {
 	dirs := newTestStateDirs(t)
-	profileDir := ProfileStateDirs(dirs, "research").Local
+	profileDir := chromeProfileDirs(dirs, "research").Local
 	if err := os.MkdirAll(profileDir, 0o700); err != nil {
 		t.Fatalf("create profile dir: %v", err)
 	}

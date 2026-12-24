@@ -71,6 +71,7 @@ type StatelessBrowserService interface {
 
 // PersistentServiceOptions configures the persistent browser service.
 type PersistentServiceOptions struct {
+	Engine               Engine
 	StateDirs            StateDirs
 	Launcher             PersistentLauncher
 	Connector            PersistentConnector
@@ -91,6 +92,7 @@ type PersistentServiceOptions struct {
 
 // PersistentService stores short-lived CLI browser state and reconnects per command.
 type PersistentService struct {
+	engine               Engine
 	stateDirs            StateDirs
 	launcher             PersistentLauncher
 	connector            PersistentConnector
@@ -119,6 +121,7 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		stateDirs = defaultStateDirs()
 	}
 	service := &PersistentService{
+		engine:               normalizedProfileEngine(options.Engine),
 		stateDirs:            stateDirs,
 		launcher:             options.Launcher,
 		connector:            options.Connector,
@@ -312,6 +315,26 @@ func (service *PersistentService) loadState(scope string) (persistentBrowserStat
 	if err := json.Unmarshal(data, &state); err != nil {
 		return persistentBrowserState{}, fmt.Errorf("%w: %w", ErrBrowserStateCorrupt, err)
 	}
+	var legacy struct {
+		BrowserPID int `json:"chrome_pid"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return persistentBrowserState{}, fmt.Errorf("%w: %w", ErrBrowserStateCorrupt, err)
+	}
+	if state.BrowserPID == 0 && legacy.BrowserPID != 0 {
+		state.BrowserPID = legacy.BrowserPID
+	}
+	if state.Engine == "" {
+		state.Engine = EngineChrome
+	}
+	if state.Engine != service.engine {
+		return persistentBrowserState{}, fmt.Errorf(
+			"load browser state for engine %q: state belongs to engine %q: %w",
+			service.engine,
+			state.Engine,
+			ErrEngineProfileMismatch,
+		)
+	}
 	if strings.TrimSpace(state.DebugURL) == "" {
 		return persistentBrowserState{}, fmt.Errorf("%w: missing debug URL", ErrBrowserStateCorrupt)
 	}
@@ -324,6 +347,9 @@ func (service *PersistentService) loadState(scope string) (persistentBrowserStat
 }
 
 func (service *PersistentService) saveState(state persistentBrowserState) error {
+	if state.Engine == "" {
+		state.Engine = service.engine
+	}
 	state.Scope = normalizedScope(state.Scope)
 	state.UpdatedAt = service.clock().UTC()
 	data, err := json.MarshalIndent(state, "", "  ")
@@ -352,12 +378,13 @@ func (service *PersistentService) removeState(scope string) error {
 }
 
 type persistentBrowserState struct {
+	Engine           Engine    `json:"engine"`
 	Scope            string    `json:"-"`
 	Profile          string    `json:"profile,omitempty"`
 	Isolation        Isolation `json:"isolation,omitempty"`
 	ContainerID      string    `json:"container_id,omitempty"`
 	DebugURL         string    `json:"debug_url"`
-	ChromePID        int       `json:"chrome_pid,omitempty"`
+	BrowserPID       int       `json:"browser_pid,omitempty"`
 	Owned            bool      `json:"owned"`
 	DataDir          string    `json:"data_dir,omitempty"`
 	ActivePageID     string    `json:"active_page_id,omitempty"`
@@ -370,12 +397,13 @@ type persistentBrowserState struct {
 func (state persistentBrowserState) status(status string) BrowserStatus {
 	return BrowserStatus{
 		Status:       status,
+		Engine:       normalizedProfileEngine(state.Engine),
 		Scope:        state.Scope,
 		Profile:      state.Profile,
 		Isolation:    state.Isolation,
 		ContainerID:  state.ContainerID,
 		DebugURL:     state.DebugURL,
-		ChromePID:    state.ChromePID,
+		BrowserPID:   state.BrowserPID,
 		Owned:        state.Owned,
 		DataDir:      state.DataDir,
 		ActivePageID: state.ActivePageID,

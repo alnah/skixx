@@ -120,6 +120,7 @@ const (
 type InstanceKey struct {
 	Scope   string
 	Profile string
+	Engine  Engine
 }
 
 // Instance describes one running persistent browser instance.
@@ -283,12 +284,13 @@ type ConnectRequest struct {
 //nolint:revive // BrowserStatus is the explicit CLI JSON contract name.
 type BrowserStatus struct {
 	Status       string    `json:"status"`
+	Engine       Engine    `json:"engine"`
 	Scope        string    `json:"scope"`
 	Profile      string    `json:"profile,omitempty"`
 	Isolation    Isolation `json:"isolation,omitempty"`
 	ContainerID  string    `json:"container_id,omitempty"`
 	DebugURL     string    `json:"debug_url,omitempty"`
-	ChromePID    int       `json:"chrome_pid,omitempty"`
+	BrowserPID   int       `json:"browser_pid,omitempty"`
 	Owned        bool      `json:"owned"`
 	DataDir      string    `json:"data_dir,omitempty"`
 	ActivePageID string    `json:"active_page_id,omitempty"`
@@ -298,6 +300,7 @@ type BrowserStatus struct {
 type LaunchRequest struct {
 	Scope      string
 	Profile    string
+	Engine     Engine
 	InstanceID string
 	DataDir    string
 	Show       bool
@@ -308,7 +311,7 @@ type LaunchRequest struct {
 // LaunchResult describes an owned persistent Chrome launch result.
 type LaunchResult struct {
 	DebugURL      string
-	ChromePID     int
+	BrowserPID    int
 	ContainerID   string
 	ContainerName string
 	Isolation     Isolation

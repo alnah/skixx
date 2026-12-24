@@ -53,7 +53,7 @@ func (service *PersistentService) closeStateBrowser(
 		connected, connectErr := service.connectionFor(ctx, state.Scope, state.DebugURL)
 		if connectErr != nil {
 			if state.Owned {
-				return service.terminateOwned(ctx, state.ChromePID)
+				return service.terminateOwned(ctx, state.BrowserPID)
 			}
 			return nil
 		}
@@ -62,7 +62,7 @@ func (service *PersistentService) closeStateBrowser(
 	}
 	if !ok {
 		if state.Owned {
-			return service.terminateOwned(ctx, state.ChromePID)
+			return service.terminateOwned(ctx, state.BrowserPID)
 		}
 		return nil
 	}
@@ -76,7 +76,7 @@ func (service *PersistentService) closeStateBrowser(
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return closeErr
 	}
-	termErr := service.terminateOwned(ctx, state.ChromePID)
+	termErr := service.terminateOwned(ctx, state.BrowserPID)
 	if termErr != nil {
 		return errors.Join(closeErr, termErr)
 	}

@@ -38,7 +38,7 @@ func (recorder *recordingAudit) snapshot() []audit.Event {
 func TestServerAuditRecordsMethodsWithoutSensitiveData(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	recorder := &recordingAudit{}
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": newBrowserTestConnection()})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		Policy:                   browser.ReadOnlyRequestPolicy(),
@@ -87,7 +87,7 @@ func TestServerAuditRecordsMethodsWithoutSensitiveData(t *testing.T) {
 func TestServerPolicyDenialAndApprovalAreWireErrors(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	recorder := &recordingAudit{}
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": newBrowserTestConnection()})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		Policy:                   browser.ReadOnlyRequestPolicy(),
@@ -129,7 +129,7 @@ func TestServerPolicyDenialAndApprovalAreWireErrors(t *testing.T) {
 
 func TestServerAuditFailureFailClosedAndSafeMethodsAvailable(t *testing.T) {
 	recorder := &recordingAudit{err: audit.ErrUnavailable}
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": newBrowserTestConnection()})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		Policy:                   browser.ReadOnlyRequestPolicy(),
@@ -196,7 +196,7 @@ func TestServerAuditFailureFailClosedAndSafeMethodsAvailable(t *testing.T) {
 
 func TestServerConnectPolicyDeniedReadonly(t *testing.T) {
 	recorder := &recordingAudit{}
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connector := newBrowserTestConnector(nil)
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		Policy:                   browser.ReadOnlyRequestPolicy(),

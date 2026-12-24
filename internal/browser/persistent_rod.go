@@ -32,7 +32,7 @@ func (rodPersistentLauncher) LaunchBrowser(ctx context.Context, request LaunchRe
 		}
 		return LaunchResult{}, fmt.Errorf("launch browser: %w: %w", ErrBrowserMissing, err)
 	}
-	return LaunchResult{DebugURL: controlURL, ChromePID: browserLauncher.PID()}, nil
+	return LaunchResult{DebugURL: controlURL, BrowserPID: browserLauncher.PID()}, nil
 }
 
 func newRodPersistentChromeLauncher(ctx context.Context, request LaunchRequest, browserBin string) *launcher.Launcher {

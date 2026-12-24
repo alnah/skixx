@@ -81,12 +81,13 @@ func TestPersistentServiceStatusAutoScopeSelectsTheRunningScope(t *testing.T) {
 
 			want := BrowserStatus{
 				Status:  tc.wantStatus,
+				Engine:  EngineChrome,
 				Scope:   tc.wantScope,
 				Profile: tc.wantProfile,
 			}
 			if tc.wantStatus == "running" {
 				want.DebugURL = "ws://" + tc.wantScope + "-browser"
-				want.ChromePID = map[string]int{"local": 1111, "global": 2222}[tc.wantScope]
+				want.BrowserPID = map[string]int{"local": 1111, "global": 2222}[tc.wantScope]
 				want.Owned = true
 				want.DataDir = filepath.Join(statusScopeRoot(stateDirs, tc.wantScope), persistentChromeDirName)
 			}
@@ -119,13 +120,14 @@ func TestPersistentServiceStatusAutoScopeReportsRunningGlobalDespiteCorruptLocal
 		t.Fatalf("Status(auto with running global) error = %v, want nil", err)
 	}
 	assertBrowserStatus(t, status, BrowserStatus{
-		Status:    "running",
-		Scope:     "global",
-		Profile:   "research",
-		DebugURL:  "ws://global-browser",
-		ChromePID: 2222,
-		Owned:     true,
-		DataDir:   filepath.Join(stateDirs.Global, persistentChromeDirName),
+		Status:     "running",
+		Engine:     EngineChrome,
+		Scope:      "global",
+		Profile:    "research",
+		DebugURL:   "ws://global-browser",
+		BrowserPID: 2222,
+		Owned:      true,
+		DataDir:    filepath.Join(stateDirs.Global, persistentChromeDirName),
 	})
 	if status.Profile != "research" {
 		t.Fatalf("Status(auto).Profile = %q, want %q", status.Profile, "research")

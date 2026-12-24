@@ -89,7 +89,8 @@ func TestManagerReportsMigrationLaunchAndListErrors(t *testing.T) {
 		if manager.ActiveBrowsers() != 1 {
 			t.Fatalf("ActiveBrowsers() = %d, want 1", manager.ActiveBrowsers())
 		}
-		profileState := filepath.Join(dirs.Local, profileRootName, ProfileHash("research"), persistentStateFileName)
+		profileDir := filepath.Join(dirs.Local, profileRootName, ProfileHash("research"), string(EngineChrome))
+		profileState := filepath.Join(profileDir, persistentStateFileName)
 		if err := os.WriteFile(profileState, []byte("{"), 0o600); err != nil {
 			t.Fatalf("corrupt profile state: %v", err)
 		}
@@ -110,7 +111,7 @@ func TestManagerReusesAndLocatesProfileServices(t *testing.T) {
 	if err := manager.Stop(context.Background(), InstanceKey{Scope: "local", Profile: "missing"}); err != nil {
 		t.Fatalf("Stop(untracked) error = %v, want nil", err)
 	}
-	globalDirs := ProfileStateDirs(dirs, "global-profile")
+	globalDirs := chromeProfileDirs(dirs, "global-profile")
 	writeTestState(t, globalDirs.Global, map[string]any{"debug_url": "ws://global"})
 	service := manager.ServiceForProfile("global-profile")
 	if service == nil {

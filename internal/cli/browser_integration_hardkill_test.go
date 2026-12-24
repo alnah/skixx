@@ -69,7 +69,7 @@ func TestDaemonHardKillGuardKillsOwnedChrome(t *testing.T) {
 	}
 
 	restarted := startRealBrowser(t, env)
-	if restarted.Status.Status.ChromePID == oldBrowser.State.ChromePID {
+	if restarted.Status.Status.BrowserPID == oldBrowser.State.BrowserPID {
 		t.Fatalf("restarted browser = %#v, want new running Chrome", restarted.Status.Status)
 	}
 	if !strings.HasSuffix(restarted.State.DataDir, filepath.Join(".skixx", "browser", "chrome-data")) {

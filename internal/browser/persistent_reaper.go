@@ -112,7 +112,7 @@ func (service *PersistentService) reapScope(
 			Reason:      "browser_idle",
 			Scope:       scope,
 			ContainerID: state.ContainerID,
-			PID:         state.ChromePID,
+			PID:         state.BrowserPID,
 			Owned:       true,
 		})
 	} else if disconnectErr := disconnectConnection(ctx, connection.Connection); disconnectErr != nil {

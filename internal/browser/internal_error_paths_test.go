@@ -209,7 +209,7 @@ func TestPersistentReapClosesAllSessionsOnIdleBrowser(t *testing.T) {
 	browser := newFakePersistentBrowser()
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
-		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}},
+		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}},
 		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://owned": browser}),
 		Clock:     fixedPersistentClock,
 		Lifecycle: LifecycleOptions{

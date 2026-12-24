@@ -215,7 +215,7 @@ func TestMaintainOwnedHostFailurePaths(t *testing.T) {
 			},
 		})
 		status := service.processState(persistentBrowserState{
-			ChromePID:        4242,
+			BrowserPID:       4242,
 			ProcessStartedAt: clock.Now(),
 			Executable:       "/opt/chrome",
 		})
@@ -331,7 +331,7 @@ func TestProcessStateRejectsReusedPID(t *testing.T) {
 				InspectProcess: func(int) (ProcessIdentity, error) { return test.identity, nil },
 			})
 			status := service.processState(persistentBrowserState{
-				ChromePID:        4242,
+				BrowserPID:       4242,
 				ProcessStartedAt: startedAt,
 				Executable:       "/opt/chrome",
 			})

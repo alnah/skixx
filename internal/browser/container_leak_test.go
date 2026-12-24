@@ -110,7 +110,7 @@ func TestHostStaleStateStillUsesPIDTermination(t *testing.T) {
 	writeTestState(t, dirs.Local, map[string]any{
 		"debug_url": "ws://dead", "chrome_pid": 1234, "owned": true, "instance_id": "host-instance",
 	})
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", ChromePID: 5678}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", BrowserPID: 5678}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://new": newFakePersistentBrowser()})
 	runtime := &fakeOCIRuntime{}
 	terminated := 0

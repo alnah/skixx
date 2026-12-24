@@ -1172,7 +1172,7 @@ func (fake *fakeBrowser) browserStatus(scope string) browser.BrowserStatus {
 		Status:       "running",
 		Scope:        scope,
 		DebugURL:     "ws://fake-browser",
-		ChromePID:    4242,
+		BrowserPID:   4242,
 		Owned:        true,
 		ActivePageID: "page-1",
 	}

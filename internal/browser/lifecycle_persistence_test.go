@@ -195,8 +195,8 @@ func TestStartPersistsProcessIdentity(t *testing.T) {
 	dirs := newTestStateDirs(t)
 	browser := newFakePersistentBrowser()
 	launcher := &fakePersistentLauncher{result: LaunchResult{
-		DebugURL:  "ws://owned",
-		ChromePID: 4242,
+		DebugURL:   "ws://owned",
+		BrowserPID: 4242,
 	}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://owned": browser})
 	service := NewPersistentService(PersistentServiceOptions{

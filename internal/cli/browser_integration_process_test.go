@@ -54,8 +54,8 @@ func (env *browserIntegrationEnv) assertOwnedTree(
 ) processTree {
 	t.Helper()
 
-	if state.ChromePID <= 0 {
-		t.Fatalf("chrome pid = %d, want positive", state.ChromePID)
+	if state.BrowserPID <= 0 {
+		t.Fatalf("chrome pid = %d, want positive", state.BrowserPID)
 	}
 	if !pathWithin(env.Work, state.DataDir) {
 		t.Fatalf("chrome data dir = %q, want under %q", state.DataDir, env.Work)
@@ -63,7 +63,7 @@ func (env *browserIntegrationEnv) assertOwnedTree(
 
 	table := readProcessTable(t)
 	daemon := processEntryFor(t, table, runtimeState.PID)
-	chrome := processEntryFor(t, table, state.ChromePID)
+	chrome := processEntryFor(t, table, state.BrowserPID)
 	guard := processEntryFor(t, table, chrome.PPID)
 
 	assertProcessGroup(t, chrome)

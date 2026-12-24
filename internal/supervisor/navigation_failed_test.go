@@ -46,7 +46,7 @@ func TestClientBrowserRestitutesNavigationFailure(t *testing.T) {
 // the raw CDP dump.
 func TestServerBrowserOpenReportsShortNavigationFailure(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connection.openErr = fmt.Errorf(
 		"navigate persistent page: net::ERR_TUNNEL_CONNECTION_FAILED: %s%s",
@@ -92,7 +92,7 @@ func TestServerBrowserOpenReportsShortNavigationFailure(t *testing.T) {
 // failures to keep the generic daemon method failure code and message.
 func TestServerBrowserOpenKeepsOtherFailuresGeneric(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connection.openErr = errors.New("worker exploded")
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})

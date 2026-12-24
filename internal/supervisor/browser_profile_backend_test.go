@@ -67,7 +67,7 @@ func (launcher *profileBrowserTestLauncher) LaunchBrowser(
 	launcher.requests = append(launcher.requests, request)
 	return browser.LaunchResult{
 		DebugURL:      "ws://" + request.Profile,
-		ChromePID:     1000 + len(launcher.requests),
+		BrowserPID:    1000 + len(launcher.requests),
 		ContainerID:   "container-" + request.Profile,
 		Isolation:     browser.IsolationContainer,
 		ContainerName: "container-" + request.Profile,
@@ -98,7 +98,7 @@ func TestServerContainerProfilesAndHandlers(t *testing.T) {
 	if started.Profile != "research" {
 		t.Fatalf("browser.start profile = %q, want research", started.Profile)
 	}
-	researchState := filepath.Join(dirs.Local, "profiles", browser.ProfileHash("research"), "state.json")
+	researchState := filepath.Join(dirs.Local, "profiles", browser.ProfileHash("research"), "chrome", "state.json")
 	if _, err := os.Stat(researchState); err != nil {
 		t.Fatalf("research profile state missing: %v", err)
 	}
@@ -351,7 +351,10 @@ func TestServerReapRunsGlobalContainerReaper(t *testing.T) {
 		t, httpServer, supervisor.MethodBrowserStart,
 		supervisor.BrowserStartParams{Scope: "local", Profile: "research"}, headers,
 	))
-	if err := os.Remove(filepath.Join(dirs.Local, "profiles", browser.ProfileHash("research"), "state.json")); err != nil {
+	researchState := filepath.Join(
+		dirs.Local, "profiles", browser.ProfileHash("research"), "chrome", "state.json",
+	)
+	if err := os.Remove(researchState); err != nil {
 		t.Fatalf("remove research state: %v", err)
 	}
 	runtime.listStates = []oci.ContainerState{{

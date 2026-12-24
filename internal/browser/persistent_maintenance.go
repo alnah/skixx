@@ -99,7 +99,7 @@ func (service *PersistentService) maintainOwnedHostState(
 	scope := state.Scope
 	if dryRun {
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "skip", Reason: "dry_run", Scope: scope, PID: state.ChromePID, Owned: true,
+			Action: "skip", Reason: "dry_run", Scope: scope, PID: state.BrowserPID, Owned: true,
 		})
 		return report, nil
 	}
@@ -110,27 +110,27 @@ func (service *PersistentService) maintainOwnedHostState(
 	if !allowKill {
 		report.Skipped++
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "skip", Reason: "cdp_unavailable", Scope: scope, PID: state.ChromePID, Owned: true,
+			Action: "skip", Reason: "cdp_unavailable", Scope: scope, PID: state.BrowserPID, Owned: true,
 		})
 		return report, nil
 	}
 	if !status.Verified {
 		report.Skipped++
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "skip", Reason: "identity_mismatch", Scope: scope, PID: state.ChromePID, Owned: true,
+			Action: "skip", Reason: "identity_mismatch", Scope: scope, PID: state.BrowserPID, Owned: true,
 		})
 		return report, nil
 	}
-	if err := service.terminateOwned(ctx, state.ChromePID); err != nil {
+	if err := service.terminateOwned(ctx, state.BrowserPID); err != nil {
 		report.Failed++
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "fail", Reason: "terminate_failed", Scope: scope, PID: state.ChromePID, Owned: true,
+			Action: "fail", Reason: "terminate_failed", Scope: scope, PID: state.BrowserPID, Owned: true,
 		})
 		return report, nil //nolint:nilerr // Per-resource failure is reported in the maintenance result.
 	}
 	report.KilledProcesses++
 	report.Decisions = append(report.Decisions, ReapDecision{
-		Action: "kill_process", Reason: "cdp_unavailable", Scope: scope, PID: state.ChromePID, Owned: true,
+		Action: "kill_process", Reason: "cdp_unavailable", Scope: scope, PID: state.BrowserPID, Owned: true,
 	})
 	if err := service.removeState(scope); err != nil {
 		report.Failed++
@@ -167,7 +167,7 @@ func (service *PersistentService) reapConnectedHostState(
 	if persistErr := service.persistLifecycle(scope); persistErr != nil {
 		report.Failed++
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "fail", Reason: "lifecycle_persist", Scope: scope, PID: state.ChromePID, Owned: true,
+			Action: "fail", Reason: "lifecycle_persist", Scope: scope, PID: state.BrowserPID, Owned: true,
 		})
 		if reapErr == nil {
 			reapErr = persistErr
@@ -190,7 +190,7 @@ func (service *PersistentService) maintainExternalState(
 			Action: "skip",
 			Reason: "dry_run",
 			Scope:  scope,
-			PID:    state.ChromePID,
+			PID:    state.BrowserPID,
 		})
 		return report, nil
 	}
@@ -225,7 +225,7 @@ func (service *PersistentService) removeDeadState(
 			Action: "remove_state",
 			Reason: "dry_run",
 			Scope:  scope,
-			PID:    state.ChromePID,
+			PID:    state.BrowserPID,
 			Owned:  state.Owned,
 		})
 		return report, nil
@@ -242,7 +242,7 @@ func (service *PersistentService) removeDeadState(
 		Action: "remove_state",
 		Reason: "process_dead",
 		Scope:  scope,
-		PID:    state.ChromePID,
+		PID:    state.BrowserPID,
 		Owned:  state.Owned,
 	})
 	service.invalidateConnection(scope)
@@ -294,13 +294,13 @@ type processStatus struct {
 // processState inspects the recorded browser process. A process without recorded
 // identity counts as alive but unverified.
 func (service *PersistentService) processState(state persistentBrowserState) processStatus {
-	if state.ChromePID <= 0 {
+	if state.BrowserPID <= 0 {
 		return processStatus{}
 	}
 	if state.ProcessStartedAt.IsZero() || state.Executable == "" {
 		return processStatus{Alive: true}
 	}
-	identity, err := service.inspectProcess(state.ChromePID)
+	identity, err := service.inspectProcess(state.BrowserPID)
 	if err != nil {
 		return processStatus{}
 	}

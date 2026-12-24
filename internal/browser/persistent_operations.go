@@ -57,7 +57,7 @@ func (service *PersistentService) resumeBrowser(
 			if err := service.stopContainerBrowser(ctx, state); err != nil {
 				return BrowserStatus{}, true, err
 			}
-		} else if err := service.terminateOwned(ctx, state.ChromePID); err != nil {
+		} else if err := service.terminateOwned(ctx, state.BrowserPID); err != nil {
 			return BrowserStatus{}, true, err
 		}
 	}
@@ -74,10 +74,16 @@ func (service *PersistentService) launchBrowser(
 	if err != nil {
 		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
 	}
-	dataDir := filepath.Join(service.stateDir(scope), persistentChromeDirName)
+	dataDir := filepath.Join(service.stateDir(scope), profileDataDirName(service.engine))
+	if service.engine != EngineChrome {
+		if mkdirErr := os.MkdirAll(dataDir, 0o700); mkdirErr != nil {
+			return BrowserStatus{}, fmt.Errorf("create browser data directory: %w", mkdirErr)
+		}
+	}
 	result, err := service.launcher.LaunchBrowser(ctx, LaunchRequest{
 		Scope:      scope,
 		Profile:    profile,
+		Engine:     service.engine,
 		InstanceID: instanceID,
 		DataDir:    dataDir,
 		Show:       show,
@@ -92,17 +98,18 @@ func (service *PersistentService) launchBrowser(
 		isolation = service.isolation
 	}
 	state := persistentBrowserState{
+		Engine:      service.engine,
 		Scope:       scope,
 		Profile:     profile,
 		Isolation:   isolation,
 		ContainerID: result.ContainerID,
 		DebugURL:    result.DebugURL,
-		ChromePID:   result.ChromePID,
+		BrowserPID:  result.BrowserPID,
 		Owned:       true,
 		DataDir:     dataDir,
 		InstanceID:  instanceID,
 	}
-	if identity, identityErr := service.inspectProcess(result.ChromePID); identityErr == nil {
+	if identity, identityErr := service.inspectProcess(result.BrowserPID); identityErr == nil {
 		state.ProcessStartedAt = identity.StartedAt.UTC()
 		state.Executable = identity.Executable
 	}
@@ -136,7 +143,7 @@ func (service *PersistentService) abortNewBrowser(
 	if isContainerState(state) {
 		errs = append(errs, service.stopContainerBrowser(ctx, state))
 	} else if connectErr != nil {
-		errs = append(errs, service.terminateOwned(ctx, state.ChromePID))
+		errs = append(errs, service.terminateOwned(ctx, state.BrowserPID))
 	}
 	return errors.Join(errs...)
 }
@@ -178,7 +185,7 @@ func (service *PersistentService) stopMissingBrowser(scope string) (BrowserStatu
 	if err := service.removeLifecycle(scope); err != nil {
 		return BrowserStatus{}, err
 	}
-	return BrowserStatus{Status: "stopped", Scope: scope}, nil
+	return BrowserStatus{Status: "stopped", Engine: service.engine, Scope: scope}, nil
 }
 
 func (service *PersistentService) closeStoppedBrowser(
@@ -206,7 +213,7 @@ func (service *PersistentService) closeStoppedBrowser(
 		return nil
 	}
 	if !connected {
-		return service.terminateOwned(ctx, state.ChromePID)
+		return service.terminateOwned(ctx, state.BrowserPID)
 	}
 	closeErr := connection.Connection.Close(ctx)
 	if closeErr == nil {
@@ -215,7 +222,7 @@ func (service *PersistentService) closeStoppedBrowser(
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return fmt.Errorf("close owned browser: %w", ctxErr)
 	}
-	termErr := service.terminateOwned(ctx, state.ChromePID)
+	termErr := service.terminateOwned(ctx, state.BrowserPID)
 	if termErr != nil {
 		return errors.Join(fmt.Errorf("close owned browser: %w", closeErr), termErr)
 	}
@@ -275,7 +282,12 @@ func (service *PersistentService) scopeStatus(
 	profile = normalizedBrowserProfile(profile)
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
-		return BrowserStatus{Status: "missing", Scope: scope, Profile: profile}, nil
+		return BrowserStatus{
+			Status:  "missing",
+			Engine:  service.engine,
+			Scope:   scope,
+			Profile: profile,
+		}, nil
 	}
 	if err != nil {
 		return BrowserStatus{}, err
@@ -324,6 +336,7 @@ func (service *PersistentService) Connect(ctx context.Context, request ConnectRe
 		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
 	}
 	state := persistentBrowserState{
+		Engine:     service.engine,
 		Scope:      scope,
 		DebugURL:   debugURL,
 		Owned:      false,

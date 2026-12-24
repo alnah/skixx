@@ -408,12 +408,13 @@ func absoluteBrowserPath(workingDir string, path string) (string, error) {
 func (value BrowserStatusResult) browserStatus() browser.BrowserStatus {
 	return browser.BrowserStatus{
 		Status:       value.Status,
+		Engine:       browser.Engine(value.Engine),
 		Scope:        value.Scope,
 		Profile:      value.Profile,
 		Isolation:    browser.Isolation(value.Isolation),
 		ContainerID:  value.ContainerID,
 		DebugURL:     value.DebugURL,
-		ChromePID:    value.ChromePID,
+		BrowserPID:   value.BrowserPID,
 		Owned:        value.Owned,
 		DataDir:      value.DataDir,
 		ActivePageID: value.ActivePageID,

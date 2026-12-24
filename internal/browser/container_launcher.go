@@ -268,6 +268,7 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 		"skixx.network":     launcher.networkName,
 		"skixx.scope":       normalizedScope(request.Scope),
 		"skixx.profile":     normalizedBrowserProfile(request.Profile),
+		"skixx.engine":      string(normalizedProfileEngine(request.Engine)),
 		"skixx.instance_id": request.InstanceID,
 		"skixx.isolation":   string(IsolationContainer),
 	}
