@@ -27,7 +27,6 @@ git clone https://github.com/moby/moby.git "$repo_root/moby.moby"
 git clone https://github.com/go-rod/rod.git "$repo_root/go-rod.rod"
 
 # Browser engine candidates and protocol references.
-git clone https://github.com/lightpanda-io/browser.git "$repo_root/lightpanda-io.browser"
 git clone https://github.com/h4ckf0r0day/obscura.git "$repo_root/h4ckf0r0day.obscura"
 git clone https://github.com/lexmount/moli.git "$repo_root/lexmount.moli"
 git clone https://github.com/ChromeDevTools/devtools-frontend.git "$repo_root/ChromeDevTools.devtools-frontend"
@@ -59,7 +58,6 @@ Reuse the temp clones when they exist. Remove them when the task ends. Clone a t
 | `moby.moby` | `https://github.com/moby/moby` | Docker Engine behavior |
 | `go-rod.rod` | `https://github.com/go-rod/rod` | current CDP client and launcher behavior |
 | `ChromeDevTools.devtools-frontend` | `https://github.com/ChromeDevTools/devtools-frontend` | CDP protocol definitions and DevTools behavior |
-| `lightpanda-io.browser` | `https://github.com/lightpanda-io/browser` | Lightpanda engine behavior, CLI, and CDP support |
 | `h4ckf0r0day.obscura` | `https://github.com/h4ckf0r0day/obscura` | Obscura engine behavior, CLI, and CDP support |
 | `lexmount.moli` | `https://github.com/lexmount/moli` | Moli engine behavior, CLI, and CDP support |
 
