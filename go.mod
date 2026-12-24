@@ -3,6 +3,7 @@ module github.com/alnah/skixx
 go 1.27.5
 
 require (
+	github.com/coder/websocket v1.8.15
 	github.com/go-rod/rod v0.116.2
 	github.com/google/go-cmp v0.7.0
 	github.com/mmcdole/gofeed v1.3.0

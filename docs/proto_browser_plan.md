@@ -1136,21 +1136,21 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 5: shared CDP client
 
-- [ ] Promote `github.com/coder/websocket` to a direct module dependency.
-- [ ] Red test: fake CDP server answers request by id and session id.
-- [ ] Red test: concurrent calls do not share pending ids.
-- [ ] Red test: context cancellation removes pending call and returns error.
-- [ ] Red test: protocol error preserves code and message.
-- [ ] Red test: oversized message closes connection.
-- [ ] Red test: custom header sends Obscura bearer token.
-- [ ] Red test: `Close` cancels pending calls and joins goroutines.
-- [ ] Red test: event channel delivers bounded events in order.
-- [ ] Add `internal/browser/cdp` package with `Dial`, `Call`, `Events`, `Close`.
-- [ ] Add JSON-RPC error type and message bounds.
-- [ ] Add fake CDP server test helper.
-- [ ] Run `go test ./internal/browser/cdp`.
-- [ ] Run `go test -race ./internal/browser/cdp`.
-- [ ] Run `make quick`.
+- [x] Promote `github.com/coder/websocket` to a direct module dependency.
+- [x] Red test: fake CDP server answers request by id and session id.
+- [x] Red test: concurrent calls do not share pending ids.
+- [x] Red test: context cancellation removes pending call and returns error.
+- [x] Red test: protocol error preserves code and message.
+- [x] Red test: oversized message closes connection.
+- [x] Red test: custom header sends Obscura bearer token.
+- [x] Red test: `Close` cancels pending calls and joins goroutines.
+- [x] Red test: event channel delivers bounded events in order.
+- [x] Add `internal/browser/cdp` package with `Dial`, `Call`, `Events`, `Close`.
+- [x] Add JSON-RPC error type and message bounds.
+- [x] Add fake CDP server test helper.
+- [x] Run `go test ./internal/browser/cdp`.
+- [x] Run `go test -race ./internal/browser/cdp`.
+- [x] Run `make quick`.
 - [ ] Commit as `feat: add shared CDP client`.
 
 ### Phase 6: Moli adapter and default flip
