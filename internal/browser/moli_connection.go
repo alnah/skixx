@@ -34,20 +34,42 @@ func (connector moliPersistentConnector) ConnectBrowser(
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	return connectSharedCDP(
+		ctx,
+		debugURL,
+		"Moli",
+		connector.RequestPolicy,
+		connector.EgressPolicy,
+		connector.Blocked,
+		false,
+	)
+}
+
+// connectSharedCDP opens the shared CDP connection used by Moli and Chrome.
+func connectSharedCDP(
+	ctx context.Context,
+	debugURL string,
+	engineName string,
+	requestPolicy RequestPolicy,
+	egressPolicy *egress.Policy,
+	blocked ResourceSet,
+	browserWideFetch bool,
+) (*moliConnection, error) {
 	client, err := cdp.Dial(ctx, cdp.DialOptions{URL: debugURL, CallTimeout: moliCallTimeout})
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
-		return nil, fmt.Errorf("connect Moli CDP: %w: %w", ErrEngineUnavailable, err)
+		return nil, fmt.Errorf("connect %s CDP: %w: %w", engineName, ErrEngineUnavailable, err)
 	}
 	connection := &moliConnection{
-		client:        client,
-		requestPolicy: connector.RequestPolicy,
-		egressPolicy:  connector.EgressPolicy,
-		blocked:       connector.Blocked,
-		pages:         make(map[string]*moliPage),
-		sessions:      make(map[string]*moliSession),
+		client:           client,
+		requestPolicy:    requestPolicy,
+		egressPolicy:     egressPolicy,
+		blocked:          blocked,
+		browserWideFetch: browserWideFetch,
+		pages:            make(map[string]*moliPage),
+		sessions:         make(map[string]*moliSession),
 	}
 	connection.wg.Add(1)
 	go connection.eventLoop()
@@ -82,6 +104,9 @@ type moliConnection struct {
 	downloadMu           sync.Mutex
 	downloadHostDir      string
 	downloadContainerDir string
+	browserWideFetch     bool
+	fetchOnce            sync.Once
+	fetchErr             error
 
 	closeOnce      sync.Once
 	closeErr       error
@@ -101,13 +126,13 @@ var _ pdfConnection = (*moliConnection)(nil)
 var _ currentCaptureConnection = (*moliConnection)(nil)
 var _ challengeConnection = (*moliConnection)(nil)
 
-// Ping verifies the Moli browser CDP connection.
+// Ping verifies the browser CDP connection.
 func (connection *moliConnection) Ping(ctx context.Context) error {
 	if connection == nil || connection.client == nil {
-		return errors.New("moli browser connection unavailable")
+		return errors.New("browser connection unavailable")
 	}
 	if err := connection.client.Call(ctx, "", "Browser.getVersion", map[string]any{}, nil); err != nil {
-		return fmt.Errorf("ping Moli browser: %w", err)
+		return fmt.Errorf("ping browser: %w", err)
 	}
 	return nil
 }
@@ -205,12 +230,14 @@ func (connection *moliConnection) newMoliPage(ctx context.Context) (moliPage, er
 	var created struct {
 		TargetID string `json:"targetId"`
 	}
-	err := connection.client.Call(ctx, "", "Target.createTarget", map[string]any{}, &created)
+	err := connection.client.Call(ctx, "", "Target.createTarget", map[string]any{
+		"url": "about:blank",
+	}, &created)
 	if err != nil {
-		return moliPage{}, fmt.Errorf("create Moli target: %w", err)
+		return moliPage{}, fmt.Errorf("create page: %w", err)
 	}
 	if strings.TrimSpace(created.TargetID) == "" {
-		return moliPage{}, errors.New("create Moli target: missing targetId")
+		return moliPage{}, errors.New("create page: missing targetId")
 	}
 	return connection.attachMoliTarget(ctx, created.TargetID)
 }
@@ -223,10 +250,10 @@ func (connection *moliConnection) attachMoliTarget(ctx context.Context, targetID
 		"targetId": targetID, "flatten": true,
 	}, &attached)
 	if err != nil {
-		return moliPage{}, fmt.Errorf("attach Moli target %q: %w", targetID, err)
+		return moliPage{}, fmt.Errorf("attach target %q: %w", targetID, err)
 	}
 	if strings.TrimSpace(attached.SessionID) == "" {
-		return moliPage{}, fmt.Errorf("attach Moli target %q: missing sessionId", targetID)
+		return moliPage{}, fmt.Errorf("attach target %q: missing sessionId", targetID)
 	}
 	return moliPage{targetID: targetID, sessionID: attached.SessionID}, nil
 }
@@ -237,35 +264,69 @@ func (connection *moliConnection) configureMoliPage(
 	headers map[string]string,
 	userAgent string,
 ) error {
+	if err := connection.configureNetworkDomain(ctx, page, headers, userAgent); err != nil {
+		return err
+	}
+	if err := connection.client.Call(ctx, page.sessionID, "Page.enable", map[string]any{}, nil); err != nil {
+		return fmt.Errorf("enable page domain: %w", err)
+	}
+	if err := connection.configurePageReadOnly(ctx, page); err != nil {
+		return err
+	}
+	if connection.requestPolicy.Mode != ModeReadOnly && connection.downloadContainerDir != "" {
+		if err := connection.client.Call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
+			"behavior": "allow", "downloadPath": connection.downloadContainerDir,
+		}, nil); err != nil {
+			return fmt.Errorf("enable browser downloads: %w", err)
+		}
+	}
+	return nil
+}
+
+func (connection *moliConnection) configureNetworkDomain(
+	ctx context.Context,
+	page moliPage,
+	headers map[string]string,
+	userAgent string,
+) error {
+	patterns := blockedURLPatterns(connection.blocked)
+	if len(headers) > 0 || strings.TrimSpace(userAgent) != "" || len(patterns) > 0 {
+		if err := connection.client.Call(ctx, page.sessionID, "Network.enable", map[string]any{}, nil); err != nil {
+			return fmt.Errorf("enable network domain: %w", err)
+		}
+	}
 	if len(headers) > 0 {
 		if err := connection.client.Call(ctx, page.sessionID, "Network.setExtraHTTPHeaders", map[string]any{
 			"headers": headers,
 		}, nil); err != nil {
-			return fmt.Errorf("set Moli headers: %w", err)
+			return fmt.Errorf("set headers: %w", err)
 		}
 	}
 	if strings.TrimSpace(userAgent) != "" {
 		if err := connection.client.Call(ctx, page.sessionID, "Network.setUserAgentOverride", map[string]any{
 			"userAgent": userAgent,
 		}, nil); err != nil {
-			return fmt.Errorf("set Moli user agent: %w", err)
+			return fmt.Errorf("set user agent: %w", err)
 		}
 	}
-	if patterns := blockedURLPatterns(connection.blocked); len(patterns) > 0 {
-		_ = connection.client.Call(ctx, page.sessionID, "Network.enable", map[string]any{}, nil)
+	if len(patterns) > 0 {
 		if err := connection.client.Call(ctx, page.sessionID, "Network.setBlockedURLs", map[string]any{
 			"urls": patterns,
 		}, nil); err != nil {
-			return fmt.Errorf("set Moli blocked URLs: %w", err)
+			return fmt.Errorf("set blocked URLs: %w", err)
 		}
 	}
+	return nil
+}
+
+func (connection *moliConnection) configurePageReadOnly(ctx context.Context, page moliPage) error {
 	if connection.requestPolicy.Mode != ModeReadOnly {
 		return nil
 	}
 	if err := connection.client.Call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
 		"behavior": "deny",
 	}, nil); err != nil {
-		return fmt.Errorf("deny Moli downloads: %w", err)
+		return fmt.Errorf("deny downloads: %w", err)
 	}
 	if err := connection.client.Call(
 		ctx,
@@ -274,12 +335,20 @@ func (connection *moliConnection) configureMoliPage(
 		map[string]any{"source": readOnlyWebSocketBlockScript},
 		nil,
 	); err != nil {
-		return fmt.Errorf("block Moli websockets: %w", err)
+		return fmt.Errorf("block websockets: %w", err)
 	}
-	if err := connection.client.Call(ctx, page.sessionID, "Fetch.enable", map[string]any{
-		"patterns": []map[string]string{{"urlPattern": "*"}},
-	}, nil); err != nil {
-		return fmt.Errorf("enable Moli fetch policy: %w", err)
+	params := map[string]any{"patterns": []map[string]string{{"urlPattern": "*"}}}
+	if connection.browserWideFetch {
+		connection.fetchOnce.Do(func() {
+			connection.fetchErr = connection.client.Call(ctx, "", "Fetch.enable", params, nil)
+		})
+		if connection.fetchErr != nil {
+			return fmt.Errorf("enable fetch policy: %w", connection.fetchErr)
+		}
+		return nil
+	}
+	if err := connection.client.Call(ctx, page.sessionID, "Fetch.enable", params, nil); err != nil {
+		return fmt.Errorf("enable fetch policy: %w", err)
 	}
 	return nil
 }
@@ -298,10 +367,10 @@ func (connection *moliConnection) navigateMoliPage(
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
-		return fmt.Errorf("navigate Moli page %s: %w", rawURL, err)
+		return fmt.Errorf("navigate page %s: %w", rawURL, err)
 	}
 	if strings.TrimSpace(result.ErrorText) != "" {
-		return fmt.Errorf("navigate Moli page %s: %s", rawURL, result.ErrorText)
+		return fmt.Errorf("navigate page %s: %s", rawURL, result.ErrorText)
 	}
 	return nil
 }
@@ -311,12 +380,25 @@ func (connection *moliConnection) waitForMoliLoad(ctx context.Context, page moli
 		if (document.readyState === "complete") { resolve(true); return; }
 		window.addEventListener("load", () => resolve(true), { once: true });
 	})`
-	_, err := connection.evalValue(ctx, page.sessionID, loadExpression)
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return ctxErr
-	}
-	if err != nil {
-		return nil //nolint:nilerr // Navigation succeeded; best-effort wait for engines that lack execution.
+	for attempt := range 10 {
+		_, err := connection.evalValue(ctx, page.sessionID, loadExpression)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		if err == nil {
+			return nil
+		}
+		if _, ok := errors.AsType[*cdp.ProtocolError](err); !ok {
+			return nil
+		}
+		if attempt == 9 {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Millisecond * 25):
+		}
 	}
 	return nil
 }
@@ -340,7 +422,7 @@ func (connection *moliConnection) evaluate(
 		} `json:"exceptionDetails"`
 	}
 	err := connection.client.Call(ctx, sessionID, "Runtime.evaluate", map[string]any{
-		"expression": expression, "returnByValue": true, "awaitPromise": true,
+		"expression": expression, "returnByValue": true, "awaitPromise": true, "userGesture": true,
 	}, &response)
 	if err != nil {
 		return nil, err
@@ -434,7 +516,7 @@ func (connection *moliConnection) evalBool(
 func (connection *moliConnection) pageHTML(ctx context.Context, sessionID string) (string, error) {
 	html, err := connection.evalString(ctx, sessionID, `document.documentElement.outerHTML`)
 	if err != nil {
-		return "", fmt.Errorf("read Moli rendered html: %w", err)
+		return "", fmt.Errorf("read rendered html: %w", err)
 	}
 	return html, nil
 }

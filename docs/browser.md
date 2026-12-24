@@ -14,7 +14,7 @@ select host isolation explicitly; Skixx never selects it for you.
 | Mode | Runtime | Use |
 | --- | --- | --- |
 | `container` | Podman or Docker | Default. Untrusted URLs. |
-| `host` | Local Chrome or Chromium | Explicit fallback when no container runtime exists. |
+| `host` | Local Moli, Obscura, or Chrome/Chromium | Explicit fallback when no container runtime exists. |
 
 Skixx never falls back to host mode automatically. When the container runtime
 is unavailable, every browser command fails with
@@ -28,6 +28,10 @@ back to another engine when the selected engine is missing or lacks a
 capability. Run `skixx browser engines` to list capabilities, limitations, and
 resolved host binaries. `skixx tools check --engine <name>` probes the selected
 engine binary and reports engine-specific install hints.
+
+Chrome uses the shared internal CDP client, supports the full command set,
+and remains the compatibility engine for headful `--show` sessions. Moli and
+Chrome share the internal CDP transport; Rod is no longer a dependency.
 
 Obscura provides stateless stealth page load, screenshot, and raster PDF only.
 It rejects persistent sessions and pages, interaction, accessibility, download,
@@ -126,18 +130,36 @@ Select host isolation explicitly:
 ```
 
 `browser.bin` is optional. Skixx resolves the host browser in this order:
-`browser.bin`, `SKIXX_BROWSER_BIN`, `ROD_BROWSER_BIN` for Chrome only, then the
-engine name on `PATH` or common install paths. An explicit path that does not
-exist fails before launch. The internal `skixx daemon run` command also accepts
-`--browser-bin`. `browser session start --show` opens the browser window on
-Chrome only; Moli and Obscura return `browser_capability_unsupported`.
+`browser.bin`, `SKIXX_BROWSER_BIN`, legacy `ROD_BROWSER_BIN` for Chrome only,
+then the engine name on `PATH` or common install paths. An explicit path that
+does not exist fails before launch. Moli and Obscura ignore `ROD_BROWSER_BIN`.
+The internal `skixx daemon run` command also accepts `--browser-bin`.
+`browser session start --show` opens the browser window on Chrome only; Moli
+and Obscura return `browser_capability_unsupported`.
 
 Host mode uses the local network directly. `browser.network.allow_hosts` and
 `browser.network.allow_ports` apply to container mode only.
 
 `ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
 trusted CI or container environments where Chrome cannot start with its sandbox
-enabled.
+enabled. Chrome host workers terminate through their owned process group on
+normal stop. A hard-killed daemon leaves a persistent host Chrome process and
+state on disk; no timer runs until another daemon loads a browser service. When
+a new daemon reconnects, the lifecycle reaper closes an idle persistent browser
+after 15 minutes and checks every 30 seconds. `browser session stop` or
+`browser maintenance reap --all` recovers sooner. Stateless pool workers keep
+no state and are not reaped automatically after a hard kill; kill them
+manually.
+
+## Profiles
+
+Profiles use separate state and data directories per engine:
+`profiles/<profile-hash>/<engine>/`. `state.json` records the engine and a
+different engine refuses the profile with `browser_engine_profile_mismatch`.
+Legacy `chrome-data` and state files migrate into the `chrome` namespace
+without deleting the legacy copy. Moli and Obscura never receive Chrome
+profile files. Switch engines with `--profile` or clear the state when you want
+a fresh profile instead of reusing another engine's data.
 
 ## State scopes
 
@@ -233,6 +255,10 @@ and never grants approval. Without `--yes`, a non-TTY run fails with
 | `page_limit_reached` | A ninth navigable page was requested. | Close a page or reuse an equivalent URL. |
 | `page_not_found` | Named page id is gone. | Run `skixx browser page list` and retry with a live id. |
 | `browser_state_unavailable` | Page handle or transport failed. | Run `skixx browser session start`, then retry. |
+| `browser_engine_unknown` | Engine name is not `moli`, `obscura`, or `chrome`. | Run `skixx browser engines` and retry with a supported engine. |
+| `browser_engine_not_installed` | Selected engine binary or image is missing. | Install the engine, set `browser.bin` or `SKIXX_BROWSER_BIN`, or build the engine image. |
+| `browser_engine_unavailable` | Selected engine failed to launch or become ready. | Inspect the daemon log and engine binary, then retry. |
+| `browser_engine_profile_mismatch` | State belongs to a different engine. | Use the matching engine or a fresh profile. |
 | `browser_capability_unsupported` | Selected engine lacks the command capability. | Use an engine that supports it, or `web fetch --raw` for direct downloads. |
 | `approval_required` | Non-TTY run without consent. | Pass `--yes` from a trusted script, or run interactively. |
 

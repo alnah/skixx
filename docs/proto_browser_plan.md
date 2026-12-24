@@ -1248,21 +1248,20 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 10: remove Rod and finish docs
 
-- [ ] Red test: Chrome adapter uses shared CDP client without Rod imports.
-- [ ] Red test: all engine operations pass contract tests through shared client.
-- [ ] Migrate Chrome launcher, worker, connection, policy, download, accessibility, metadata, PDF, screenshot, and interaction to shared CDP client.
-- [ ] Replace Rod-specific tests with shared CDP fake and engine integration tests.
-- [ ] Remove Rod, gson, and leakless from `go.mod` and `go.sum`.
-- [ ] Delete Rod-only production files and obsolete test helpers.
-- [ ] Update `internal/cli/browser_integration_env_test.go` and process tests for shared client.
-- [ ] Update `docs/browser.md` for engine default, profiles, download split, errors, and limitations.
-- [ ] Update `docs/architecture/README.md` diagram and runtime boundaries.
-- [ ] Update `docs/spec.md`, `docs/risks.md`, `docs/rollback.md`, `README.md`, `CHANGELOG.md`.
-- [ ] Run `make docs-check`.
-- [ ] Run `make check`.
-- [ ] Run `make ci`.
+- [x] Red test: Chrome adapter uses shared CDP client without Rod imports.
+- [x] Red test: all engine operations pass contract tests through shared client.
+- [x] Migrate Chrome launcher, worker, connection, policy, download, accessibility, metadata, PDF, screenshot, and interaction to shared CDP client.
+- [x] Replace Rod-specific tests with shared CDP fake and engine integration tests.
+- [x] Remove Rod, gson, and leakless from `go.mod` and `go.sum`.
+- [x] Delete Rod-only production files and obsolete test helpers.
+- [x] Update `internal/cli/browser_integration_env_test.go` and process tests for shared client.
+- [x] Update `docs/browser.md` for engine default, profiles, download split, errors, and limitations.
+- [x] Update `docs/architecture/README.md` diagram and runtime boundaries.
+- [x] Update `docs/spec.md`, `docs/risks.md`, `docs/rollback.md`, `README.md`, `CHANGELOG.md`.
+- [x] Run `make docs-check`.
+- [x] Run `make check`.
+- [x] Run `make ci`.
 - [ ] Commit as `refactor: remove Rod browser transport`.
-
 ### Phase 11: benchmark and verification
 
 - [ ] Write `scripts/browser-bench/main.go` with deterministic local fixture server.

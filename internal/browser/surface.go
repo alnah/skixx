@@ -3,7 +3,6 @@ package browser
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
@@ -115,18 +114,6 @@ func writeBrowserCaptureFile(path string, data []byte, label string, maxBytes in
 		return err
 	}
 	return writeBrowserFile(path, data, label)
-}
-
-func readBrowserCapture(reader io.Reader, label string, maxBytes int64) ([]byte, error) {
-	maxBytes = browserCaptureMaxBytes(maxBytes)
-	data, err := io.ReadAll(io.LimitReader(reader, maxBytes+1))
-	if err != nil {
-		return nil, err
-	}
-	if err := rejectOversizedCapture(data, label, maxBytes); err != nil {
-		return nil, err
-	}
-	return data, nil
 }
 
 func rejectOversizedCapture(data []byte, label string, maxBytes int64) error {

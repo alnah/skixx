@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/alnah/skixx/internal/oci"
@@ -367,12 +368,17 @@ func TestContainerPoolConnectorCarriesReadOnlyPolicy(t *testing.T) {
 		engine:        EngineChrome,
 		requestPolicy: ReadOnlyRequestPolicy(),
 	})
-	rodConnector, ok := connector.(rodPersistentConnector)
-	if !ok {
-		t.Fatalf("connector = %T, want rodPersistentConnector", connector)
+	value := reflect.ValueOf(connector)
+	if value.Kind() == reflect.Pointer {
+		value = value.Elem()
 	}
-	if rodConnector.RequestPolicy.Mode != ModeReadOnly {
-		t.Fatalf("policy mode = %q, want readonly", rodConnector.RequestPolicy.Mode)
+	policyField := value.FieldByName("RequestPolicy")
+	if !policyField.IsValid() || !policyField.CanInterface() {
+		t.Fatalf("connector = %T, missing readable RequestPolicy", connector)
+	}
+	policy, ok := policyField.Interface().(RequestPolicy)
+	if !ok || policy.Mode != ModeReadOnly {
+		t.Fatalf("connector policy = %v, want readonly", policyField.Interface())
 	}
 }
 

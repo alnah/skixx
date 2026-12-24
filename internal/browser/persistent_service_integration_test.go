@@ -343,11 +343,27 @@ func newRealPersistentService(
 	stateless StatelessBrowserService,
 ) *PersistentService {
 	t.Helper()
+	factory, factoryErr := NewEngineRegistry().Factory(EngineChrome)
+	if factoryErr != nil {
+		t.Fatalf("Factory(chrome) error = %v", factoryErr)
+	}
+	launcher, launchErr := factory.NewPersistentLauncher(context.Background(), EngineLaunchOptions{
+		Isolation: IsolationHost,
+	})
+	if launchErr != nil {
+		t.Fatalf("NewPersistentLauncher(chrome) error = %v", launchErr)
+	}
+	connector, connectErr := factory.NewPersistentConnector(EngineConnectOptions{
+		Engine: EngineChrome, Policy: policy,
+	})
+	if connectErr != nil {
+		t.Fatalf("NewPersistentConnector(chrome) error = %v", connectErr)
+	}
 	service := NewPersistentService(PersistentServiceOptions{
 		Engine:           EngineChrome,
 		StateDirs:        stateDirs,
-		Launcher:         rodPersistentLauncher{},
-		Connector:        rodPersistentConnector{RequestPolicy: policy},
+		Launcher:         launcher,
+		Connector:        connector,
 		BrowserBin:       resolveBrowserBin(t),
 		Policy:           policy,
 		Stateless:        stateless,

@@ -74,8 +74,8 @@ than a large interface that pretends every engine supports every command.
   Moli and Chrome support it. Obscura returns `browser_capability_unsupported`
   with a hint to `web fetch --raw`.
 - Moli and Chrome share one internal CDP client built on
-  `github.com/coder/websocket`. Chrome keeps Rod during the transition. Rod,
-  gson, and leakless are removed after Chrome migration.
+  `github.com/coder/websocket`. Chrome uses the shared client; Rod, gson, and
+  leakless are removed.
 - Each engine has its own hardened container image:
   `localhost/skixx/browser-moli:latest`,
   `localhost/skixx/browser-obscura:latest`, and

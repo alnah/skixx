@@ -134,7 +134,7 @@ type BrowserEngineService interface {
 	Engines(context.Context) (BrowserEngineCatalog, error)
 }
 
-// BrowserService exposes stable browser capabilities without Rod details.
+// BrowserService exposes stable browser capabilities without transport details.
 // It composes narrow capability interfaces so each command group depends only
 // on the methods it calls; the composition root still injects one service.
 type BrowserService interface {

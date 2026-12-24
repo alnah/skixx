@@ -80,7 +80,7 @@ func (factory chromeEngineFactory) NewStatelessConnection(
 	config.blockedResources = options.Blocked
 	config.egressPolicy = options.EgressPolicy
 	config.userDataDirOverride = options.DataDir
-	worker, err := newRodWorker(ctx, config)
+	worker, err := newChromeWorker(ctx, config)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +101,7 @@ func (factory chromeEngineFactory) NewPersistentLauncher(
 			SeccompProfile: options.Seccomp,
 		}), nil
 	}
-	return rodPersistentLauncher{}, nil
+	return chromeLauncher{}, nil
 }
 
 func (factory chromeEngineFactory) NewPersistentConnector(
@@ -114,11 +114,11 @@ func (factory chromeEngineFactory) NewPersistentConnector(
 			ErrEngineUnavailable,
 		)
 	}
-	return rodPersistentConnector{RequestPolicy: options.Policy}, nil
+	return chromePersistentConnector{RequestPolicy: options.Policy}, nil
 }
 
 type chromeStatelessConnection struct {
-	worker *rodWorker
+	worker *chromeWorker
 }
 
 func (connection *chromeStatelessConnection) OpenStatelessPage(

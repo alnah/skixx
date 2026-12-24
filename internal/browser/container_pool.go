@@ -154,7 +154,11 @@ func containerPoolConnector(config poolConfig, tokens ...string) PersistentConne
 			AuthToken:     token,
 		}
 	default:
-		return rodPersistentConnector{RequestPolicy: config.requestPolicy}
+		return chromePersistentConnector{
+			RequestPolicy: config.requestPolicy,
+			EgressPolicy:  config.egressPolicy,
+			Blocked:       config.blockedResources,
+		}
 	}
 }
 

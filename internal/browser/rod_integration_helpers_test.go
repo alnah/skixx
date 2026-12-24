@@ -43,6 +43,9 @@ func newBrowserPool(t *testing.T, options ...Option) *Pool {
 
 func resolveBrowserBin(t *testing.T) string {
 	t.Helper()
+	if browserBin := os.Getenv("SKIXX_BROWSER_BIN"); browserBin != "" {
+		return browserBin
+	}
 	if browserBin := os.Getenv("ROD_BROWSER_BIN"); browserBin != "" {
 		return browserBin
 	}

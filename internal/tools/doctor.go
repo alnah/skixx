@@ -23,7 +23,7 @@ const (
 	doctorProbeConcurrency = 4
 )
 
-// BrowserLauncher verifies a resolved browser executable without exposing Rod internals.
+// BrowserLauncher verifies a resolved browser executable without exposing CDP internals.
 type BrowserLauncher interface {
 	Launch(ctx context.Context, path string) error
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func (connection *moliConnection) storeMoliPage(page moliPage) {
@@ -190,6 +192,19 @@ func (connection *moliConnection) OpenPage(
 	if loadErr := connection.waitForMoliLoad(ctx, page); loadErr != nil {
 		_ = connection.closeMoliTarget(context.Background(), page.targetID)
 		return PageInfo{}, loadErr
+	}
+	if html, htmlErr := connection.pageHTML(ctx, page.sessionID); htmlErr == nil {
+		if isBlockedDestinationBody([]byte(html)) {
+			_ = connection.closeMoliTarget(context.Background(), page.targetID)
+			return PageInfo{}, fmt.Errorf(
+				"open page %s: %w: rendered page reports a blocked destination",
+				request.URL,
+				egress.ErrBlockedDestination,
+			)
+		}
+	} else if ctxErr := ctx.Err(); ctxErr != nil {
+		_ = connection.closeMoliTarget(context.Background(), page.targetID)
+		return PageInfo{}, ctxErr
 	}
 	page.url = request.URL
 	info := connection.readPageInfo(ctx, &page, request.ProfileName, request.SessionName, true)

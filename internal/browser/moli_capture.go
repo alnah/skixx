@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -158,10 +159,10 @@ func (connection *moliConnection) moliLayoutMetrics(
 	if err := connection.client.Call(
 		ctx, sessionID, "Page.getLayoutMetrics", map[string]any{}, &result,
 	); err != nil {
-		return struct{ width, height float64 }{}, fmt.Errorf("read Moli layout metrics: %w", err)
+		return struct{ width, height float64 }{}, fmt.Errorf("read page layout metrics: %w", err)
 	}
 	if result.CSSContentSize == nil {
-		return struct{ width, height float64 }{}, errors.New("read Moli layout metrics: missing content size")
+		return struct{ width, height float64 }{}, errors.New("read page layout metrics: missing content size")
 	}
 	return struct{ width, height float64 }{
 		width: result.CSSContentSize.Width, height: result.CSSContentSize.Height,
@@ -182,7 +183,7 @@ func (connection *moliConnection) captureMoliPDF(
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
-		return nil, fmt.Errorf("capture Moli pdf: %w", err)
+		return nil, fmt.Errorf("capture pdf: %w", err)
 	}
 	return decodeEngineCapture(response.Data, "Moli pdf", request.MaxBytes)
 }
@@ -217,7 +218,7 @@ func (connection *moliConnection) Download(
 	if err := connection.client.Call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
 		"behavior": "allow", "downloadPath": browserDir,
 	}, nil); err != nil {
-		return CapturedDownload{}, fmt.Errorf("configure Moli download: %w", err)
+		return CapturedDownload{}, fmt.Errorf("configure browser download: %w", err)
 	}
 	if err := connection.clickMoliSelector(ctx, page, request.Selector); err != nil {
 		return CapturedDownload{}, err
@@ -239,12 +240,12 @@ func (connection *moliConnection) prepareMoliDownloadDir() (
 	if hostDir == "" {
 		hostDir, err = os.MkdirTemp("", "skixx-browser-download-*")
 		if err != nil {
-			return "", "", cleanup, fmt.Errorf("create Moli download directory: %w", err)
+			return "", "", cleanup, fmt.Errorf("create download directory: %w", err)
 		}
 		cleanup = func() { _ = os.RemoveAll(hostDir) }
 	} else {
 		if err = os.MkdirAll(hostDir, 0o700); err != nil {
-			return "", "", cleanup, fmt.Errorf("create Moli download directory: %w", err)
+			return "", "", cleanup, fmt.Errorf("create download directory: %w", err)
 		}
 		if err = removeDownloadFiles(hostDir); err != nil {
 			return "", "", cleanup, err
@@ -473,6 +474,21 @@ func isMoliTransientEvalError(err error) bool {
 		strings.Contains(err.Error(), "timeout"))
 }
 
+func parseAccessibilityNodeID(raw string) (int64, error) {
+	target := strings.TrimSpace(raw)
+	if target == "" {
+		return 0, errors.New("accessibility id is required")
+	}
+	parsed, err := strconv.ParseInt(target, 10, 32)
+	if err != nil {
+		return 0, fmt.Errorf("accessibility id is not a decimal backend DOM node id: %w", err)
+	}
+	if parsed <= 0 {
+		return 0, fmt.Errorf("accessibility id must be a positive backend DOM node id: %d", parsed)
+	}
+	return parsed, nil
+}
+
 func (connection *moliConnection) actOnMoliAccessibilityNode(
 	ctx context.Context,
 	page moliPage,
@@ -480,21 +496,57 @@ func (connection *moliConnection) actOnMoliAccessibilityNode(
 	action string,
 	_ bool,
 ) error {
+	backendID, err := parseAccessibilityNodeID(id)
+	if err != nil {
+		return newAccessibilityTargetError(ctx, id, stateInteractable, err)
+	}
 	var resolved struct {
 		Object struct {
 			ObjectID string `json:"objectId"`
 		} `json:"object"`
 	}
 	if err := connection.client.Call(ctx, page.sessionID, "DOM.resolveNode", map[string]any{
-		"backendNodeId": id,
+		"backendNodeId": backendID,
 	}, &resolved); err != nil {
 		return newAccessibilityTargetError(ctx, id, stateInteractable, err)
 	}
+	if strings.TrimSpace(resolved.Object.ObjectID) == "" {
+		return newAccessibilityTargetError(
+			ctx, id, stateInteractable, errors.New("DOM.resolveNode returned no object"),
+		)
+	}
+	var outcome struct {
+		Result struct {
+			Value struct {
+				Detached bool   `json:"detached"`
+				Error    string `json:"error"`
+			} `json:"value"`
+		} `json:"result"`
+	}
+	function := `function() {
+		if (!this.isConnected) { return { detached: true }; }
+		if (typeof this.disabled === "boolean" && this.disabled) {
+			return { error: "element disabled" };
+		}
+		this.scrollIntoView({ block: "center", inline: "center" });
+		this.` + action + `();
+		return { ok: true };
+	}`
 	if err := connection.client.Call(ctx, page.sessionID, "Runtime.callFunctionOn", map[string]any{
 		"objectId":            resolved.Object.ObjectID,
-		"functionDeclaration": `function() { this.` + action + `(); }`,
-	}, nil); err != nil {
+		"functionDeclaration": function,
+		"returnByValue":       true,
+		"userGesture":         true,
+	}, &outcome); err != nil {
 		return newAccessibilityActionError(ctx, id, stateInteractable, err)
+	}
+	if outcome.Result.Value.Detached {
+		return newAccessibilityTargetError(
+			ctx, id, stateInteractable, errors.New("element is detached from the document"),
+		)
+	}
+	if outcome.Result.Value.Error != "" {
+		return newAccessibilityActionError(ctx, id, stateInteractable, errors.New(outcome.Result.Value.Error))
 	}
 	return nil
 }
@@ -505,26 +557,60 @@ func (connection *moliConnection) inputMoliAccessibilityNode(
 	id string,
 	text string,
 ) error {
+	backendID, err := parseAccessibilityNodeID(id)
+	if err != nil {
+		return newAccessibilityTargetError(ctx, id, stateWritable, err)
+	}
 	var resolved struct {
 		Object struct {
 			ObjectID string `json:"objectId"`
 		} `json:"object"`
 	}
 	if err := connection.client.Call(ctx, page.sessionID, "DOM.resolveNode", map[string]any{
-		"backendNodeId": id,
+		"backendNodeId": backendID,
 	}, &resolved); err != nil {
 		return newAccessibilityTargetError(ctx, id, stateWritable, err)
 	}
+	if strings.TrimSpace(resolved.Object.ObjectID) == "" {
+		return newAccessibilityTargetError(
+			ctx, id, stateWritable, errors.New("DOM.resolveNode returned no object"),
+		)
+	}
+	var outcome struct {
+		Result struct {
+			Value struct {
+				Detached bool   `json:"detached"`
+				Error    string `json:"error"`
+			} `json:"value"`
+		} `json:"result"`
+	}
+	function := `function(text) {
+		if (!this.isConnected) { return { detached: true }; }
+		if (this.disabled || this.readOnly) {
+			return { error: "element is not writable" };
+		}
+		this.focus();
+		this.value = text;
+		this.dispatchEvent(new Event("input", { bubbles: true }));
+		this.dispatchEvent(new Event("change", { bubbles: true }));
+		return { ok: true };
+	}`
 	if err := connection.client.Call(ctx, page.sessionID, "Runtime.callFunctionOn", map[string]any{
-		"objectId": resolved.Object.ObjectID,
-		"functionDeclaration": `function(text) {
-			this.focus(); this.value = text;
-			this.dispatchEvent(new Event("input", { bubbles: true }));
-			this.dispatchEvent(new Event("change", { bubbles: true }));
-		}`,
-		"arguments": []map[string]any{{"value": text}},
-	}, nil); err != nil {
+		"objectId":            resolved.Object.ObjectID,
+		"functionDeclaration": function,
+		"arguments":           []map[string]any{{"value": text}},
+		"returnByValue":       true,
+		"userGesture":         true,
+	}, &outcome); err != nil {
 		return newAccessibilityActionError(ctx, id, stateWritable, err)
+	}
+	if outcome.Result.Value.Detached {
+		return newAccessibilityTargetError(
+			ctx, id, stateWritable, errors.New("element is detached from the document"),
+		)
+	}
+	if outcome.Result.Value.Error != "" {
+		return newAccessibilityActionError(ctx, id, stateWritable, errors.New(outcome.Result.Value.Error))
 	}
 	return nil
 }

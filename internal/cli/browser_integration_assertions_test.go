@@ -72,6 +72,5 @@ func waitDaemonGone(t *testing.T, env *browserIntegrationEnv, tree processTree) 
 	env.waitRuntimeGone(t)
 	env.waitStateGone(t)
 	waitProcessGone(t, tree.Chrome.PID)
-	waitProcessGone(t, tree.Guard.PID)
 	env.assertNoTestChrome(t)
 }

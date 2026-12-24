@@ -56,7 +56,7 @@ Reuse the temp clones when they exist. Remove them when the task ends. Clone a t
 | `containers.podman` | `https://github.com/containers/podman` | rootless Podman behavior and flags |
 | `docker.cli` | `https://github.com/docker/cli` | Docker client commands and flags |
 | `moby.moby` | `https://github.com/moby/moby` | Docker Engine behavior |
-| `go-rod.rod` | `https://github.com/go-rod/rod` | current CDP client and launcher behavior |
+| `go-rod.rod` | `https://github.com/go-rod/rod` | historical reference for removed CDP client and launcher behavior |
 | `ChromeDevTools.devtools-frontend` | `https://github.com/ChromeDevTools/devtools-frontend` | CDP protocol definitions and DevTools behavior |
 | `h4ckf0r0day.obscura` | `https://github.com/h4ckf0r0day/obscura` | Obscura engine behavior, CLI, and CDP support |
 | `lexmount.moli` | `https://github.com/lexmount/moli` | Moli engine behavior, CLI, and CDP support |

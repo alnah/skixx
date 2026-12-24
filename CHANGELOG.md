@@ -20,6 +20,11 @@ by `go run ./scripts/release-notes`.
 ### Changed
 
 - Select hardened container images per browser engine, pin Moli and Obscura release checksums, and enforce engine labels during container reaping.
+- Run Chrome through the shared CDP client; host browser processes use owned process groups and explicit recovery after a hard-killed daemon.
+
+### Removed
+
+- Remove the Rod browser transport, `gson`, and `leakless` dependencies.
 
 ### Fixed
 

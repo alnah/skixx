@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/go-rod/rod"
 )
 
 // TestSelectorNotFoundErrorNamesSelectorAndExpectedState pins the contract of
@@ -24,25 +22,25 @@ func TestSelectorNotFoundErrorNamesSelectorAndExpectedState(t *testing.T) {
 			name:     "click lookup",
 			selector: "#accept",
 			expected: "interactable",
-			cause:    &rod.ElementNotFoundError{},
+			cause:    errors.New("element not found"),
 		},
 		{
 			name:     "input lookup",
 			selector: "textarea[name=body]",
 			expected: "writable",
-			cause:    &rod.ElementNotFoundError{},
+			cause:    errors.New("element not found"),
 		},
 		{
 			name:     "wait attached",
 			selector: ".ready",
 			expected: "attached",
-			cause:    &rod.ElementNotFoundError{},
+			cause:    errors.New("element not found"),
 		},
 		{
 			name:     "wait visible",
 			selector: ".ready",
 			expected: "visible",
-			cause:    &rod.ElementNotFoundError{},
+			cause:    errors.New("element not found"),
 		},
 		{
 			name:     "lookup timed out before the caller deadline",
@@ -85,13 +83,13 @@ func TestElementNotInteractiveErrorNamesSelectorAndExpectedState(t *testing.T) {
 			name:     "click blocked element",
 			selector: "#covered",
 			expected: "interactable",
-			cause:    &rod.NotInteractableError{},
+			cause:    errors.New("element not interactable"),
 		},
 		{
 			name:     "input blocked element",
 			selector: "#locked",
 			expected: "writable",
-			cause:    &rod.NotInteractableError{},
+			cause:    errors.New("element not interactable"),
 		},
 	}
 
@@ -141,7 +139,7 @@ func TestInteractionErrorsPreserveCallerCancellation(t *testing.T) {
 	for _, tt := range tests {
 		for _, builder := range builders {
 			t.Run(tt.name+"/"+builder.name, func(t *testing.T) {
-				err := builder.build(tt.ctx, "#target", "interactable", &rod.ElementNotFoundError{})
+				err := builder.build(tt.ctx, "#target", "interactable", errors.New("element not found"))
 				if !errors.Is(err, tt.want) {
 					t.Fatalf("error = %v, want %v preserved", err, tt.want)
 				}

@@ -24,22 +24,24 @@ type fakeMoliCommand struct {
 }
 
 type fakeMoliServer struct {
-	t              *testing.T
-	url            string
-	http           *httptest.Server
-	mu             sync.Mutex
-	next           int
-	cmds           []fakeMoliCommand
-	urls           map[string]string
-	titles         map[string]string
-	sessions       map[string]string // sessionId -> targetId
-	targetSessions map[string]string
-	downloadPath   string
-	html           string
-	title          string
-	status         int
-	axNodes        []any
-	onFetchEnable  func(ctx context.Context, conn *websocket.Conn)
+	t                 *testing.T
+	url               string
+	http              *httptest.Server
+	mu                sync.Mutex
+	next              int
+	cmds              []fakeMoliCommand
+	urls              map[string]string
+	titles            map[string]string
+	sessions          map[string]string // sessionId -> targetId
+	targetSessions    map[string]string
+	downloadPath      string
+	html              string
+	title             string
+	status            int
+	axNodes           []any
+	onFetchEnable     func(ctx context.Context, conn *websocket.Conn)
+	domResolveError   string
+	callFunctionValue any
 }
 
 func startFakeMoliServer(t *testing.T) *fakeMoliServer {
@@ -98,6 +100,24 @@ func (server *fakeMoliServer) handleCommand(
 	conn *websocket.Conn,
 	command fakeMoliCommand,
 ) {
+	if command.Method == "DOM.resolveNode" && server.domResolveError != "" {
+		if err := writeMoliProtocolError(ctx, conn, command.ID, server.domResolveError); err != nil {
+			server.t.Errorf("write fake Moli protocol error for %s: %v", command.Method, err)
+		}
+		return
+	}
+	if command.Method == "Runtime.callFunctionOn" {
+		server.mu.Lock()
+		value := server.callFunctionValue
+		server.mu.Unlock()
+		if value != nil {
+			result := map[string]any{"result": map[string]any{"value": value}}
+			if err := writeMoliResult(ctx, conn, command.ID, result); err != nil {
+				server.t.Errorf("write fake Moli result for %s: %v", command.Method, err)
+			}
+			return
+		}
+	}
 	result, handled := server.resultFor(command)
 	if !handled {
 		result = map[string]any{}

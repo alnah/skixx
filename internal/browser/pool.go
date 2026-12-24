@@ -95,7 +95,7 @@ func newPoolWorker(ctx context.Context, config poolConfig) (Worker, error) {
 	case EngineObscura:
 		return newObscuraWorker(ctx, config)
 	case EngineChrome:
-		return newRodWorker(ctx, config)
+		return newChromeWorker(ctx, config)
 	default:
 		return nil, fmt.Errorf("%w: engine %q worker unavailable", ErrEngineUnavailable, config.engine)
 	}

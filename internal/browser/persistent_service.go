@@ -154,7 +154,7 @@ func defaultPersistentLauncher(engine Engine) PersistentLauncher {
 	case EngineObscura:
 		return obscuraUnsupportedLauncher{}
 	default:
-		return rodPersistentLauncher{}
+		return chromeLauncher{}
 	}
 }
 
@@ -165,7 +165,7 @@ func defaultPersistentConnector(engine Engine, policy RequestPolicy) PersistentC
 	case EngineObscura:
 		return obscuraUnsupportedConnector{}
 	default:
-		return rodPersistentConnector{RequestPolicy: policy}
+		return chromePersistentConnector{RequestPolicy: policy}
 	}
 }
 

@@ -44,8 +44,8 @@ own terms and rights.
 - Extracts PDF text with optional OCR fallback.
 - Transcribes local audio and podcast episodes through AssemblyAI or OpenAI,
   with optional diarization and speaker names.
-- Starts and controls a persistent Chrome/Chromium browser, container-isolated
-  by default.
+- Starts and controls a persistent browser with Moli (default), Obscura, or
+  Chrome, container-isolated by default.
 - Captures browser screenshots, PDFs, downloads, response metadata,
   accessibility trees, and manual challenge state.
 - Reports external tool availability and publishes a machine-readable command
@@ -129,7 +129,7 @@ available, or `skixx tools check --tool ffmpeg --tool tesseract`.
 | Tool | Used by |
 | --- | --- |
 | Python 3 + Trafilatura | `web fetch` text extraction |
-| Chrome/Chromium | browser commands, browser-backed fetch |
+| Moli, Obscura, or Chrome/Chromium | browser commands, browser-backed fetch |
 | `yt-dlp` | YouTube metadata, subtitles, audio |
 | `ffmpeg` | media conversion, mono downmix for transcription |
 | `ffprobe` | media metadata probing |
@@ -316,6 +316,7 @@ fail.
 {
   "browser": {
     "isolation": "container",
+    "engine": "moli",
     "image": "localhost/skixx/browser-moli:latest"
   },
   "limits": {
@@ -341,9 +342,12 @@ defaults to 65536 bytes (64 KiB). Run `skixx help config` for the full key list.
 ## Browser
 
 Skixx runs browser commands in a container by default and never falls back to
-the host. Set `browser.isolation=host` when no container runtime exists.
-`browser.bin` and `ROD_BROWSER_BIN` set an explicit host browser path; without
-them, Skixx checks common install paths. Host mode does not use the egress
+the host. The default engine is Moli; select Obscura for stateless stealth work
+or Chrome for compatibility and headful `--show` with `browser.engine` or
+`--engine`. Run `skixx browser engines` to inspect capabilities and limits.
+Set `browser.isolation=host` when no container runtime exists. `browser.bin`
+and `SKIXX_BROWSER_BIN` set an explicit host browser path; legacy
+`ROD_BROWSER_BIN` applies to Chrome only. Host mode does not use the egress
 proxy. Without a runtime, browser commands fail with
 `browser_isolation_unavailable`, while non-browser commands keep working.
 

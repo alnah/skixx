@@ -16,8 +16,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ysmood/leakless"
-
 	"github.com/alnah/skixx/internal/supervisor"
 	"github.com/alnah/skixx/internal/tools"
 )
@@ -89,10 +87,6 @@ type daemonStatusEnvelope struct {
 
 func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 	t.Helper()
-
-	if !leakless.Support() {
-		t.Skipf("real browser integration requires leakless support on %s/%s", runtime.GOOS, runtime.GOARCH)
-	}
 
 	home := mustMkdirTemp(t)
 	if runtime.GOOS == "windows" {
@@ -179,7 +173,7 @@ func (env *browserIntegrationEnv) requireBrowser(t *testing.T) {
 		t.Skipf("browser unavailable: %v", err)
 	}
 	env.BrowserBin = resolved.Path
-	env.env = setEnv(env.env, "ROD_BROWSER_BIN", resolved.Path)
+	env.env = setEnv(env.env, "SKIXX_BROWSER_BIN", resolved.Path)
 }
 
 func (env *browserIntegrationEnv) command(t *testing.T, args ...string) *exec.Cmd {
@@ -324,7 +318,7 @@ func (env *browserIntegrationEnv) cleanupProcesses(t *testing.T) {
 }
 
 func (env *browserIntegrationEnv) poolProfile() string {
-	return filepath.Join(env.Tmp, "rod", "user-data")
+	return filepath.Join(env.Tmp, "skixx-chrome-profile-")
 }
 
 func (env *browserIntegrationEnv) localStatePath() string {

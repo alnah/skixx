@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strconv"
@@ -173,6 +174,15 @@ func moliExitBeforeReadyError(exitErr error) error {
 }
 
 func fetchMoliDebugURL(ctx context.Context, client *http.Client, endpoint string) (string, error) {
+	return fetchDebuggerURL(ctx, client, endpoint, "moli")
+}
+
+func fetchDebuggerURL(
+	ctx context.Context,
+	client *http.Client,
+	endpoint string,
+	label string,
+) (string, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return "", err
@@ -183,14 +193,14 @@ func fetchMoliDebugURL(ctx context.Context, client *http.Client, endpoint string
 	}
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode < 200 || response.StatusCode > 299 {
-		return "", fmt.Errorf("moli version status %d", response.StatusCode)
+		return "", fmt.Errorf("%s version status %d", label, response.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, maxDebuggerVersionBytes+1))
 	if err != nil {
 		return "", err
 	}
 	if len(data) > maxDebuggerVersionBytes {
-		return "", fmt.Errorf("moli version response exceeds %d bytes", maxDebuggerVersionBytes)
+		return "", fmt.Errorf("%s version response exceeds %d bytes", label, maxDebuggerVersionBytes)
 	}
 	var payload struct {
 		WebSocketDebuggerURL string `json:"webSocketDebuggerUrl"`
@@ -200,10 +210,17 @@ func fetchMoliDebugURL(ctx context.Context, client *http.Client, endpoint string
 	}
 	debugURL := strings.TrimSpace(payload.WebSocketDebuggerURL)
 	if debugURL == "" {
-		return "", errors.New("moli version missing webSocketDebuggerUrl")
+		return "", fmt.Errorf("%s version missing webSocketDebuggerUrl", label)
 	}
 	if !strings.HasPrefix(debugURL, "ws://") && !strings.HasPrefix(debugURL, "wss://") {
-		return "", fmt.Errorf("unsupported moli CDP URL %q", debugURL)
+		return "", fmt.Errorf("unsupported %s CDP URL %q", label, debugURL)
 	}
-	return debugURL, nil
+	parsedURL, parseErr := url.Parse(debugURL)
+	if parseErr != nil {
+		return "", fmt.Errorf("parse %s CDP URL %q: %w", label, debugURL, parseErr)
+	}
+	if parsedURL.Path == "" || parsedURL.Path == "/" {
+		parsedURL.Path = "/devtools/browser/"
+	}
+	return parsedURL.String(), nil
 }

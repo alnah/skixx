@@ -108,57 +108,39 @@ func TestPoolSessionAffinityErrorPaths(t *testing.T) {
 	})
 }
 
-func TestRodWorkerHasPersistentPage(t *testing.T) {
-	worker := &rodWorker{sessions: map[string]*rodSession{
-		"research\x00live": {
-			pages:  []*rodPersistentPage{{id: "page-1"}},
-			active: 0,
-		},
-	}}
-	if !worker.hasPersistentPage("research", "live", "") {
-		t.Fatal("hasPersistentPage(active) = false, want true")
-	}
-	if !worker.hasPersistentPage("research", "live", "page-1") {
-		t.Fatal("hasPersistentPage(explicit) = false, want true")
-	}
-	if worker.hasPersistentPage("research", "live", "missing") {
-		t.Fatal("hasPersistentPage(missing) = true, want false")
-	}
-	if worker.hasPersistentPage("missing", "live", "") {
-		t.Fatal("hasPersistentPage(missing session) = true, want false")
-	}
-}
-
-func TestRodPageLifecycleRejectsCanceledContext(t *testing.T) {
-	worker := &rodWorker{}
-	canceled, cancel := context.WithCancel(context.Background())
-	cancel()
-	if _, err := worker.newPersistentPage(canceled, "https://example.test", nil, ""); !errors.Is(err, context.Canceled) {
-		t.Fatalf("newPersistentPage(canceled) error = %v, want context.Canceled", err)
-	}
-	_, err := worker.newLoadedPage(canceled, "https://example.test", nil, "", "page")
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("newLoadedPage(canceled) error = %v, want context.Canceled", err)
-	}
-}
-
-func TestNewRodWorkerReportsConfigurationErrors(t *testing.T) {
+func TestPoolWorkerReportsInvalidBrowserBinary(t *testing.T) {
 	ctx := context.Background()
 	config := defaultPoolConfig()
+	config.engine = EngineChrome
 	config.browserBin = t.TempDir()
-	if _, err := newRodWorker(ctx, config); !errors.Is(err, ErrBrowserMissing) {
-		t.Fatalf("newRodWorker(directory binary) error = %v, want ErrBrowserMissing", err)
+	if _, err := newPoolWorker(ctx, config); !errors.Is(err, ErrBrowserMissing) {
+		t.Fatalf("newPoolWorker(directory binary) error = %v, want ErrBrowserMissing", err)
 	}
+}
+
+func TestChromeWorkerReportsProfileDirectoryErrors(t *testing.T) {
+	ctx := context.Background()
 	profileFile := filepath.Join(t.TempDir(), "profile-root")
 	if err := os.WriteFile(profileFile, []byte("file"), 0o600); err != nil {
 		t.Fatalf("write profile root file: %v", err)
 	}
-	config = defaultPoolConfig()
+	config := defaultPoolConfig()
+	config.engine = EngineChrome
 	config.browserBin = os.Args[0]
 	config.profileRoot = profileFile
 	config.profileName = "research"
-	if _, err := newRodWorker(ctx, config); err == nil {
-		t.Fatal("newRodWorker(file user data dir) error = nil, want directory error")
+	if _, err := newPoolWorker(ctx, config); err == nil {
+		t.Fatal("newPoolWorker(file user data dir) error = nil, want directory error")
+	}
+}
+
+func TestPoolWorkerRejectsCanceledContext(t *testing.T) {
+	config := defaultPoolConfig()
+	config.engine = EngineChrome
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := newPoolWorker(canceled, config); !errors.Is(err, context.Canceled) {
+		t.Fatalf("newPoolWorker(canceled) error = %v, want context.Canceled", err)
 	}
 }
 

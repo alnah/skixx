@@ -57,7 +57,6 @@ internal/browser/persistent_page_targeting_test.go | exercises internal browser 
 internal/browser/persistent_page_visibility_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/persistent_policy_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/persistent_process_unix_test.go | exercises internal browser worker, session, process, or Rod seam
-internal/browser/persistent_rod_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/persistent_service_errors_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/persistent_service_integration_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/persistent_service_test.go | exercises internal browser worker, session, process, or Rod seam
@@ -79,7 +78,6 @@ internal/browser/rod_download_integration_test.go | exercises internal browser w
 internal/browser/rod_helpers_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_integration_helpers_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_integration_test.go | exercises internal browser worker, session, process, or Rod seam
-internal/browser/rod_interaction_accessibility_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_metadata_fields_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_metadata_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_operation_failure_integration_test.go | exercises internal browser worker, session, process, or Rod seam
@@ -87,7 +85,6 @@ internal/browser/rod_page_not_found_test.go | exercises internal browser worker,
 internal/browser/rod_page_options_integration_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_page_status_integration_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_policy_integration_test.go | exercises internal browser worker, session, process, or Rod seam
-internal/browser/rod_request_policy_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_screenshot_scale_integration_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_session_integration_test.go | exercises internal browser worker, session, process, or Rod seam
 internal/browser/rod_worker_launcher_test.go | exercises internal browser worker, session, process, or Rod seam

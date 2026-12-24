@@ -86,7 +86,6 @@ func TestBrowserStopClosesOwnedChrome(t *testing.T) {
 
 	env.waitStateGone(t)
 	waitProcessGone(t, browser.Tree.Chrome.PID)
-	waitProcessGone(t, browser.Tree.Guard.PID)
 	env.assertNoTestChrome(t)
 
 	current := env.waitRuntime(t)

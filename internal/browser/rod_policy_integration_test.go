@@ -3,6 +3,7 @@
 package browser
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-rod/rod/lib/proto"
 	"golang.org/x/net/websocket"
 )
 
@@ -115,25 +115,21 @@ func TestRodPoolReadonlyBlocksPageDownload(t *testing.T) {
 	})
 	pool := newBrowserPool(t, WithRequestPolicy(ReadOnlyRequestPolicy()))
 	ctx := newBrowserTestContext(t, 20*time.Second)
-	worker, err := pool.Acquire(ctx)
+	page, err := pool.OpenPage(ctx, OpenPageRequest{
+		ProfileName: "readonly-download", SessionName: "live", URL: server.URL + "/page",
+	})
 	handleBrowserUnavailable(t, err)
 	if err != nil {
-		t.Fatalf("Acquire() error = %v", err)
+		t.Fatalf("OpenPage() error = %v", err)
 	}
-	rodWorker, ok := worker.(*rodWorker)
-	if !ok {
-		t.Fatalf("worker type = %T, want *rodWorker", worker)
-	}
-	page, err := rodWorker.newPersistentPage(ctx, server.URL+"/page", nil, "")
-	if err != nil {
-		t.Fatalf("newPersistentPage() error = %v", err)
-	}
-	defer func() { _ = page.Close() }()
-	element, err := page.Element("#download")
-	if err != nil {
-		t.Fatalf("find download link: %v", err)
-	}
-	if err := element.Click(proto.InputMouseButtonLeft, 1); err != nil {
+	defer func() {
+		_ = pool.ClosePage(context.Background(), PageSelection{
+			ProfileName: "readonly-download", SessionName: "live", PageID: page.ID,
+		})
+	}()
+	if err := pool.Click(ctx, InteractionRequest{
+		ProfileName: "readonly-download", SessionName: "live", PageID: page.ID, Selector: "#download",
+	}); err != nil {
 		t.Fatalf("click download link: %v", err)
 	}
 	time.Sleep(500 * time.Millisecond)

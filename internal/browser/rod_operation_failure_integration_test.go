@@ -57,16 +57,8 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 		t.Fatalf("DetectManualChallenge(no challenge) = %#v, want no manual requirement", challenge)
 	}
 
-	worker, err := pool.Acquire(ctx)
-	if err != nil {
-		t.Fatalf("Acquire(interaction failure worker) error = %v, want nil", err)
-	}
-	rodWorker, ok := worker.(*rodWorker)
-	if !ok {
-		t.Fatalf("Acquire(interaction failure worker) type = %T, want *rodWorker", worker)
-	}
 	missingCtx := newBrowserTestContext(t, 10*time.Second)
-	clickErr := rodWorker.Click(missingCtx, InteractionRequest{
+	clickErr := pool.Click(missingCtx, InteractionRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
@@ -76,7 +68,7 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 		t.Fatalf("Click(missing selector) error = %v, want ErrSelectorNotFound", clickErr)
 	}
 	assertInteractionFailureNames(t, "Click(missing selector)", clickErr, "#missing", "interactable")
-	inputErr := rodWorker.Input(missingCtx, InputRequest{
+	inputErr := pool.Input(missingCtx, InputRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
@@ -87,7 +79,8 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 		t.Fatalf("Input(missing selector) error = %v, want ErrSelectorNotFound", inputErr)
 	}
 	assertInteractionFailureNames(t, "Input(missing selector)", inputErr, "#missing", "writable")
-	waitErr := rodWorker.Wait(missingCtx, WaitRequest{
+	waitCtx := newBrowserTestContext(t, 300*time.Millisecond)
+	waitErr := pool.Wait(waitCtx, WaitRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
@@ -100,7 +93,7 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 	assertInteractionFailureNames(t, "Wait(missing visible selector)", waitErr, "#missing", "visible")
 	canceledWait, cancelWait := context.WithCancel(context.Background())
 	cancelWait()
-	waitErr = rodWorker.Wait(canceledWait, WaitRequest{
+	waitErr = pool.Wait(canceledWait, WaitRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
@@ -112,7 +105,7 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 	}
 	downloadCtx, cancelDownload := context.WithTimeout(ctx, 5*time.Second)
 	defer cancelDownload()
-	_, downloadErr := rodWorker.CaptureDownload(downloadCtx, DownloadRequest{
+	_, downloadErr := pool.Download(downloadCtx, DownloadRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
@@ -125,7 +118,6 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 	if !strings.Contains(downloadErr.Error(), "#missing") {
 		t.Fatalf("Download(missing selector) error = %q, want selector named", downloadErr)
 	}
-	pool.Release(worker)
 }
 
 func TestRodPoolReportsPageSetupFailures(t *testing.T) {

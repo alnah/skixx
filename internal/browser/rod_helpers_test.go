@@ -3,9 +3,6 @@ package browser
 import (
 	"reflect"
 	"testing"
-
-	"github.com/go-rod/rod/lib/proto"
-	"github.com/ysmood/gson"
 )
 
 func TestBlockedURLPatternsIncludeConfiguredResourceClasses(t *testing.T) {
@@ -23,53 +20,27 @@ func TestBlockedURLPatternsIncludeConfiguredResourceClasses(t *testing.T) {
 	}
 }
 
-func TestSelectedRodPageIndexSelectsActiveExplicitAndReportsMissing(t *testing.T) {
-	session := &rodSession{
-		pages: []*rodPersistentPage{
-			{id: "first"},
-			{id: "second"},
-		},
-		active: 1,
+func TestMoliQuadsBoundsRoundsAndSkipsMalformedQuads(t *testing.T) {
+	bounds := moliQuadsBounds([][]float64{{1.111, 2.222, 10.555, 20.444, 12.333, 22.666, 3.444, 4.555}, {1, 2}})
+	if bounds == nil {
+		t.Fatal("moliQuadsBounds(valid quad) = nil, want bounds")
 	}
-
-	index, err := selectedRodPageIndex(session, "")
-	if err != nil || index != 1 {
-		t.Fatalf("selected active index = %d, %v; want 1, nil", index, err)
+	if bounds.X != 1.11 || bounds.Y != 2.22 || bounds.Width != 11.22 || bounds.Height != 20.44 {
+		t.Fatalf("moliQuadsBounds() = %#v", bounds)
 	}
-	index, err = selectedRodPageIndex(session, "first")
-	if err != nil || index != 0 {
-		t.Fatalf("selected explicit index = %d, %v; want 0, nil", index, err)
+	if got := moliQuadsBounds([][]float64{{1, 2}}); got != nil {
+		t.Fatalf("moliQuadsBounds(malformed) = %#v, want nil", got)
 	}
-	if _, err := selectedRodPageIndex(session, "missing"); err == nil {
-		t.Fatal("selected missing page error = nil, want error")
-	}
-	if _, err := selectedRodPageIndex(&rodSession{active: -1}, ""); err == nil {
-		t.Fatal("selected active page without pages error = nil, want error")
+	if got := moliQuadsBounds(nil); got != nil {
+		t.Fatalf("moliQuadsBounds(empty) = %#v, want nil", got)
 	}
 }
 
-func TestRodSessionLockedReusesNamedSession(t *testing.T) {
-	worker := &rodWorker{sessions: make(map[string]*rodSession)}
-	first := worker.sessionLocked("profile", "work")
-	second := worker.sessionLocked("profile", "work")
-	other := worker.sessionLocked("profile", "other")
-
-	if first != second {
-		t.Fatal("sessionLocked returned different sessions for same profile/session")
-	}
-	if first == other {
-		t.Fatal("sessionLocked reused session for different session name")
-	}
-	if first.active != -1 || other.active != -1 {
-		t.Fatalf("new session active indices = %d/%d, want -1/-1", first.active, other.active)
-	}
-}
-
-func TestAXValueStringHandlesNilAndStringValues(t *testing.T) {
-	if got := axValueString(nil); got != "" {
+func TestMoliAXStringHandlesNilAndStringValues(t *testing.T) {
+	if got := moliAXString(nil); got != "" {
 		t.Fatalf("nil AX value = %q, want empty", got)
 	}
-	got := axValueString(&proto.AccessibilityAXValue{Value: gson.New("Pay now")})
+	got := moliAXString(moliStringValue("Pay now"))
 	if got != "Pay now" {
 		t.Fatalf("AX value = %q, want Pay now", got)
 	}

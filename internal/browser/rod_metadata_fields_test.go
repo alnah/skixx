@@ -183,8 +183,7 @@ func TestResponseMetadataMeasuresElapsedUntilBodyRead(t *testing.T) {
 // metadata so assertions track the documented JSON contract, not Go fields.
 func captureMetadataFields(t *testing.T, rawURL string) map[string]any {
 	t.Helper()
-	worker := &rodWorker{egressPolicy: egress.TestPolicy()}
-	metadata, err := worker.ResponseMetadata(context.Background(), ResponseMetadataRequest{URL: rawURL})
+	metadata, err := probeResponseMetadata(context.Background(), rawURL, egress.TestPolicy())
 	if err != nil {
 		t.Fatalf("ResponseMetadata(%q) error = %v, want nil", rawURL, err)
 	}
