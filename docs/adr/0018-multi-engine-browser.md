@@ -82,6 +82,12 @@ than a large interface that pretends every engine supports every command.
   `localhost/skixx/browser-chrome:latest`. Common isolation rules stay:
   read-only root, non-root user, cap drop, seccomp, pids limit, tmpfs, internal
   network, loopback publish only, and egress sidecar policy.
+- The daemon starts an internal process guard in its own session or process
+  group and talks to it over a stdin pipe. Launchers register owned host
+  processes and containers, and unregister them after normal close. Abrupt
+  daemon exit closes the pipe; the guard kills tracked host process groups and
+  stops and removes tracked containers. A guard start failure fails daemon
+  startup instead of running without orphan protection.
 - Policy, approval, audit, egress, page limits, and owner-only artifacts remain
   at the daemon boundary for every engine.
 - A reproducible Skixx benchmark measures functional success, p50 and p95
@@ -97,8 +103,8 @@ than a large interface that pretends every engine supports every command.
   engine.
 - Profiles are isolated per engine. Switching engines does not reuse cookies or
   storage, and legacy Chrome profiles remain safe.
-- Skixx owns a small CDP client and removes Rod, gson, and leakless after
-  Chrome migration.
+- Skixx owns a small CDP client, removes Rod, gson, and leakless after Chrome
+  migration, and adds an internal process guard for abrupt daemon exit.
 - Three images and engine integration tests add build and maintenance work.
 - State JSON gains `engine` and `browser_pid`, and old `chrome_pid` state stays
   readable.

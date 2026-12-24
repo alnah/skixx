@@ -1262,6 +1262,19 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Run `make check`.
 - [x] Run `make ci`.
 - [ ] Commit as `refactor: remove Rod browser transport`.
+### Phase 10 follow-up: daemon orphan guard
+
+- [x] Red test: daemon hard kill kills persistent host browser process group.
+- [x] Red test: daemon hard kill kills stateless pool host browser process group.
+- [x] Red test: process guard tracks and untracks process groups and containers.
+- [x] Add `internal/processguard` client, guard loop, OS-specific process termination, and container stop/remove cleanup.
+- [x] Wire guard through daemon, pools, persistent services, managers, and container launchers.
+- [x] Add hidden `daemon guard` CLI invocation bypassing Cobra configuration.
+- [x] Update browser, risks, architecture, ADR 0018, and changelog docs.
+- [x] Run `make check`.
+- [x] Run `make ci`.
+- [ ] Commit as `feat: add daemon browser process guard`.
+
 ### Phase 11: benchmark and verification
 
 - [ ] Write `scripts/browser-bench/main.go` with deterministic local fixture server.

@@ -3,13 +3,19 @@ package cli
 import (
 	"context"
 	"io"
+	"os"
 	"time"
 
 	"github.com/spf13/cobra"
+
+	"github.com/alnah/skixx/internal/processguard"
 )
 
 // Execute builds the default CLI, runs args, and returns the command error without exiting.
 func Execute(ctx context.Context, args []string, stdout io.Writer, stderr io.Writer) error {
+	if processguard.IsGuardInvocation(args) {
+		return processguard.Run(os.Stdin)
+	}
 	cmd := NewRootCommand(Dependencies{})
 	cmd.SetContext(ctx)
 	cmd.SetArgs(args)

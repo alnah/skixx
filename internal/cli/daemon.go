@@ -104,6 +104,7 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				BrowserSeccompProfile:  daemonConfigValue(spec.BrowserSeccompProfile, rootOptions.Runtime.BrowserSeccompProfile),
 				AuditDir:               audit.DefaultDir(),
 				LogPath:                supervisor.DefaultLogPath(),
+				ProcessGuard:           true,
 			})
 		},
 	}

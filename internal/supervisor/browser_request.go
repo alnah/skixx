@@ -139,13 +139,14 @@ func (server *Server) useBrowserWithReap(
 	service := server.browsers[key]
 	if service == nil {
 		service = server.newBrowserService(browser.PersistentServiceOptions{
-			Engine:     engine,
-			StateDirs:  dirs,
-			BrowserBin: server.browserBin,
-			Lifecycle:  server.lifecycle,
-			Policy:     server.policy,
-			Clock:      server.clock,
-			Logger:     server.logger.With("component", "browser"),
+			Engine:       engine,
+			StateDirs:    dirs,
+			BrowserBin:   server.browserBin,
+			Lifecycle:    server.lifecycle,
+			Policy:       server.policy,
+			Clock:        server.clock,
+			ProcessGuard: server.processGuard,
+			Logger:       server.logger.With("component", "browser"),
 		})
 		if service == nil {
 			return errors.New("browser service unavailable")
@@ -220,12 +221,14 @@ func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOpti
 		Image:          server.browserImage,
 		SeccompProfile: server.browserSeccomp,
 		ProxyEnv:       server.proxyEnv,
+		ProcessGuard:   server.processGuard,
 		ServiceOptions: browser.PersistentServiceOptions{
-			BrowserBin: server.browserBin,
-			Lifecycle:  server.lifecycle,
-			Policy:     server.policy,
-			Clock:      server.clock,
-			Logger:     server.logger.With("component", "browser"),
+			BrowserBin:   server.browserBin,
+			Lifecycle:    server.lifecycle,
+			Policy:       server.policy,
+			Clock:        server.clock,
+			ProcessGuard: server.processGuard,
+			Logger:       server.logger.With("component", "browser"),
 		},
 		ServiceFactory: server.newBrowserService,
 	}

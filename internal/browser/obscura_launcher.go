@@ -32,6 +32,7 @@ var (
 type obscuraLauncher struct {
 	allowPrivateNetwork bool
 	proxyURL            string
+	guard               ProcessGuard
 }
 
 // LaunchBrowser starts `obscura serve` with stealth, storage, and ready file.
@@ -82,12 +83,16 @@ func (launcher obscuraLauncher) LaunchBrowser(
 		return LaunchResult{}, fmt.Errorf("%w: start obscura: %w", ErrEngineUnavailable, startErr)
 	}
 	pid := command.Process.Pid
+	untrack := trackBrowserProcess(launcher.guard, pid)
 	waitCh := make(chan error, 1)
 	go func() {
-		waitCh <- command.Wait()
+		waitErr := command.Wait()
+		untrack()
+		waitCh <- waitErr
 	}()
 	debugURL, err := waitForObscuraReady(ctx, readyFile, pid, waitCh)
 	if err != nil {
+		untrack()
 		_ = DefaultTerminateProcess(pid)
 		if command.Process != nil {
 			_ = command.Process.Kill()

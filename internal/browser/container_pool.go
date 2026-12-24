@@ -62,6 +62,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 		ProxySeccompProfile: options.ProxySeccompProfile,
 		ProxyEnv:            options.ProxyEnv,
 		ProxyProbe:          options.ProxyProbe,
+		ProcessGuard:        config.processGuard,
 	})
 	launch, err := launcher.LaunchBrowser(ctx, containerPoolLaunchRequest(
 		config, profile, instanceID, dataDir,

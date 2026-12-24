@@ -219,6 +219,9 @@ type RunOptions struct {
 	// OCISelect resolves the container runtime on the first browser command and
 	// defaults to oci.Select.
 	OCISelect func(context.Context, oci.Config) (oci.Runtime, oci.Info, error)
+	// ProcessGuard starts the orphan cleanup guard for browser processes and
+	// containers.
+	ProcessGuard bool
 }
 
 // BrowserServiceFactory creates one persistent browser service.
@@ -249,6 +252,7 @@ type ServerOptions struct {
 	Policy                   browser.RequestPolicy
 	Audit                    audit.Recorder
 	Runtime                  oci.Runtime // manages containers; *lazyOCIRuntime defers selection
+	ProcessGuard             browser.ProcessGuard
 	PersistentServiceFactory BrowserServiceFactory
 	ManagerFactory           func(browser.ManagerOptions) *browser.ProfileManager
 }

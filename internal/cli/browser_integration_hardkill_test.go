@@ -52,16 +52,11 @@ func TestDaemonHardKillPreservesStateForRecovery(t *testing.T) {
 	oldBrowser := startRealBrowser(t, env)
 
 	hardKillDaemon(t, oldBrowser.Runtime.PID)
+	waitProcessGone(t, oldBrowser.Tree.Chrome.PID)
+	env.assertNoTestChrome(t)
 	if _, err := os.Stat(env.localStatePath()); err != nil {
 		t.Fatalf("state after daemon hard kill error = %v, want preserved", err)
 	}
-	if !processAlive(oldBrowser.Tree.Chrome.PID) {
-		t.Fatal("owned Chrome died after daemon hard kill before explicit cleanup")
-	}
-	if err := terminateChrome(oldBrowser.Tree.Chrome.PID); err != nil {
-		t.Fatalf("terminate orphaned Chrome: %v", err)
-	}
-	waitProcessGone(t, oldBrowser.Tree.Chrome.PID)
 
 	status := env.run(t, "browser", "session", "status", "--scope", "local", "--pretty")
 	requireCommandSuccess(t, "browser status after hard kill", status)
@@ -81,10 +76,10 @@ func TestDaemonHardKillPreservesStateForRecovery(t *testing.T) {
 	stopDaemonAndWait(t, env, restarted.Tree)
 }
 
-// TestDaemonHardKillRecoversOwnedChromeOnStop opens eight logical sessions on
-// one real browser, hard-kills the daemon, and requires the next daemon stop to
-// close the surviving owned Chrome tree.
-func TestDaemonHardKillRecoversOwnedChromeOnStop(t *testing.T) {
+// TestDaemonHardKillKillsOwnedChromeAndStopClearsState opens eight logical
+// sessions on one real browser, hard-kills the daemon, and requires the guard
+// to kill the owned Chrome tree before the next stop clears stored state.
+func TestDaemonHardKillKillsOwnedChromeAndStopClearsState(t *testing.T) {
 	env := newBrowserIntegrationEnv(t)
 	env.requireBrowser(t)
 	browser := startRealBrowser(t, env)
@@ -104,11 +99,25 @@ func TestDaemonHardKillRecoversOwnedChromeOnStop(t *testing.T) {
 	}
 
 	hardKillDaemon(t, browser.Runtime.PID)
-	if !processAlive(browser.Tree.Chrome.PID) {
-		t.Fatal("owned Chrome died after daemon hard kill before explicit stop")
-	}
-	stopped := env.run(t, "browser", "session", "stop", "--scope", "local", "--yes", "--pretty")
-	requireCommandSuccess(t, "browser stop after hard kill", stopped)
 	waitProcessGone(t, browser.Tree.Chrome.PID)
 	env.assertNoTestChrome(t)
+	stopped := env.run(t, "browser", "session", "stop", "--scope", "local", "--yes", "--pretty")
+	requireCommandSuccess(t, "browser stop after hard kill", stopped)
+	env.waitStateGone(t)
+}
+
+func TestDaemonHardKillKillsPoolChrome(t *testing.T) {
+	env := newBrowserIntegrationEnv(t)
+	env.requireBrowser(t)
+	server := newSlowPageServer(t)
+	t.Cleanup(server.close)
+
+	process := env.start(t, "web", "fetch", "--render", "--timeout", "30s", server.Server.URL+"/slow")
+	runtimeState := env.waitRuntime(t)
+	tree := env.waitPoolTree(t, runtimeState.PID)
+
+	hardKillDaemon(t, runtimeState.PID)
+	waitProcessGone(t, tree.Chrome.PID)
+	env.assertNoTestChrome(t)
+	_ = process.wait(t, browserIntegrationStop)
 }

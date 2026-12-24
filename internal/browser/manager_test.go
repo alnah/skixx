@@ -311,6 +311,44 @@ func TestProfileManagersCloseOnlyOwnProxy(t *testing.T) {
 	}
 }
 
+func TestManagerPropagatesProcessGuard(t *testing.T) {
+	guard := &containerGuardRecorder{}
+	containerManager := NewManager(ManagerOptions{
+		StateDirs: newTestStateDirs(t), Isolation: IsolationContainer, ProcessGuard: guard,
+		ServiceFactory: func(options PersistentServiceOptions) *PersistentService {
+			if options.ProcessGuard != guard {
+				t.Fatal("container service options missing process guard")
+			}
+			launcher, ok := options.Launcher.(*ContainerLauncher)
+			if !ok || launcher.guard != guard {
+				t.Fatalf("container launcher guard = %T, want propagated guard", options.Launcher)
+			}
+			return NewPersistentService(options)
+		},
+	})
+	if containerManager.ServiceForProfile("default") == nil {
+		t.Fatal("container ServiceForProfile() = nil")
+	}
+
+	hostManager := NewManager(ManagerOptions{
+		StateDirs: newTestStateDirs(t), Isolation: IsolationHost, ProcessGuard: guard,
+		ServiceFactory: func(options PersistentServiceOptions) *PersistentService {
+			if options.ProcessGuard != guard {
+				t.Fatal("host service options missing process guard")
+			}
+			service := NewPersistentService(options)
+			launcher, ok := service.launcher.(chromeLauncher)
+			if !ok || launcher.guard != guard {
+				t.Fatalf("host launcher guard = %T, want propagated guard", service.launcher)
+			}
+			return service
+		},
+	})
+	if hostManager.ServiceForProfile("default", EngineChrome) == nil {
+		t.Fatal("host ServiceForProfile() = nil")
+	}
+}
+
 func TestManagerDefaultsContainerImage(t *testing.T) {
 	dirs := StateDirs{Local: t.TempDir(), Global: t.TempDir()}
 	var got string

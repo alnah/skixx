@@ -142,14 +142,17 @@ Host mode uses the local network directly. `browser.network.allow_hosts` and
 
 `ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
 trusted CI or container environments where Chrome cannot start with its sandbox
-enabled. Chrome host workers terminate through their owned process group on
-normal stop. A hard-killed daemon leaves a persistent host Chrome process and
-state on disk; no timer runs until another daemon loads a browser service. When
-a new daemon reconnects, the lifecycle reaper closes an idle persistent browser
-after 15 minutes and checks every 30 seconds. `browser session stop` or
-`browser maintenance reap --all` recovers sooner. Stateless pool workers keep
-no state and are not reaped automatically after a hard kill; kill them
-manually.
+enabled. Browser host workers terminate through their owned process group on
+normal stop.
+
+Every daemon starts a small internal process guard. Browser launchers register
+each owned host process and container, and stop tracking it after normal close.
+If the daemon exits abruptly, the guard sees its stdin pipe close and kills
+tracked host browser process groups and stops and removes tracked containers
+before exiting. Persistent state files stay on disk for stale-state recovery.
+If the whole service cgroup, container, or machine dies with the guard, no
+cleanup process survives; the next daemon reaps stale state, and maintenance
+reap removes verified orphan containers.
 
 ## Profiles
 

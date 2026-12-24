@@ -139,6 +139,10 @@ func (runtime *fakeOCIRuntime) RemoveContainer(_ context.Context, id string) err
 	return runtime.removeErr
 }
 
+func (runtime *fakeOCIRuntime) ContainerCleanupInfo() (string, oci.Backend, bool) {
+	return "/usr/bin/podman", oci.BackendPodman, true
+}
+
 var _ oci.Runtime = (*fakeOCIRuntime)(nil)
 
 var errFakeRuntime = errors.New("fake runtime error")

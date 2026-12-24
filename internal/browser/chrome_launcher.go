@@ -18,6 +18,7 @@ const chromeStartupTimeout = 30 * time.Second
 // chromeLauncher launches one owned Chrome process on loopback.
 type chromeLauncher struct {
 	proxyURL string
+	guard    ProcessGuard
 }
 
 // LaunchBrowser starts Chrome with a reserved loopback debugging port and waits
@@ -62,12 +63,16 @@ func (launcher chromeLauncher) LaunchBrowser(
 		return LaunchResult{}, fmt.Errorf("launch browser: %w: %w", ErrBrowserMissing, startErr)
 	}
 	pid := command.Process.Pid
+	untrack := trackBrowserProcess(launcher.guard, pid)
 	waitCh := make(chan error, 1)
 	go func() {
-		waitCh <- command.Wait()
+		waitErr := command.Wait()
+		untrack()
+		waitCh <- waitErr
 	}()
 	debugURL, err := waitForChromeReady(ctx, port, waitCh)
 	if err != nil {
+		untrack()
 		_ = DefaultTerminateProcess(pid)
 		if command.Process != nil {
 			_ = command.Process.Kill()

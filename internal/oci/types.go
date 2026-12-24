@@ -121,6 +121,12 @@ type ContainerState struct {
 	Ports     []PortBinding
 }
 
+// CleanupProvider reports the runtime CLI used by an external watchdog to
+// stop and remove tracked containers after the daemon exits abruptly.
+type CleanupProvider interface {
+	ContainerCleanupInfo() (path string, backend Backend, ok bool)
+}
+
 // Runtime is the container runtime surface used by the browser manager.
 type Runtime interface {
 	Info(context.Context) (Info, error)

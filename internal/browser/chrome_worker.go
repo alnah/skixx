@@ -66,7 +66,7 @@ func newChromeWorker(ctx context.Context, config poolConfig) (*chromeWorker, err
 		}
 		return cause
 	}
-	launcher := chromeLauncher{proxyURL: config.proxyURL}
+	launcher := chromeLauncher{proxyURL: config.proxyURL, guard: config.processGuard}
 	result, err := launcher.LaunchBrowser(ctx, LaunchRequest{
 		Engine:     EngineChrome,
 		DataDir:    dataDir,

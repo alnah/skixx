@@ -23,6 +23,7 @@ type ManagerOptions struct {
 	ProxyEnv            map[string]string
 	ServiceOptions      PersistentServiceOptions
 	ServiceFactory      func(PersistentServiceOptions) *PersistentService
+	ProcessGuard        ProcessGuard
 }
 
 // ProfileManager owns one PersistentService and state directory per profile.
@@ -187,6 +188,7 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 	options.StateDirs = dirs
 	options.Runtime = manager.options.Runtime
 	options.Isolation = manager.options.Isolation
+	options.ProcessGuard = manager.options.ProcessGuard
 	if manager.options.Isolation == IsolationContainer && options.Launcher == nil {
 		options.Launcher = NewContainerLauncher(ContainerLauncherOptions{
 			Runtime:             manager.options.Runtime,
@@ -197,6 +199,7 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 			ProxyNetworkName:    manager.options.ProxyNetworkName,
 			ProxySeccompProfile: manager.options.ProxySeccompProfile,
 			ProxyEnv:            manager.options.ProxyEnv,
+			ProcessGuard:        manager.options.ProcessGuard,
 		})
 	}
 	var service *PersistentService

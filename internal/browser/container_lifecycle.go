@@ -30,6 +30,14 @@ func (service *PersistentService) stopContainerBrowser(ctx context.Context, stat
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if closer, ok := service.launcher.(interface {
+		CloseBrowser(context.Context, string) error
+	}); ok {
+		if err := closer.CloseBrowser(ctx, state.ContainerID); err != nil {
+			return fmt.Errorf("close browser container: %w", err)
+		}
+		return nil
+	}
 	stopErr := service.runtime.StopContainer(ctx, state.ContainerID, service.containerStopTimeout)
 	removeErr := service.runtime.RemoveContainer(ctx, state.ContainerID)
 	if stopErr != nil {

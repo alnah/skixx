@@ -17,7 +17,7 @@ files all run or live locally.
 | Risk | Severity | Mitigation | Residual |
 |---|---|---|---|
 | Local user reads daemon token or state | Medium | Owner-only files and socket permissions | Same-user access remains possible |
-| Browser process outlives daemon | High | Owned process group termination, PID plus start-time identity, idle reaper, maintenance reaper, explicit recovery | Persistent Chrome can survive a hard-killed daemon until a browser service reconnects and reaps idle state or the user stops it; stateless pool Chrome is untracked and needs manual cleanup |
+| Browser process outlives daemon | High | Daemon process guard, owned process group termination, PID plus start-time identity, idle reaper, maintenance reaper, explicit recovery | Resources survive only if the guard dies with the daemon or host; next daemon maintenance cleans stale state and verified containers |
 | Container escape | High | Rootless Podman checks on Linux, Docker Desktop VM, read-only FS, seccomp, no runtime socket | Runtime vulnerability; explicit Docker Linux isolation is caller responsibility |
 | Egress bypass | High | Proxy allowlist, redirect validation, private IP blocking, dial pinned to validated addresses | Runtime or resolver vulnerability |
 | Secret in logs or errors | High | Environment-only credentials, URL/query redaction | Third-party tool output |
@@ -34,12 +34,12 @@ files all run or live locally.
 - Rootless mode is checked only for the Linux Podman backend. Explicit Docker
   on Linux is not checked; Docker Desktop isolates containers in a Linux VM on
   macOS and Windows.
-- Process identity precision depends on the operating system. A hard-killed
-  daemon does not auto-kill a host Chrome process. The idle reaper closes a
-  persistent browser after 15 minutes only once a new daemon loads its browser
-  service and reconnects; explicit stop or maintenance recovers sooner.
-  Stateless pool workers keep no persisted state and are not reaped
-  automatically after a hard kill.
+- Process identity precision depends on the operating system. A daemon process
+  guard kills tracked host browser process groups and stops and removes tracked
+  containers when the daemon pipe closes after an abrupt exit. No cleanup
+  process remains if the guard itself is killed with the service cgroup,
+  container, or host. Stale state and verified orphan containers still need the
+  next daemon or explicit maintenance reap.
 - Browser engine capabilities differ as published by `skixx browser engines`.
   Unsupported operations fail explicitly instead of falling back to another
   engine.

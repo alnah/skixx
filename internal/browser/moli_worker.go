@@ -41,6 +41,7 @@ func (factory moliEngineFactory) NewStatelessConnection(
 	config.blockedResources = options.Blocked
 	config.egressPolicy = options.EgressPolicy
 	config.userDataDirOverride = options.DataDir
+	config.processGuard = options.ProcessGuard
 	worker, err := newMoliWorker(ctx, config)
 	if err != nil {
 		return nil, err
@@ -60,9 +61,10 @@ func (factory moliEngineFactory) NewPersistentLauncher(
 			Runtime:        options.Runtime,
 			Image:          options.Image,
 			SeccompProfile: options.Seccomp,
+			ProcessGuard:   options.ProcessGuard,
 		}), nil
 	}
-	return moliLauncher{}, nil
+	return moliLauncher{guard: options.ProcessGuard}, nil
 }
 
 func (factory moliEngineFactory) NewPersistentConnector(
@@ -141,7 +143,7 @@ func newMoliWorker(ctx context.Context, config poolConfig) (*moliWorker, error) 
 		}
 		return cause
 	}
-	launcher := moliLauncher{}
+	launcher := moliLauncher{guard: config.processGuard}
 	result, err := launcher.LaunchBrowser(ctx, LaunchRequest{
 		Engine:     EngineMoli,
 		DataDir:    dataDir,

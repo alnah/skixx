@@ -15,6 +15,7 @@ import (
 	"github.com/alnah/skixx/internal/audit"
 	"github.com/alnah/skixx/internal/browser"
 	"github.com/alnah/skixx/internal/oci"
+	"github.com/alnah/skixx/internal/processguard"
 )
 
 const (
@@ -35,6 +36,7 @@ type daemonProcess struct {
 	cancelRequests context.CancelFunc
 	cancelReaper   context.CancelFunc
 	logFile        *LogFile
+	processGuard   *processguard.Client
 }
 
 // Run starts a daemon and blocks until its context or a shutdown request.
@@ -119,6 +121,22 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		}
 	}()
 
+	if options.ProcessGuard {
+		executable, executableErr := os.Executable()
+		if executableErr != nil {
+			return nil, fmt.Errorf("resolve process guard executable: %w", executableErr)
+		}
+		guard, guardErr := processguard.Start(executable, processguard.GuardArgs()...)
+		if guardErr != nil {
+			return nil, fmt.Errorf("start process guard: %w", guardErr)
+		}
+		daemon.processGuard = guard
+	}
+	var browserGuard browser.ProcessGuard
+	if daemon.processGuard != nil {
+		browserGuard = daemon.processGuard
+	}
+
 	token, err := newToken()
 	if err != nil {
 		return nil, err
@@ -153,7 +171,9 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		pools = map[browser.Engine]*browser.Pool{engine: options.Pool}
 	}
 	if len(pools) == 0 {
-		pools = newDaemonPools(options, isolation, engine, policy, proxyEnv, browserImage, containerRuntime)
+		pools = newDaemonPools(
+			options, isolation, engine, policy, proxyEnv, browserImage, containerRuntime, browserGuard,
+		)
 	}
 	server := NewServer(ServerOptions{
 		Version:                options.Version,
@@ -175,6 +195,7 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		Audit:                  auditRecorder,
 		ProxyEnv:               proxyEnv,
 		Runtime:                containerRuntime,
+		ProcessGuard:           browserGuard,
 	})
 	daemon.server = server
 	httpServer, cancelRequests := newDaemonHTTPServer(server.Handler())
@@ -229,6 +250,7 @@ func newDaemonPools(
 	proxyEnv map[string]string,
 	browserImage string,
 	containerRuntime oci.Runtime,
+	processGuard browser.ProcessGuard,
 ) map[browser.Engine]*browser.Pool {
 	descriptors := browser.NewEngineRegistry().List()
 	pools := make(map[browser.Engine]*browser.Pool, len(descriptors))
@@ -239,6 +261,7 @@ func newDaemonPools(
 				browser.ResolvePoolSize(0),
 				browser.WithEngine(engine),
 				browser.WithRequestPolicy(policy),
+				browser.WithProcessGuard(processGuard),
 				browser.WithContainerPool(browser.ContainerPoolOptions{
 					Runtime:             containerRuntime,
 					Image:               browserImage,
@@ -258,6 +281,7 @@ func newDaemonPools(
 			browser.WithEngine(engine),
 			browser.WithBrowserBin(browserBin),
 			browser.WithRequestPolicy(policy),
+			browser.WithProcessGuard(processGuard),
 		)
 	}
 	return pools
@@ -321,6 +345,9 @@ func (daemon *daemonProcess) close() error {
 	if daemon.server != nil {
 		closeErr = daemon.server.Close()
 		daemon.server.logger.Info("daemon stopped")
+	}
+	if daemon.processGuard != nil {
+		closeErr = errors.Join(closeErr, daemon.processGuard.Close())
 	}
 	// Publish the stopped state only after browser resources are closed.
 	removeRuntime(daemon.runtimeDir)

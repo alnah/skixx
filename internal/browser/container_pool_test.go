@@ -3,10 +3,12 @@ package browser
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
+	"sync"
 	"testing"
 
 	"github.com/alnah/skixx/internal/oci"
@@ -101,6 +103,88 @@ func TestContainerPoolDoesNotFallbackToHostWithoutRuntime(t *testing.T) {
 	_, err := pool.Acquire(context.Background())
 	if !errors.Is(err, ErrContainerLaunch) {
 		t.Fatalf("Acquire(no runtime) error = %v, want ErrContainerLaunch", err)
+	}
+}
+
+type containerGuardRecorder struct {
+	mu                 sync.Mutex
+	trackedPIDs        []int
+	untrackedPIDs      []int
+	trackedContainers  map[string]string
+	untrackedContainer []string
+}
+
+func (guard *containerGuardRecorder) TrackProcess(pid int) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	guard.trackedPIDs = append(guard.trackedPIDs, pid)
+}
+
+func (guard *containerGuardRecorder) UntrackProcess(pid int) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	guard.untrackedPIDs = append(guard.untrackedPIDs, pid)
+}
+
+func (guard *containerGuardRecorder) TrackContainer(id, runtimePath string, backend oci.Backend) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	if guard.trackedContainers == nil {
+		guard.trackedContainers = make(map[string]string)
+	}
+	guard.trackedContainers[id] = runtimePath + ":" + string(backend)
+}
+
+func (guard *containerGuardRecorder) UntrackContainer(id string) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	guard.untrackedContainer = append(guard.untrackedContainer, id)
+}
+
+func TestContainerPoolTracksAndUntracksContainersWithGuard(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	guard := &containerGuardRecorder{}
+	pool := NewPool(1,
+		WithProcessGuard(guard),
+		WithContainerPool(ContainerPoolOptions{
+			Runtime:    runtime,
+			DataRoot:   t.TempDir(),
+			Connector:  &fakeContainerConnector{connection: &fakeContainerBrowserConnection{}},
+			ProxyProbe: func(context.Context, string, int) error { return nil },
+		}),
+	)
+	worker, err := pool.Acquire(context.Background())
+	if err != nil {
+		t.Fatalf("Acquire() error = %v", err)
+	}
+	if worker == nil {
+		t.Fatal("Acquire() worker = nil")
+	}
+	guard.mu.Lock()
+	tracked := make(map[string]string, len(guard.trackedContainers))
+	maps.Copy(tracked, guard.trackedContainers)
+	guard.mu.Unlock()
+	for _, id := range []string{"container-id", "proxy-id"} {
+		if tracked[id] != "/usr/bin/podman:podman" {
+			t.Fatalf("tracked container %q = %q, want runtime path and backend", id, tracked[id])
+		}
+	}
+	if err := pool.Close(); err != nil {
+		t.Fatalf("Pool.Close() error = %v", err)
+	}
+	guard.mu.Lock()
+	untracked := append([]string(nil), guard.untrackedContainer...)
+	guard.mu.Unlock()
+	for _, id := range []string{"container-id", "proxy-id"} {
+		if !containsString(untracked, id) {
+			t.Fatalf("untracked containers = %#v, missing %q", untracked, id)
+		}
 	}
 }
 

@@ -42,6 +42,7 @@ flowchart LR
 | Local tools | Discover and invoke `yt-dlp`, `ffmpeg`, `ffprobe`, `pdftotext`, `ocrmypdf`, and `tesseract`. | `internal/tools`, `internal/ytdlp`, `internal/pdf2txt`, `internal/audio` |
 | Daemon | Authenticated local protocol, browser lifecycle, approval, audit, browser requests. | `internal/supervisor`, `internal/audit` |
 | Browser | Engine selection, capability checks, shared CDP client, profiles, pages, capture, policy enforcement. | `internal/browser`, `internal/browser/cdp`, `internal/oci` |
+| Process guard | Tracks owned browser processes and containers and cleans them up when the daemon pipe closes. | `internal/processguard` |
 | Containers | Browser image and egress sidecar definitions and runtime specs. | `docker/`, `internal/oci`, `internal/browser` |
 
 ## Main flows
@@ -67,6 +68,9 @@ flowchart LR
 - Browser container is the default; missing runtime fails instead of host
   fallback. Browser engine choice is explicit and never falls back to another
   engine.
+- The daemon starts an internal process guard over a stdin pipe. Normal close
+  untracks resources; abrupt daemon exit closes the pipe, and the guard kills
+  tracked host browser process groups and stops and removes tracked containers.
 - Browser profiles are namespaced by engine; state records the engine and
   rejects a mismatch.
 - State, audit logs, caches, and artifacts use owner-only permissions where

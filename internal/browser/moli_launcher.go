@@ -23,10 +23,12 @@ const (
 )
 
 // moliLauncher launches one owned Moli serve process on loopback.
-type moliLauncher struct{}
+type moliLauncher struct {
+	guard ProcessGuard
+}
 
 // LaunchBrowser starts `moli serve` with lazy layout and resources enabled.
-func (moliLauncher) LaunchBrowser(ctx context.Context, request LaunchRequest) (LaunchResult, error) {
+func (launcher moliLauncher) LaunchBrowser(ctx context.Context, request LaunchRequest) (LaunchResult, error) {
 	if err := ctx.Err(); err != nil {
 		return LaunchResult{}, err
 	}
@@ -56,12 +58,16 @@ func (moliLauncher) LaunchBrowser(ctx context.Context, request LaunchRequest) (L
 		return LaunchResult{}, fmt.Errorf("%w: start moli: %w", ErrEngineUnavailable, startErr)
 	}
 	pid := command.Process.Pid
+	untrack := trackBrowserProcess(launcher.guard, pid)
 	waitCh := make(chan error, 1)
 	go func() {
-		waitCh <- command.Wait()
+		waitErr := command.Wait()
+		untrack()
+		waitCh <- waitErr
 	}()
 	debugURL, err := waitForMoliReady(ctx, port, waitCh)
 	if err != nil {
+		untrack()
 		_ = DefaultTerminateProcess(pid)
 		if command.Process != nil {
 			_ = command.Process.Kill()

@@ -29,6 +29,7 @@ type poolConfig struct {
 	containerPool           *ContainerPoolOptions
 	containerSequence       *atomic.Int64
 	userDataDirOverride     string
+	processGuard            ProcessGuard
 }
 
 // ContainerPoolOptions configures containerized stateless pool workers.
@@ -127,6 +128,13 @@ func WithContainerPool(options ContainerPoolOptions) Option {
 func WithRequestPolicy(policy RequestPolicy) Option {
 	return func(config *poolConfig) {
 		config.requestPolicy = policy
+	}
+}
+
+// WithProcessGuard records launched browser processes and containers.
+func WithProcessGuard(guard ProcessGuard) Option {
+	return func(config *poolConfig) {
+		config.processGuard = guard
 	}
 }
 

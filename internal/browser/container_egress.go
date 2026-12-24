@@ -237,10 +237,13 @@ func (launcher *ContainerLauncher) forgetProxy(containerID string) {
 		return
 	}
 	launcher.proxyMu.Lock()
-	defer launcher.proxyMu.Unlock()
 	if launcher.proxy.container.ID == containerID {
 		launcher.proxy = egressProxy{}
+		launcher.proxyMu.Unlock()
+		launcher.untrackContainer(containerID)
+		return
 	}
+	launcher.proxyMu.Unlock()
 }
 
 // CloseBrowser stops and removes one browser container owned by this launcher.
@@ -257,6 +260,9 @@ func (launcher *ContainerLauncher) CloseBrowser(ctx context.Context, containerID
 	}
 	stopErr := launcher.runtime.StopContainer(ctx, containerID, launcher.stopTimeout)
 	removeErr := launcher.runtime.RemoveContainer(ctx, containerID)
+	if removeErr == nil {
+		launcher.untrackContainer(containerID)
+	}
 	return errors.Join(stopErr, removeErr)
 }
 
@@ -277,5 +283,8 @@ func (launcher *ContainerLauncher) Close(ctx context.Context) error {
 	}
 	stopErr := launcher.runtime.StopContainer(ctx, proxy.container.ID, launcher.stopTimeout)
 	removeErr := launcher.runtime.RemoveContainer(ctx, proxy.container.ID)
+	if removeErr == nil {
+		launcher.untrackContainer(proxy.container.ID)
+	}
 	return errors.Join(stopErr, removeErr)
 }

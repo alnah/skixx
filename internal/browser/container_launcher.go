@@ -53,6 +53,7 @@ type ContainerLauncherOptions struct {
 	CDPTimeout          time.Duration
 	StopTimeout         time.Duration
 	ProxyProbe          func(context.Context, string, int) error
+	ProcessGuard        ProcessGuard
 }
 
 // ContainerLauncher launches one browser container per profile.
@@ -74,6 +75,9 @@ type ContainerLauncher struct {
 	seccompMu        sync.Mutex
 	authMu           sync.Mutex
 	authTokens       map[string]string
+	guard            ProcessGuard
+	trackMu          sync.Mutex
+	tracked          map[string]struct{}
 }
 
 // NewContainerLauncher creates a container-backed persistent launcher.
@@ -121,6 +125,8 @@ func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
 		stopTimeout:      stopTimeout,
 		proxyProbe:       options.ProxyProbe,
 		authTokens:       make(map[string]string),
+		guard:            options.ProcessGuard,
+		tracked:          make(map[string]struct{}),
 	}
 }
 
@@ -160,6 +166,7 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if err != nil {
 		return LaunchResult{}, err
 	}
+	launcher.trackContainer(proxy.container.ID)
 	cdpToken, err := containerCDPTokenFor(request)
 	if err != nil {
 		return LaunchResult{}, err
@@ -220,11 +227,15 @@ func (launcher *ContainerLauncher) startBrowserContainer(
 	if err != nil {
 		return oci.Container{}, "", fmt.Errorf("%w: create container: %w", ErrContainerLaunch, err)
 	}
+	launcher.trackContainer(container.ID)
 	cleanup := func(cause error) (oci.Container, string, error) {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), launcher.stopTimeout)
 		defer cancel()
 		stopErr := launcher.runtime.StopContainer(cleanupCtx, container.ID, launcher.stopTimeout)
 		removeErr := launcher.runtime.RemoveContainer(cleanupCtx, container.ID)
+		if removeErr == nil {
+			launcher.untrackContainer(container.ID)
+		}
 		launcher.clearCDPToken(container.ID)
 		return oci.Container{}, "", errors.Join(cause, stopErr, removeErr)
 	}

@@ -29,18 +29,20 @@ type EngineConnectionOptions struct {
 	Policy       RequestPolicy
 	Blocked      ResourceSet
 	EgressPolicy *egress.Policy
+	ProcessGuard ProcessGuard
 }
 
 // EngineLaunchOptions configures one persistent browser launcher.
 type EngineLaunchOptions struct {
-	Request     LaunchRequest
-	Isolation   Isolation
-	Runtime     oci.Runtime
-	Image       string
-	Seccomp     string
-	ProxyName   string
-	ProxyPort   int
-	DownloadDir string
+	Request      LaunchRequest
+	Isolation    Isolation
+	Runtime      oci.Runtime
+	Image        string
+	Seccomp      string
+	ProxyName    string
+	ProxyPort    int
+	DownloadDir  string
+	ProcessGuard ProcessGuard
 }
 
 // EngineConnectOptions configures one persistent browser connector.
@@ -80,6 +82,7 @@ func (factory chromeEngineFactory) NewStatelessConnection(
 	config.blockedResources = options.Blocked
 	config.egressPolicy = options.EgressPolicy
 	config.userDataDirOverride = options.DataDir
+	config.processGuard = options.ProcessGuard
 	worker, err := newChromeWorker(ctx, config)
 	if err != nil {
 		return nil, err
@@ -99,9 +102,10 @@ func (factory chromeEngineFactory) NewPersistentLauncher(
 			Runtime:        options.Runtime,
 			Image:          options.Image,
 			SeccompProfile: options.Seccomp,
+			ProcessGuard:   options.ProcessGuard,
 		}), nil
 	}
-	return chromeLauncher{}, nil
+	return chromeLauncher{guard: options.ProcessGuard}, nil
 }
 
 func (factory chromeEngineFactory) NewPersistentConnector(

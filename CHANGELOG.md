@@ -16,11 +16,12 @@ by `go run ./scripts/release-notes`.
 ### Added
 
 - Add `skixx browser engines`, per-command `--engine` selection, and engine-aware `tools check`.
+- Add an internal daemon process guard that cleans up tracked browser processes and containers after an abrupt daemon exit.
 
 ### Changed
 
 - Select hardened container images per browser engine, pin Moli and Obscura release checksums, and enforce engine labels during container reaping.
-- Run Chrome through the shared CDP client; host browser processes use owned process groups and explicit recovery after a hard-killed daemon.
+- Run Chrome through the shared CDP client; host browser processes use owned process groups and the daemon process guard cleans tracked host processes and containers after an abrupt daemon exit.
 
 ### Removed
 

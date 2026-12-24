@@ -65,6 +65,7 @@ type PersistentServiceOptions struct {
 	Isolation            Isolation
 	Policy               RequestPolicy
 	ContainerStopTimeout time.Duration
+	ProcessGuard         ProcessGuard
 	Logger               *slog.Logger
 }
 
@@ -124,7 +125,7 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		service.inspectProcess = defaultInspectProcess
 	}
 	if service.launcher == nil {
-		service.launcher = defaultPersistentLauncher(service.engine)
+		service.launcher = defaultPersistentLauncher(service.engine, options.ProcessGuard)
 	}
 	if service.connector == nil {
 		service.connector = defaultPersistentConnector(service.engine, service.policy)
@@ -147,14 +148,14 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 	return service
 }
 
-func defaultPersistentLauncher(engine Engine) PersistentLauncher {
+func defaultPersistentLauncher(engine Engine, guard ProcessGuard) PersistentLauncher {
 	switch normalizedProfileEngine(engine) {
 	case EngineMoli:
-		return moliLauncher{}
+		return moliLauncher{guard: guard}
 	case EngineObscura:
 		return obscuraUnsupportedLauncher{}
 	default:
-		return chromeLauncher{}
+		return chromeLauncher{guard: guard}
 	}
 }
 

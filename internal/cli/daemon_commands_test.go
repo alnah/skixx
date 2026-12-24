@@ -13,6 +13,23 @@ import (
 	"github.com/alnah/skixx/internal/supervisor"
 )
 
+var runIntegrationSubprocess func([]string) bool
+
+func TestMain(m *testing.M) {
+	args := os.Args[1:]
+	if len(args) == 2 && args[0] == "daemon" && args[1] == "guard" {
+		code := 0
+		if err := Execute(context.Background(), args, os.Stdout, os.Stderr); err != nil {
+			code = 1
+		}
+		os.Exit(code)
+	}
+	if runIntegrationSubprocess != nil && runIntegrationSubprocess(args) {
+		return
+	}
+	os.Exit(m.Run())
+}
+
 func TestDaemonCommandHelpListsStatusAndStop(t *testing.T) {
 	stdout, stderr, err := executeRootCommand("daemon", "--help")
 	if err != nil {

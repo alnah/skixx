@@ -41,6 +41,7 @@ func (factory obscuraEngineFactory) NewStatelessConnection(
 	config.blockedResources = options.Blocked
 	config.egressPolicy = options.EgressPolicy
 	config.userDataDirOverride = options.DataDir
+	config.processGuard = options.ProcessGuard
 	worker, err := newObscuraWorker(ctx, config)
 	if err != nil {
 		return nil, err
@@ -140,6 +141,7 @@ func newObscuraWorker(ctx context.Context, config poolConfig) (*obscuraWorker, e
 	launcher := obscuraLauncher{
 		allowPrivateNetwork: config.egressPolicy != nil && config.egressPolicy.AllowsPrivateNetwork(),
 		proxyURL:            config.proxyURL,
+		guard:               config.processGuard,
 	}
 	result, err := launcher.LaunchBrowser(ctx, LaunchRequest{
 		Engine:     EngineObscura,

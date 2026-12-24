@@ -44,6 +44,7 @@ type Server struct {
 	audit             audit.Recorder
 	proxyEnv          map[string]string
 	runtime           oci.Runtime
+	processGuard      browser.ProcessGuard
 	newBrowserService BrowserServiceFactory
 	newProfileManager func(browser.ManagerOptions) *browser.ProfileManager
 	handlers          map[string]methodHandler
@@ -123,6 +124,7 @@ func NewServer(options ServerOptions) *Server {
 		audit:             options.Audit,
 		proxyEnv:          options.ProxyEnv,
 		runtime:           options.Runtime,
+		processGuard:      options.ProcessGuard,
 		newBrowserService: factory,
 		newProfileManager: options.ManagerFactory,
 		browsers:          make(map[browserServiceKey]*browser.PersistentService),
