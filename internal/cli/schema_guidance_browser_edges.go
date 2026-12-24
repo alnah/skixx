@@ -56,6 +56,18 @@ var schemaGuidanceBrowserEdges = []schemaGuidanceEdge{
 		why:     "select an engine with the capability",
 	},
 	{
+		source:  "browser.page.open",
+		command: "browser.engines",
+		when:    "error browser_capability_unsupported",
+		why:     "review engine capabilities and limits",
+	},
+	{
+		source:  "browser.capture.download",
+		command: "browser.engines",
+		when:    "error browser_capability_unsupported",
+		why:     "pick an engine with download support",
+	},
+	{
 		source:  "browser.session.start",
 		command: "browser.page.open",
 		when:    "always",

@@ -107,6 +107,7 @@ func TestContractSchemaExposesPublicSurface(t *testing.T) {
 		"browser.capture.download",
 		"browser.capture.pdf",
 		"browser.capture.screenshot",
+		"browser.engines",
 		"browser.inspect.accessibility",
 		"browser.inspect.challenge",
 		"browser.inspect.metadata",

@@ -13,6 +13,10 @@ by `go run ./scripts/release-notes`.
 
 ## [Unreleased]
 
+### Added
+
+- Add `skixx browser engines`, per-command `--engine` selection, and engine-aware `tools check`.
+
 ### Fixed
 
 - Count each successful non-dry maintenance command once in the daemon `reaps` metric.

@@ -27,6 +27,7 @@ type requestMetadata struct {
 type browserServiceKey struct {
 	Local  string
 	Global string
+	Engine browser.Engine
 }
 
 func requestMetadataFrom(request *http.Request) requestMetadata {
@@ -88,22 +89,28 @@ func (server *Server) useBrowserProfile(
 	metadata requestMetadata,
 	profile string,
 	autoReap bool,
+	engine browser.Engine,
 	run func(*browser.PersistentService) error,
 ) error {
-	return server.useBrowserWithReap(metadata, profile, autoReap, run)
+	return server.useBrowserWithReap(metadata, profile, autoReap, engine, run)
 }
 
 func (server *Server) useBrowserWithReap(
 	metadata requestMetadata,
 	profile string,
 	autoReap bool,
+	engine browser.Engine,
 	run func(*browser.PersistentService) error,
 ) error {
 	dirs, err := resolveStateDirs(metadata)
 	if err != nil {
 		return err
 	}
-	key := browserServiceKey{Local: dirs.Local, Global: dirs.Global}
+	engine, err = server.resolveBrowserEngine(string(engine))
+	if err != nil {
+		return err
+	}
+	key := browserServiceKey{Local: dirs.Local, Global: dirs.Global, Engine: engine}
 
 	server.browserMu.Lock()
 	defer server.browserMu.Unlock()
@@ -119,7 +126,7 @@ func (server *Server) useBrowserWithReap(
 			}
 			server.managers[key] = manager
 		}
-		service := manager.ServiceForProfile(profile, server.browserEngineOrDefault())
+		service := manager.ServiceForProfile(profile, engine)
 		if service == nil {
 			return errors.New("browser profile service unavailable")
 		}
@@ -132,7 +139,7 @@ func (server *Server) useBrowserWithReap(
 	service := server.browsers[key]
 	if service == nil {
 		service = server.newBrowserService(browser.PersistentServiceOptions{
-			Engine:     server.browserEngineOrDefault(),
+			Engine:     engine,
 			StateDirs:  dirs,
 			BrowserBin: server.browserBin,
 			Lifecycle:  server.lifecycle,
@@ -182,6 +189,29 @@ func (server *Server) browserEngineOrDefault() browser.Engine {
 	return browser.DefaultEngine
 }
 
+func (server *Server) resolveBrowserEngine(raw string) (browser.Engine, error) {
+	engine := browser.Engine(strings.TrimSpace(raw))
+	if engine == "" {
+		engine = server.browserEngineOrDefault()
+	}
+	if _, err := browser.NewEngineRegistry().Descriptor(engine); err != nil {
+		return "", err
+	}
+	return engine, nil
+}
+
+func (server *Server) poolFor(engine browser.Engine) (*browser.Pool, error) {
+	engine, err := server.resolveBrowserEngine(string(engine))
+	if err != nil {
+		return nil, err
+	}
+	pool := server.pools[engine]
+	if pool == nil {
+		return nil, fmt.Errorf("browser pool unavailable for engine %s", engine)
+	}
+	return pool, nil
+}
+
 func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOptions {
 	return browser.ManagerOptions{
 		StateDirs:      dirs,
@@ -210,7 +240,10 @@ func sortedBrowserServiceKeys(services map[browserServiceKey]*browser.Persistent
 		if keys[i].Local != keys[j].Local {
 			return keys[i].Local < keys[j].Local
 		}
-		return keys[i].Global < keys[j].Global
+		if keys[i].Global != keys[j].Global {
+			return keys[i].Global < keys[j].Global
+		}
+		return keys[i].Engine < keys[j].Engine
 	})
 	return keys
 }

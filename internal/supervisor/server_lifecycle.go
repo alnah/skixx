@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -60,13 +61,14 @@ func (server *Server) reapContainerProfile(
 	ctx context.Context,
 	metadata requestMetadata,
 	profile string,
+	engine browser.Engine,
 	options browser.ReapOptions,
 ) (browser.ReapReport, error) {
 	dirs, err := resolveStateDirs(metadata)
 	if err != nil {
 		return browser.ReapReport{}, err
 	}
-	key := browserServiceKey{Local: dirs.Local, Global: dirs.Global}
+	key := browserServiceKey{Local: dirs.Local, Global: dirs.Global, Engine: engine}
 
 	server.browserMu.Lock()
 	defer server.browserMu.Unlock()
@@ -193,8 +195,10 @@ func (server *Server) Close() error {
 		}
 		clear(server.managers)
 		server.browserMu.Unlock()
-		if server.pool != nil {
-			errs = append(errs, server.pool.Close())
+		for _, engine := range sortedEngineKeys(server.pools) {
+			if pool := server.pools[engine]; pool != nil {
+				errs = append(errs, pool.Close())
+			}
 		}
 		for _, manager := range managers {
 			if err := manager.RemoveUnusedNetworks(ctx); err != nil {
@@ -247,6 +251,15 @@ func (server *Server) activeBrowsers() int {
 		active += manager.ActiveBrowsers()
 	}
 	return active
+}
+
+func sortedEngineKeys(pools map[browser.Engine]*browser.Pool) []browser.Engine {
+	engines := make([]browser.Engine, 0, len(pools))
+	for engine := range pools {
+		engines = append(engines, engine)
+	}
+	slices.Sort(engines)
+	return engines
 }
 
 func sortedManagerKeys(managers map[browserServiceKey]*browser.ProfileManager) []browserServiceKey {

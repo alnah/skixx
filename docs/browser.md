@@ -25,7 +25,9 @@ is unavailable, every browser command fails with
 Skixx supports three browser engines: `moli` (default), `obscura`, and
 `chrome`. Select one with `browser.engine` or `--engine`. Skixx never falls
 back to another engine when the selected engine is missing or lacks a
-capability.
+capability. Run `skixx browser engines` to list capabilities, limitations, and
+resolved host binaries. `skixx tools check --engine <name>` probes the selected
+engine binary and reports engine-specific install hints.
 
 Obscura provides stateless stealth page load, screenshot, and raster PDF only.
 It rejects persistent sessions and pages, interaction, accessibility, download,

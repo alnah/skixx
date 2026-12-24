@@ -189,19 +189,24 @@ func decodeCallReplyLimit(body io.Reader, limit int64, result any) error {
 // callReplySentinels maps a daemon wire code to the client sentinel its error
 // wraps. Codes that need their own message shape stay in callReplyError.
 var callReplySentinels = map[string]error{
-	CodeNavigationFailed:            ErrNavigationFailed,
-	CodeEgressBlocked:               egress.ErrBlockedDestination,
-	CodePolicyDenied:                browser.ErrPolicyDenied,
-	CodeApprovalRequired:            browser.ErrApprovalRequired,
-	CodeAuditUnavailable:            audit.ErrUnavailable,
-	CodeBrowserIsolationUnavailable: ErrBrowserIsolationUnavailable,
-	CodeBrowserStateUnavailable:     browser.ErrBrowserStateUnavailable,
-	CodeBrowserStateCorrupt:         browser.ErrBrowserStateCorrupt,
-	CodeSelectorNotFound:            browser.ErrSelectorNotFound,
-	CodeElementNotInteractive:       browser.ErrElementNotInteractive,
-	CodeDownloadTimeout:             browser.ErrDownloadTimeout,
-	CodePageNotFound:                browser.ErrPageNotFound,
-	CodePageLimit:                   browser.ErrPageLimit,
+	CodeNavigationFailed:             ErrNavigationFailed,
+	CodeEgressBlocked:                egress.ErrBlockedDestination,
+	CodePolicyDenied:                 browser.ErrPolicyDenied,
+	CodeApprovalRequired:             browser.ErrApprovalRequired,
+	CodeBrowserEngineUnknown:         browser.ErrEngineUnknown,
+	CodeBrowserEngineNotInstalled:    browser.ErrEngineNotInstalled,
+	CodeBrowserEngineUnavailable:     browser.ErrEngineUnavailable,
+	CodeBrowserCapabilityUnsupported: browser.ErrCapabilityUnsupported,
+	CodeBrowserEngineProfileMismatch: browser.ErrEngineProfileMismatch,
+	CodeAuditUnavailable:             audit.ErrUnavailable,
+	CodeBrowserIsolationUnavailable:  ErrBrowserIsolationUnavailable,
+	CodeBrowserStateUnavailable:      browser.ErrBrowserStateUnavailable,
+	CodeBrowserStateCorrupt:          browser.ErrBrowserStateCorrupt,
+	CodeSelectorNotFound:             browser.ErrSelectorNotFound,
+	CodeElementNotInteractive:        browser.ErrElementNotInteractive,
+	CodeDownloadTimeout:              browser.ErrDownloadTimeout,
+	CodePageNotFound:                 browser.ErrPageNotFound,
+	CodePageLimit:                    browser.ErrPageLimit,
 }
 
 // callReplyError maps a daemon wire code to its client sentinel. Unknown codes

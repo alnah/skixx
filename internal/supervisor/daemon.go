@@ -151,29 +151,12 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 	if engine == "" {
 		engine = browser.DefaultEngine
 	}
-	pool := options.Pool
-	if pool == nil {
-		if isolation == browser.IsolationContainer {
-			pool = browser.NewPool(
-				browser.ResolvePoolSize(0),
-				browser.WithEngine(engine),
-				browser.WithRequestPolicy(policy),
-				browser.WithContainerPool(browser.ContainerPoolOptions{
-					Runtime:             containerRuntime,
-					Image:               browserImage,
-					SeccompProfile:      options.BrowserSeccompProfile,
-					ProxyEnv:            proxyEnv,
-					ProxySeccompProfile: options.BrowserSeccompProfile,
-				}),
-			)
-		} else {
-			pool = browser.NewPool(
-				browser.ResolvePoolSize(0),
-				browser.WithEngine(engine),
-				browser.WithBrowserBin(options.BrowserBin),
-				browser.WithRequestPolicy(policy),
-			)
-		}
+	pools := options.Pools
+	if len(pools) == 0 && options.Pool != nil {
+		pools = map[browser.Engine]*browser.Pool{engine: options.Pool}
+	}
+	if len(pools) == 0 {
+		pools = newDaemonPools(options, isolation, engine, policy, proxyEnv, browserImage, containerRuntime)
 	}
 	server := NewServer(ServerOptions{
 		Version:                options.Version,
@@ -181,7 +164,7 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		StartedAt:              startedAt,
 		Lifecycle:              options.Lifecycle,
 		Logger:                 logger,
-		Pool:                   pool,
+		Pools:                  pools,
 		BrowserBin:             options.BrowserBin,
 		BrowserEngine:          options.BrowserEngine,
 		BrowserBackend:         options.BrowserBackend,
@@ -239,6 +222,48 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 
 	cleanup = false
 	return daemon, nil
+}
+
+func newDaemonPools(
+	options RunOptions,
+	isolation browser.Isolation,
+	defaultEngine browser.Engine,
+	policy browser.RequestPolicy,
+	proxyEnv map[string]string,
+	browserImage string,
+	containerRuntime oci.Runtime,
+) map[browser.Engine]*browser.Pool {
+	descriptors := browser.NewEngineRegistry().List()
+	pools := make(map[browser.Engine]*browser.Pool, len(descriptors))
+	for _, descriptor := range descriptors {
+		engine := descriptor.Engine
+		if isolation == browser.IsolationContainer {
+			pools[engine] = browser.NewPool(
+				browser.ResolvePoolSize(0),
+				browser.WithEngine(engine),
+				browser.WithRequestPolicy(policy),
+				browser.WithContainerPool(browser.ContainerPoolOptions{
+					Runtime:             containerRuntime,
+					Image:               browserImage,
+					SeccompProfile:      options.BrowserSeccompProfile,
+					ProxyEnv:            proxyEnv,
+					ProxySeccompProfile: options.BrowserSeccompProfile,
+				}),
+			)
+			continue
+		}
+		browserBin := ""
+		if engine == defaultEngine {
+			browserBin = options.BrowserBin
+		}
+		pools[engine] = browser.NewPool(
+			browser.ResolvePoolSize(0),
+			browser.WithEngine(engine),
+			browser.WithBrowserBin(browserBin),
+			browser.WithRequestPolicy(policy),
+		)
+	}
+	return pools
 }
 
 // newDaemonHTTPServer builds the daemon HTTP server and cancels active

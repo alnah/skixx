@@ -87,6 +87,12 @@ func invariantCases() []invariantCase {
 			},
 		},
 		{
+			id: "browser.engines",
+			args: func(invariantPaths) []string {
+				return []string{"browser", "engines"}
+			},
+		},
+		{
 			id: "browser.capture.download",
 			args: func(paths invariantPaths) []string {
 				return []string{

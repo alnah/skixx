@@ -18,14 +18,19 @@ func (server *Server) handleBrowserStart(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var status browser.BrowserStatus
-	err := server.useBrowserProfile(metadata, params.Profile, true, func(service *browser.PersistentService) error {
-		var runErr error
-		status, runErr = service.Start(ctx, browser.StartRequest{
-			Scope: params.Scope, Profile: params.Profile, Show: params.Show,
+	err = server.useBrowserProfile(metadata, params.Profile, true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			status, runErr = service.Start(ctx, browser.StartRequest{
+				Scope: params.Scope, Profile: params.Profile, Show: params.Show, Engine: engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -42,12 +47,19 @@ func (server *Server) handleBrowserStop(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var status browser.BrowserStatus
-	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
-		var runErr error
-		status, runErr = service.Stop(ctx, browser.StopRequest{Scope: params.Scope, Profile: params.Profile})
-		return runErr
-	})
+	err = server.useBrowserProfile(metadata, params.Profile, false, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			status, runErr = service.Stop(ctx, browser.StopRequest{
+				Scope: params.Scope, Profile: params.Profile, Engine: engine,
+			})
+			return runErr
+		})
 	if err != nil {
 		return nil, err
 	}
@@ -64,12 +76,19 @@ func (server *Server) handleBrowserStatus(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var status browser.BrowserStatus
-	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
-		var runErr error
-		status, runErr = service.Status(ctx, browser.StatusRequest{Scope: params.Scope, Profile: params.Profile})
-		return runErr
-	})
+	err = server.useBrowserProfile(metadata, params.Profile, false, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			status, runErr = service.Status(ctx, browser.StatusRequest{
+				Scope: params.Scope, Profile: params.Profile, Engine: engine,
+			})
+			return runErr
+		})
 	if err != nil {
 		return nil, err
 	}
@@ -88,15 +107,21 @@ func (server *Server) handleBrowserConnect(
 	if strings.TrimSpace(params.HostPort) == "" {
 		return nil, fmt.Errorf("%w: host_port is required", errInvalidParams)
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var status browser.BrowserStatus
-	err := server.useBrowserProfile(metadata, "", true, func(service *browser.PersistentService) error {
-		var runErr error
-		status, runErr = service.Connect(ctx, browser.ConnectRequest{
-			Scope:    params.Scope,
-			HostPort: params.HostPort,
+	err = server.useBrowserProfile(metadata, "", true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			status, runErr = service.Connect(ctx, browser.ConnectRequest{
+				Scope:    params.Scope,
+				HostPort: params.HostPort,
+				Engine:   engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -115,18 +140,24 @@ func (server *Server) handleBrowserOpen(
 	if strings.TrimSpace(params.URL) == "" {
 		return nil, fmt.Errorf("%w: url is required", errInvalidParams)
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var page browser.PageInfo
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		var runErr error
-		page, runErr = service.OpenPage(ctx, browser.OpenPageRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			URL:         params.URL,
-			Headers:     params.Headers,
-			UserAgent:   params.UserAgent,
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			page, runErr = service.OpenPage(ctx, browser.OpenPageRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				URL:         params.URL,
+				Headers:     params.Headers,
+				UserAgent:   params.UserAgent,
+				Engine:      engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -143,15 +174,21 @@ func (server *Server) handleBrowserPages(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var pages []browser.PageInfo
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		var runErr error
-		pages, runErr = service.ListPages(ctx, browser.SessionRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			pages, runErr = service.ListPages(ctx, browser.SessionRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				Engine:      engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -171,16 +208,22 @@ func (server *Server) handleBrowserSwitch(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var page browser.PageInfo
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		var runErr error
-		page, runErr = service.SwitchPage(ctx, browser.PageSelection{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			page, runErr = service.SwitchPage(ctx, browser.PageSelection{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				Engine:      engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -196,13 +239,19 @@ func (server *Server) handleBrowserClosePage(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		return service.ClosePage(ctx, browser.PageSelection{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			return service.ClosePage(ctx, browser.PageSelection{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				Engine:      engine,
+			})
 		})
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -222,16 +271,22 @@ func (server *Server) handleBrowserClick(
 	if strings.TrimSpace(params.Selector) == "" && strings.TrimSpace(params.A11yID) == "" {
 		return nil, fmt.Errorf("%w: selector or a11y_id is required", errInvalidParams)
 	}
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		return service.Click(ctx, browser.InteractionRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-			Selector:    params.Selector,
-			A11yID:      params.A11yID,
-			Host:        params.Host,
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			return service.Click(ctx, browser.InteractionRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				Selector:    params.Selector,
+				A11yID:      params.A11yID,
+				Host:        params.Host,
+				Engine:      engine,
+			})
 		})
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -250,17 +305,23 @@ func (server *Server) handleBrowserInput(
 	if strings.TrimSpace(params.Selector) == "" && strings.TrimSpace(params.A11yID) == "" {
 		return nil, fmt.Errorf("%w: selector or a11y_id is required", errInvalidParams)
 	}
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		return service.Input(ctx, browser.InputRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-			Selector:    params.Selector,
-			A11yID:      params.A11yID,
-			Text:        params.Text,
-			Host:        params.Host,
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			return service.Input(ctx, browser.InputRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				Selector:    params.Selector,
+				A11yID:      params.A11yID,
+				Text:        params.Text,
+				Host:        params.Host,
+				Engine:      engine,
+			})
 		})
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -283,15 +344,21 @@ func (server *Server) handleBrowserWait(
 	if state != browser.WaitAttached && state != browser.WaitVisible {
 		return nil, fmt.Errorf("%w: invalid wait state", errInvalidParams)
 	}
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		return service.Wait(ctx, browser.WaitRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-			Selector:    params.Selector,
-			State:       state,
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			return service.Wait(ctx, browser.WaitRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				Selector:    params.Selector,
+				State:       state,
+				Engine:      engine,
+			})
 		})
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -307,17 +374,23 @@ func (server *Server) handleBrowserAccessibility(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var tree browser.AccessibilityTree
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		var runErr error
-		tree, runErr = service.AccessibilityTree(ctx, browser.AccessibilityRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-			MaxDepth:    params.MaxDepth,
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			tree, runErr = service.AccessibilityTree(ctx, browser.AccessibilityRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				MaxDepth:    params.MaxDepth,
+				Engine:      engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -333,16 +406,22 @@ func (server *Server) handleBrowserChallenge(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var challenge browser.ManualChallengeResult
-	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		var runErr error
-		challenge, runErr = service.DetectManualChallenge(ctx, browser.ManualChallengeRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			challenge, runErr = service.DetectManualChallenge(ctx, browser.ManualChallengeRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				Engine:      engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -366,19 +445,25 @@ func (server *Server) handleBrowserDownload(
 	if err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var captured browser.CapturedDownload
-	err = server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
-		var runErr error
-		captured, runErr = service.Download(ctx, browser.DownloadRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-			Selector:    params.Selector,
-			Path:        absolutePath,
-			Host:        params.Host,
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, engine,
+		func(service *browser.PersistentService) error {
+			var runErr error
+			captured, runErr = service.Download(ctx, browser.DownloadRequest{
+				ProfileName: params.ProfileName,
+				SessionName: params.SessionName,
+				PageID:      params.PageID,
+				Selector:    params.Selector,
+				Path:        absolutePath,
+				Host:        params.Host,
+				Engine:      engine,
+			})
+			return runErr
 		})
-		return runErr
-	})
 	if err != nil {
 		return nil, err
 	}
@@ -402,21 +487,26 @@ func (server *Server) handleBrowserPrune(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var report browser.ReapReport
-	var err error
 	if server.browserIsolation == browser.IsolationContainer {
-		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, browser.ReapOptions{
+		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, engine, browser.ReapOptions{
 			DryRun:  params.DryRun,
 			Profile: params.Profile,
+			Engine:  engine,
 		})
 	} else {
-		err = server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
-			var runErr error
-			report, runErr = service.Prune(ctx, browser.MaintenanceOptions{
-				Profile: params.Profile, DryRun: params.DryRun,
+		err = server.useBrowserProfile(metadata, params.Profile, false, engine,
+			func(service *browser.PersistentService) error {
+				var runErr error
+				report, runErr = service.Prune(ctx, browser.MaintenanceOptions{
+					Profile: params.Profile, DryRun: params.DryRun, Engine: engine,
+				})
+				return runErr
 			})
-			return runErr
-		})
 	}
 	if err != nil {
 		return nil, err
@@ -441,23 +531,29 @@ func (server *Server) handleBrowserReap(
 			errInvalidParams,
 		)
 	}
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
 	var report browser.ReapReport
-	var err error
 	if server.browserIsolation == browser.IsolationContainer {
-		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, browser.ReapOptions{
+		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, engine, browser.ReapOptions{
 			All:     params.All,
 			DryRun:  params.DryRun,
 			Profile: params.Profile,
+			Engine:  engine,
 		})
 	} else {
-		err = server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
-			var runErr error
-			report, runErr = service.ReapAll(ctx, browser.ReapOptions{
-				All:    params.All,
-				DryRun: params.DryRun,
+		err = server.useBrowserProfile(metadata, params.Profile, false, engine,
+			func(service *browser.PersistentService) error {
+				var runErr error
+				report, runErr = service.ReapAll(ctx, browser.ReapOptions{
+					All:    params.All,
+					DryRun: params.DryRun,
+					Engine: engine,
+				})
+				return runErr
 			})
-			return runErr
-		})
 	}
 	if err != nil {
 		return nil, err

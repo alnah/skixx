@@ -99,6 +99,11 @@ type callErrorSentinelRule struct {
 var callErrorSentinelRules = [...]callErrorSentinelRule{
 	{sentinel: browser.ErrPolicyDenied, code: CodePolicyDenied},
 	{sentinel: browser.ErrApprovalRequired, code: CodeApprovalRequired},
+	{sentinel: browser.ErrEngineUnknown, code: CodeBrowserEngineUnknown},
+	{sentinel: browser.ErrEngineNotInstalled, code: CodeBrowserEngineNotInstalled},
+	{sentinel: browser.ErrCapabilityUnsupported, code: CodeBrowserCapabilityUnsupported},
+	{sentinel: browser.ErrEngineProfileMismatch, code: CodeBrowserEngineProfileMismatch},
+	{sentinel: browser.ErrEngineUnavailable, code: CodeBrowserEngineUnavailable},
 	{sentinel: audit.ErrUnavailable, code: CodeAuditUnavailable},
 	{sentinel: ErrBrowserIsolationUnavailable, code: CodeBrowserIsolationUnavailable},
 	{sentinel: browser.ErrBrowserStateCorrupt, code: CodeBrowserStateCorrupt},

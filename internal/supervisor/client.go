@@ -286,6 +286,7 @@ func (client *Client) FetchRenderedPage(
 		MaxBytes:  request.MaxBytes,
 		Headers:   request.Headers,
 		UserAgent: request.UserAgent,
+		Engine:    string(request.Engine),
 	}, &result); err != nil {
 		return browser.LoadedPage{}, err
 	}

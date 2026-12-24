@@ -98,6 +98,12 @@ var schemaGuidanceDiscoveryEdges = []schemaGuidanceEdge{
 		why:     "--render needs the browser, set browser.isolation=host",
 	},
 	{
+		source:  "tools.check",
+		command: "browser.engines",
+		when:    "always",
+		why:     "review engine binaries, capabilities, and limits",
+	},
+	{
 		source:  "web.fetch",
 		command: "web.fetch --max-text-bytes",
 		when:    "item.truncated is true",

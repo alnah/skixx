@@ -54,7 +54,10 @@ func newBrowserInteractClickCommand(
 			addBrowserA11yIDFlag(cmd, &a11yID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			request := browser.InteractionRequest{PageID: pageID, A11yID: a11yID, Host: host}
+			request := browser.InteractionRequest{
+				PageID: pageID, A11yID: a11yID, Host: host,
+				Engine: selectedRequestEngine(rootOptions),
+			}
 			if len(args) > 0 {
 				request.Selector = args[0]
 			}
@@ -87,7 +90,10 @@ func newBrowserInteractTypeCommand(
 			addBrowserA11yIDFlag(cmd, &a11yID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			request := browser.InputRequest{PageID: pageID, A11yID: a11yID, Host: host}
+			request := browser.InputRequest{
+				PageID: pageID, A11yID: a11yID, Host: host,
+				Engine: selectedRequestEngine(rootOptions),
+			}
 			if len(args) > 1 {
 				request.Selector = args[0]
 				request.Text = args[1]
@@ -161,6 +167,7 @@ func newBrowserInteractWaitCommand(
 		run: func(ctx context.Context, args []string) (any, error) {
 			request := browser.WaitRequest{
 				PageID: flags.pageID, Selector: args[0], State: browser.WaitState(flags.state),
+				Engine: selectedRequestEngine(rootOptions),
 			}
 			if err := resolve().Wait(ctx, request); err != nil {
 				return nil, nameWaitFailure(ctx, request, err)

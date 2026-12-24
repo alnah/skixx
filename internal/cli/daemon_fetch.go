@@ -28,6 +28,7 @@ func (fetcher supervisorBrowserFetcher) FetchRenderedPage(
 	page, err := fetcher.client.FetchRenderedPage(ctx, browser.PageRequest{
 		URL:      request.URL,
 		MaxBytes: request.MaxBytes,
+		Engine:   request.Engine,
 	})
 	if err != nil {
 		return webfetch.BrowserResponse{}, err

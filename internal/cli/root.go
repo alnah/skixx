@@ -24,6 +24,8 @@ type rootFlags struct {
 	ConfigPath    string
 	AppliedConfig config.FieldSet
 	Verbose       bool
+
+	browserEngineSelected bool
 }
 
 // terminalFlags holds the global terminal interaction flags shared by every
@@ -87,6 +89,8 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := loadConfigBeforeExecution(cmd, options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
+			options.browserEngineSelected = commandFlagChanged(cmd, browserEngineFlagName) ||
+				options.AppliedConfig.BrowserEngine
 			if _, err := parseBrowserEngine(options.Runtime.BrowserEngine); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
@@ -234,19 +238,20 @@ func loadConfigBeforeExecution(cmd *cobra.Command, options *rootFlags) error {
 	if err != nil {
 		return newConfigLoadError(options.ConfigPath, err)
 	}
-	applyConfigSettings(cmd.Root(), options, fileConfig)
+	applyConfigSettings(cmd, options, fileConfig)
 	return nil
 }
 
-func applyConfigSettings(root *cobra.Command, options *rootFlags, fileConfig config.FileConfig) {
-	merged, applied := config.MergeFileConfig(options.Runtime, fileConfig, changedPersistentConfigFields(root))
+func applyConfigSettings(cmd *cobra.Command, options *rootFlags, fileConfig config.FileConfig) {
+	merged, applied := config.MergeFileConfig(options.Runtime, fileConfig, changedConfigFields(cmd))
 	options.Runtime = merged
 	options.AppliedConfig = applied
 }
 
-func changedPersistentConfigFields(root *cobra.Command) config.FieldSet {
+func changedConfigFields(cmd *cobra.Command) config.FieldSet {
+	root := cmd.Root()
 	return config.FieldSet{
-		BrowserEngine: persistentFlagChanged(root, "engine"),
+		BrowserEngine: commandFlagChanged(cmd, browserEngineFlagName),
 		Timeout:       persistentFlagChanged(root, "timeout"),
 		Limit:         persistentFlagChanged(root, limitFlagName),
 		MaxBytes:      persistentFlagChanged(root, "max-bytes"),
@@ -254,6 +259,22 @@ func changedPersistentConfigFields(root *cobra.Command) config.FieldSet {
 		RetryBase:     persistentFlagChanged(root, "retry-base"),
 		RetryMax:      persistentFlagChanged(root, "retry-max"),
 	}
+}
+
+func commandFlagChanged(cmd *cobra.Command, name string) bool {
+	if cmd == nil {
+		return false
+	}
+	if flag := cmd.Flags().Lookup(name); flag != nil {
+		return flag.Changed
+	}
+	if flag := cmd.InheritedFlags().Lookup(name); flag != nil {
+		return flag.Changed
+	}
+	if flag := cmd.Root().PersistentFlags().Lookup(name); flag != nil {
+		return flag.Changed
+	}
+	return false
 }
 
 func persistentFlagChanged(root *cobra.Command, name string) bool {

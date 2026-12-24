@@ -30,17 +30,18 @@ import (
 
 // Dependencies contains the narrow services the CLI orchestrates.
 type Dependencies struct {
-	WebSearch     WebSearchService
-	WebFetch      WebFetchService
-	YouTube       YouTubeService
-	YTDLP         YTDLPService
-	Podcast       PodcastService
-	PodcastAudio  PodcastAudioService
-	PDF2Text      PDF2TextService
-	Audio         AudioService
-	Transcription TranscriptionService
-	Tools         ToolsService
-	Browser       BrowserService
+	WebSearch      WebSearchService
+	WebFetch       WebFetchService
+	YouTube        YouTubeService
+	YTDLP          YTDLPService
+	Podcast        PodcastService
+	PodcastAudio   PodcastAudioService
+	PDF2Text       PDF2TextService
+	Audio          AudioService
+	Transcription  TranscriptionService
+	Tools          ToolsService
+	Browser        BrowserService
+	BrowserEngines BrowserEngineService
 }
 
 // WebSearchService searches web, image, and video indexes.
@@ -108,6 +109,29 @@ type TranscriptionService interface {
 // ToolsService reports external tool status.
 type ToolsService interface {
 	Doctor(context.Context, tools.DoctorOptions) (tools.DoctorReport, error)
+}
+
+// BrowserEngineCatalog is the engine registry plus resolved host binaries.
+type BrowserEngineCatalog struct {
+	Default browser.Engine
+	Engines []BrowserEngineInfo
+}
+
+// BrowserEngineInfo describes one engine, its capabilities, and host binary.
+type BrowserEngineInfo struct {
+	Engine       browser.Engine
+	Default      bool
+	Capabilities browser.EngineCapabilities
+	Limitations  []string
+	Image        string
+	Path         string
+	Source       string
+	Version      string
+}
+
+// BrowserEngineService lists supported engines without starting the daemon.
+type BrowserEngineService interface {
+	Engines(context.Context) (BrowserEngineCatalog, error)
 }
 
 // BrowserService exposes stable browser capabilities without Rod details.
@@ -196,6 +220,11 @@ func (deps *Dependencies) resolveBrowserCapture() BrowserCaptureService {
 	return deps.Browser
 }
 
+// resolveBrowserEngines returns the injected engine catalog service.
+func (deps *Dependencies) resolveBrowserEngines() BrowserEngineService {
+	return deps.BrowserEngines
+}
+
 type defaultDependencyOptions struct {
 	Limits                 limits.Options
 	NoInput                bool
@@ -279,6 +308,9 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 	if deps.Browser == nil {
 		deps.Browser = runtime.set.Browser
 	}
+	if deps.BrowserEngines == nil {
+		deps.BrowserEngines = runtime.set.BrowserEngines
+	}
 }
 
 func (runtime *defaultDependencyRuntime) closeDependencies() error {
@@ -353,12 +385,16 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 			TranscriptMaxBytes: options.Limits.MaxBytes,
 			TranscriptTimeout:  options.Limits.Timeout,
 		}),
-		PodcastAudio:     podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
-		PDF2Text:         pdf2TextAdapter{},
-		Audio:            audio.NewPreparer(audio.PreparerOptions{}),
-		Transcription:    newTranscriptionRouter(credentials, retryingHTTPClient),
-		Tools:            toolsAdapter{},
-		Browser:          supervisorClient,
+		PodcastAudio:  podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
+		PDF2Text:      pdf2TextAdapter{},
+		Audio:         audio.NewPreparer(audio.PreparerOptions{}),
+		Transcription: newTranscriptionRouter(credentials, retryingHTTPClient),
+		Tools:         toolsAdapter{},
+		Browser:       supervisorClient,
+		BrowserEngines: browserEngineCatalogService{
+			engine:       browser.Engine(options.BrowserEngine),
+			explicitPath: options.BrowserBin,
+		},
 		supervisorClient: supervisorClient,
 	}
 }
@@ -499,7 +535,8 @@ func dependenciesComplete(deps Dependencies) bool {
 		deps.Audio != nil &&
 		deps.Transcription != nil &&
 		deps.Tools != nil &&
-		deps.Browser != nil
+		deps.Browser != nil &&
+		deps.BrowserEngines != nil
 }
 
 type pdf2TextAdapter struct{}

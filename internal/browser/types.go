@@ -154,6 +154,7 @@ type PageRequest struct {
 	MaxBytes  int64
 	Headers   map[string]string
 	UserAgent string
+	Engine    Engine
 }
 
 // LoadedPage is the rendered HTML returned by a browser worker together with
@@ -197,6 +198,7 @@ type CaptureRequest struct {
 	ProfileName string
 	SessionName string
 	PageID      string
+	Engine      Engine
 }
 
 // ScreenshotRequest describes a rendered page screenshot operation. An empty
@@ -223,6 +225,7 @@ type StateDirs struct {
 type MaintenanceOptions struct {
 	Profile string
 	DryRun  bool
+	Engine  Engine
 }
 
 // ReapOptions configures one maintenance pass. All also kills verified stale
@@ -231,6 +234,7 @@ type ReapOptions struct {
 	All     bool
 	DryRun  bool
 	Profile string
+	Engine  Engine
 }
 
 // ProcessIdentity identifies a launched browser process for safe reaping.
@@ -259,24 +263,28 @@ type StartRequest struct {
 	Scope   string
 	Profile string
 	Show    bool
+	Engine  Engine
 }
 
 // StopRequest describes a persistent browser stop request.
 type StopRequest struct {
 	Scope   string
 	Profile string
+	Engine  Engine
 }
 
 // StatusRequest describes a persistent browser status request.
 type StatusRequest struct {
 	Scope   string
 	Profile string
+	Engine  Engine
 }
 
 // ConnectRequest describes an external browser debugger connection request.
 type ConnectRequest struct {
 	Scope    string
 	HostPort string
+	Engine   Engine
 }
 
 // BrowserStatus describes persistent browser state for JSON output.
@@ -326,12 +334,14 @@ type OpenPageRequest struct {
 	URL         string
 	Headers     map[string]string
 	UserAgent   string
+	Engine      Engine
 }
 
 // SessionRequest selects a persistent browser session.
 type SessionRequest struct {
 	ProfileName string
 	SessionName string
+	Engine      Engine
 }
 
 // PageSelection selects a persistent browser page.
@@ -339,6 +349,7 @@ type PageSelection struct {
 	ProfileName string
 	SessionName string
 	PageID      string
+	Engine      Engine
 }
 
 // PageInfo describes a persistent browser page for JSON output. Status is the
@@ -362,6 +373,7 @@ type InteractionRequest struct {
 	Selector    string
 	A11yID      string
 	Host        string
+	Engine      Engine
 }
 
 // InputRequest describes a selector text input action. A11yID replaces
@@ -374,6 +386,7 @@ type InputRequest struct {
 	A11yID      string
 	Text        string
 	Host        string
+	Engine      Engine
 }
 
 // WaitState identifies a manual wait condition.
@@ -393,6 +406,7 @@ type WaitRequest struct {
 	PageID      string
 	Selector    string
 	State       WaitState
+	Engine      Engine
 }
 
 // AccessibilityRequest describes accessibility tree extraction. MaxDepth zero
@@ -402,6 +416,7 @@ type AccessibilityRequest struct {
 	SessionName string
 	PageID      string
 	MaxDepth    int
+	Engine      Engine
 }
 
 // AccessibilityTree is a stable accessibility snapshot of unignored nodes.
@@ -453,6 +468,7 @@ type DownloadRequest struct {
 	Selector    string
 	Path        string
 	Host        string
+	Engine      Engine
 }
 
 // CapturedDownload describes a file written from browser download bytes.
@@ -503,6 +519,7 @@ type ManualChallengeRequest struct {
 	ProfileName string
 	SessionName string
 	PageID      string
+	Engine      Engine
 }
 
 // ManualChallengeResult reports challenge state without solving it.

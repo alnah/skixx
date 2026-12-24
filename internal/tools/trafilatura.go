@@ -135,7 +135,7 @@ func checkTrafilatura(ctx context.Context, runner Runner, platform Platform) Too
 }
 
 func missingTrafilaturaStatus(platform Platform) ToolStatus {
-	return missingStatus(ToolTrafilatura, installHints(ToolTrafilatura, platform, nil))
+	return missingStatus(ToolTrafilatura, installHints(ToolTrafilatura, platform, "", nil))
 }
 
 func trafilaturaVenvCandidates() []string {

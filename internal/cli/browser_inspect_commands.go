@@ -62,6 +62,7 @@ func newBrowserInspectAccessibilityCommand(
 				SessionName: flags.Session,
 				PageID:      flags.PageID,
 				MaxDepth:    maxDepth,
+				Engine:      selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err
@@ -118,6 +119,7 @@ func newBrowserInspectChallengeCommand(
 				ProfileName: flags.Profile,
 				SessionName: flags.Session,
 				PageID:      flags.PageID,
+				Engine:      selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err
@@ -152,7 +154,7 @@ func newBrowserInspectMetadataCommand(
 			metadata, err := resolve().ResponseMetadata(ctx, browser.ResponseMetadataRequest{
 				URL:            firstBrowserURL(args),
 				MaxHeaderBytes: maxHeaderBytes,
-				CaptureRequest: captureRequest(flags),
+				CaptureRequest: captureRequest(flags, selectedRequestEngine(rootOptions)),
 			})
 			if err != nil {
 				return nil, err

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alnah/skixx/internal/browser"
 	"github.com/alnah/skixx/internal/content"
 	"github.com/alnah/skixx/internal/egress"
 	"github.com/alnah/skixx/internal/extract"
@@ -43,6 +44,7 @@ type Request struct {
 	Extractor   extract.Mode
 	MaxBytes    int64
 	Timeout     time.Duration
+	Engine      browser.Engine
 }
 
 // BrowserRequest describes one rendered-page fetch operation.
@@ -50,6 +52,7 @@ type BrowserRequest struct {
 	URL      string
 	MaxBytes int64
 	Timeout  time.Duration
+	Engine   browser.Engine
 }
 
 // BrowserResponse contains rendered page HTML, the navigation status, and the
@@ -166,6 +169,7 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 		URL:      request.URL,
 		MaxBytes: request.MaxBytes,
 		Timeout:  request.Timeout,
+		Engine:   request.Engine,
 	})
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)

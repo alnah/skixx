@@ -1208,25 +1208,25 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 8: `browser engines`, tools check, and CLI surfaces
 
-- [ ] Red test: `browser engines` returns Moli, Obscura, Chrome, default Moli, capabilities, limitations.
-- [ ] Red test: `browser engines` output has no secrets and no host paths beyond resolved binary.
-- [ ] Red test: `--engine` works on every browser command and `web fetch --render`.
-- [ ] Red test: invalid `--engine` returns `browser_engine_unknown` before daemon call.
-- [ ] Red test: `--engine` overrides config for one invocation only.
-- [ ] Red test: `tools check` probes configured engine binary and reports engine-specific install hints.
-- [ ] Red test: `web fetch --raw` continues to download direct URLs without browser engine.
-- [ ] Red test: `browser capture download` Obscura error includes hint to `web fetch --raw`.
-- [ ] Add `BrowserEngineService` to `internal/cli/dependencies.go`.
-- [ ] Add `internal/cli/browser_engines_commands.go`.
-- [ ] Add `--engine` persistent flag on browser group and `web fetch --render`.
-- [ ] Add engine fields to daemon request params and client calls.
-- [ ] Add `Engine` support to doctor options and `ToolBrowser` with legacy input alias.
-- [ ] Update catalog, help, schema, and goldens for all new flags and commands.
-- [ ] Update `internal/cli/schema_guidance_browser_*.go`.
-- [ ] Update `internal/cli/catalog.go` and contract tests.
-- [ ] Run `go test ./internal/cli ./internal/tools ./internal/supervisor`.
-- [ ] Run `make quick`.
-- [ ] Run `make docs-check`.
+- [x] Red test: `browser engines` returns Moli, Obscura, Chrome, default Moli, capabilities, limitations.
+- [x] Red test: `browser engines` output has no secrets and no host paths beyond resolved binary.
+- [x] Red test: `--engine` works on every browser command and `web fetch --render`.
+- [x] Red test: invalid `--engine` returns `browser_engine_unknown` before daemon call.
+- [x] Red test: `--engine` overrides config for one invocation only.
+- [x] Red test: `tools check` probes configured engine binary and reports engine-specific install hints.
+- [x] Red test: `web fetch --raw` continues to download direct URLs without browser engine.
+- [x] Red test: `browser capture download` Obscura error includes hint to `web fetch --raw`.
+- [x] Add `BrowserEngineService` to `internal/cli/dependencies.go`.
+- [x] Add `internal/cli/browser_engines_commands.go`.
+- [x] Add `--engine` persistent flag on browser group and `web fetch --render`.
+- [x] Add engine fields to daemon request params and client calls.
+- [x] Add `Engine` support to doctor options and `ToolBrowser` with legacy input alias.
+- [x] Update catalog, help, schema, and goldens for all new flags and commands.
+- [x] Update `internal/cli/schema_guidance_browser_*.go`.
+- [x] Update `internal/cli/catalog.go` and contract tests.
+- [x] Run `go test ./internal/cli ./internal/tools ./internal/supervisor`.
+- [x] Run `make quick`.
+- [x] Run `make docs-check`.
 - [ ] Commit as `feat: expose browser engine selection`.
 
 ### Phase 9: container images, security, and defaults

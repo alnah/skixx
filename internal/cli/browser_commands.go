@@ -41,7 +41,14 @@ type browserCommand struct {
 // addBrowserCommand wires the browser command groups below root.
 func addBrowserCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
 	browserCmd := newCommandGroup("browser", "Run browser operations")
+	browserCmd.PersistentFlags().StringVar(
+		&rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagName,
+		rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagUsage,
+	)
 	browserCmd.AddCommand(
+		newBrowserEnginesCommand(rootOptions, deps.resolveBrowserEngines, catalog),
 		newBrowserSessionGroup(rootOptions, deps.resolveBrowserSession, catalog),
 		newBrowserPageGroup(rootOptions, deps.resolveBrowserPage, catalog),
 		newBrowserInteractGroup(rootOptions, deps.resolveBrowserInteraction, catalog),

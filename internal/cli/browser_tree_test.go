@@ -13,6 +13,7 @@ import (
 
 // browserTreePaths lists every public browser command path of the target tree.
 var browserTreePaths = [][]string{
+	{"browser", "engines"},
 	{"browser", "session", "start"},
 	{"browser", "session", "stop"},
 	{"browser", "session", "status"},

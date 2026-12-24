@@ -11,14 +11,16 @@ type ToolName string
 
 // External tool names checked by doctor.
 const (
-	ToolYTDLP       ToolName = "yt-dlp"
-	ToolFFmpeg      ToolName = "ffmpeg"
-	ToolFFprobe     ToolName = "ffprobe"
-	ToolPDFToText   ToolName = "pdftotext"
-	ToolPDFInfo     ToolName = "pdfinfo"
-	ToolOCRMyPDF    ToolName = "ocrmypdf"
-	ToolTesseract   ToolName = "tesseract"
-	ToolChromium    ToolName = "chromium"
+	ToolYTDLP     ToolName = "yt-dlp"
+	ToolFFmpeg    ToolName = "ffmpeg"
+	ToolFFprobe   ToolName = "ffprobe"
+	ToolPDFToText ToolName = "pdftotext"
+	ToolPDFInfo   ToolName = "pdfinfo"
+	ToolOCRMyPDF  ToolName = "ocrmypdf"
+	ToolTesseract ToolName = "tesseract"
+	ToolBrowser   ToolName = "browser"
+	// ToolChromium is the legacy name of ToolBrowser. --tool chromium remains an input alias.
+	ToolChromium    ToolName = ToolBrowser
 	ToolTrafilatura ToolName = "trafilatura"
 )
 
@@ -31,13 +33,16 @@ func AllToolNames() []ToolName {
 	for _, spec := range specs {
 		names = append(names, spec.name)
 	}
-	return append(names, ToolTrafilatura, ToolChromium)
+	return append(names, ToolTrafilatura, ToolBrowser)
 }
 
 // ParseToolName returns the canonical tool name for name and reports whether
 // name is a known external tool. Matching is exact: no trimming, no case
 // folding.
 func ParseToolName(name string) (ToolName, bool) {
+	if name == "chromium" {
+		return ToolBrowser, true
+	}
 	for _, tool := range AllToolNames() {
 		if tool == ToolName(name) {
 			return tool, true

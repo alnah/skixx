@@ -47,6 +47,8 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 				OnlyTools:                  selectedTools,
 				Platform:                   tools.Platform{OS: runtime.GOOS},
 				Browser: tools.BrowserDoctorOptions{
+					Engine:                   rootOptions.Runtime.BrowserEngine,
+					ExplicitPath:             rootOptions.Runtime.BrowserBin,
 					SearchCommonInstallPaths: true,
 				},
 			}
@@ -67,6 +69,12 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 	}
 	checkCmd.Flags().StringVar(&options.ToolsDir, "tools-dir", "", "directory containing user-local tool binaries")
 	checkCmd.Flags().StringArrayVar(&options.Tools, "tool", nil, "external tool to check; repeat for several tools")
+	checkCmd.Flags().StringVar(
+		&rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagName,
+		rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagUsage,
+	)
 	attachCommandSpec(catalog, checkCmd, newToolsCheckCommandSpec())
 
 	toolsCmd.AddCommand(checkCmd)
@@ -143,6 +151,7 @@ func newToolsCheckCommandSpec() CommandSpec {
 		Flags: []FlagSpec{
 			{Name: "tools-dir", Type: "string", Description: "directory containing user-local tool binaries"},
 			{Name: "tool", Type: "stringArray", Description: "external tool to check; repeat for several tools"},
+			{Name: browserEngineFlagName, Type: "string", Description: browserEngineFlagUsage},
 		},
 		ExitCodes: standardExitCodes(),
 	}

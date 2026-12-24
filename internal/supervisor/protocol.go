@@ -130,6 +130,7 @@ type FetchRenderedParams struct {
 	MaxBytes  int64             `json:"max_bytes,omitempty"`
 	Headers   map[string]string `json:"headers,omitempty"`
 	UserAgent string            `json:"user_agent,omitempty"`
+	Engine    string            `json:"engine,omitempty"`
 }
 
 // FetchRenderedResult contains one rendered page with its navigation status and
@@ -211,6 +212,7 @@ type RunOptions struct {
 	LogPath                string
 	LogMaxBytes            int64
 	Pool                   *browser.Pool
+	Pools                  map[browser.Engine]*browser.Pool
 	Audit                  audit.Recorder
 	// OCIRuntime bypasses container runtime selection when set.
 	OCIRuntime oci.Runtime
@@ -231,6 +233,7 @@ type ServerOptions struct {
 	Lifecycle                browser.LifecycleOptions
 	Logger                   *slog.Logger
 	Pool                     *browser.Pool
+	Pools                    map[browser.Engine]*browser.Pool
 	BrowserBin               string
 	BrowserEngine            string
 	BrowserBackend           string

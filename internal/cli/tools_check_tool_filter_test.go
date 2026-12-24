@@ -17,7 +17,7 @@ var toolsCheckToolNames = []string{
 	"ocrmypdf",
 	"tesseract",
 	"trafilatura",
-	"chromium",
+	"browser",
 }
 
 func TestToolsCheckToolFlagSelectsOnlyNamedTool(t *testing.T) {

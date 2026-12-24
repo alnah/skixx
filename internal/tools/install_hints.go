@@ -2,7 +2,12 @@ package tools
 
 import "strings"
 
-func installHints(name ToolName, platform Platform, missingLanguages []string) []string {
+func installHints(
+	name ToolName,
+	platform Platform,
+	engine string,
+	missingLanguages []string,
+) []string {
 	osName := strings.ToLower(platform.OS)
 	switch name {
 	case ToolYTDLP:
@@ -15,8 +20,8 @@ func installHints(name ToolName, platform Platform, missingLanguages []string) [
 		return ocrMyPDFHints(osName)
 	case ToolTesseract:
 		return tesseractHints(osName, missingLanguages)
-	case ToolChromium:
-		return chromiumHints(osName)
+	case ToolBrowser:
+		return browserHints(engine, osName)
 	case ToolTrafilatura:
 		return trafilaturaHints()
 	}
@@ -84,14 +89,27 @@ func tesseractHints(osName string, missingLanguages []string) []string {
 	return []string{"install tesseract OCR language packages" + languageSuffix + " with apt, dnf, snap, or nix"}
 }
 
+func browserHints(engine string, osName string) []string {
+	switch engine {
+	case "moli":
+		return []string{"install Moli, place moli on PATH, or set SKIXX_BROWSER_BIN"}
+	case "obscura":
+		return []string{"install Obscura, place obscura on PATH, or set SKIXX_BROWSER_BIN"}
+	case "chrome":
+		return chromiumHints(osName)
+	default:
+		return []string{"select moli, obscura, or chrome with browser.engine or --engine"}
+	}
+}
+
 func chromiumHints(osName string) []string {
 	if osName == "darwin" {
-		return []string{"install Chromium or Chrome with brew, macports/port, or nix, or set ROD_BROWSER_BIN"}
+		return []string{"install Chromium or Chrome with brew, macports/port, or nix, or set SKIXX_BROWSER_BIN"}
 	}
 	if osName == "windows" {
-		return []string{"install Chromium, Chrome, or Edge with winget, scoop, or choco, or set ROD_BROWSER_BIN"}
+		return []string{"install Chromium, Chrome, or Edge with winget, scoop, or choco, or set SKIXX_BROWSER_BIN"}
 	}
-	return []string{"install chromium, google-chrome, or edge with apt, dnf, snap, or nix, or set ROD_BROWSER_BIN"}
+	return []string{"install chromium, google-chrome, or edge with apt, dnf, snap, or nix, or set SKIXX_BROWSER_BIN"}
 }
 
 func trafilaturaHints() []string {

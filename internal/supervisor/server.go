@@ -34,7 +34,7 @@ type Server struct {
 	clock             func() time.Time
 	lifecycle         browser.LifecycleOptions
 	logger            *slog.Logger
-	pool              *browser.Pool
+	pools             map[browser.Engine]*browser.Pool
 	browserBin        string
 	browserEngine     string
 	browserImage      string
@@ -100,6 +100,12 @@ func NewServer(options ServerOptions) *Server {
 		}
 	}
 	callCtx, cancelCalls := context.WithCancel(context.Background())
+	pools := make(map[browser.Engine]*browser.Pool, len(options.Pools)+1)
+	for engine, pool := range options.Pools {
+		if pool != nil {
+			pools[engine] = pool
+		}
+	}
 	server := &Server{
 		version:           options.Version,
 		token:             options.Token,
@@ -107,7 +113,7 @@ func NewServer(options ServerOptions) *Server {
 		clock:             clock,
 		lifecycle:         options.Lifecycle,
 		logger:            logger,
-		pool:              options.Pool,
+		pools:             pools,
 		browserBin:        options.BrowserBin,
 		browserEngine:     options.BrowserEngine,
 		browserImage:      options.BrowserImage,
@@ -128,6 +134,9 @@ func NewServer(options ServerOptions) *Server {
 		callCtx:           callCtx,
 		cancelCalls:       cancelCalls,
 		shutdownCh:        make(chan struct{}),
+	}
+	if options.Pool != nil {
+		server.pools[server.browserEngineOrDefault()] = options.Pool
 	}
 	if server.newProfileManager == nil {
 		server.newProfileManager = browser.NewManager
@@ -306,15 +315,21 @@ func (server *Server) handleFetchRendered(
 	if strings.TrimSpace(params.URL) == "" {
 		return nil, fmt.Errorf("%w: url is required", errInvalidParams)
 	}
-	if server.pool == nil {
-		return nil, errors.New("browser pool unavailable")
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
+	pool, err := server.poolFor(engine)
+	if err != nil {
+		return nil, err
 	}
 
-	page, err := server.pool.FetchRenderedPage(ctx, browser.PageRequest{
+	page, err := pool.FetchRenderedPage(ctx, browser.PageRequest{
 		URL:       params.URL,
 		MaxBytes:  params.MaxBytes,
 		Headers:   params.Headers,
 		UserAgent: params.UserAgent,
+		Engine:    engine,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("fetch rendered page: %w", err)

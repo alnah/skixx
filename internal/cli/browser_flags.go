@@ -10,9 +10,11 @@ import (
 )
 
 const (
-	browserScopeAuto   = "auto"
-	browserScopeLocal  = "local"
-	browserScopeGlobal = "global"
+	browserEngineFlagName  = "engine"
+	browserEngineFlagUsage = "browser engine: moli, obscura, chrome"
+	browserScopeAuto       = "auto"
+	browserScopeLocal      = "local"
+	browserScopeGlobal     = "global"
 )
 
 // browserScopeRefusal explains why a command publishes --scope without
@@ -73,6 +75,19 @@ func addBrowserHostFlag(cmd *cobra.Command, host *string) {
 // addBrowserA11yIDFlag registers the accessibility node target flag.
 func addBrowserA11yIDFlag(cmd *cobra.Command, a11yID *string) {
 	cmd.Flags().StringVar(a11yID, browserA11yIDFlagName, "", browserA11yIDFlagUsage)
+}
+
+// selectedRequestEngine returns the engine selected for this invocation, or
+// empty when the daemon default applies.
+func selectedRequestEngine(options *rootFlags) browser.Engine {
+	if options == nil || !options.browserEngineSelected {
+		return ""
+	}
+	engine, err := parseBrowserEngine(options.Runtime.BrowserEngine)
+	if err != nil {
+		return browser.Engine(strings.TrimSpace(options.Runtime.BrowserEngine))
+	}
+	return engine
 }
 
 // parseBrowserEngine validates one browser engine value and returns it.
@@ -159,19 +174,21 @@ func requireBrowserOutputFile(id CommandID, path string) error {
 
 // captureRequest builds the persistent page selection carried by every capture
 // request; a URL-less capture uses it to target the live page.
-func captureRequest(flags browserSessionFlags) browser.CaptureRequest {
+func captureRequest(flags browserSessionFlags, engine browser.Engine) browser.CaptureRequest {
 	return browser.CaptureRequest{
 		ProfileName: flags.Profile,
 		SessionName: flags.Session,
 		PageID:      flags.PageID,
+		Engine:      engine,
 	}
 }
 
 // pageSelection builds the page selection shared by page commands.
-func pageSelection(flags browserSessionFlags, pageID string) browser.PageSelection {
+func pageSelection(flags browserSessionFlags, pageID string, engine browser.Engine) browser.PageSelection {
 	return browser.PageSelection{
 		ProfileName: flags.Profile,
 		SessionName: flags.Session,
 		PageID:      pageID,
+		Engine:      engine,
 	}
 }

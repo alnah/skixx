@@ -39,14 +39,14 @@ func outputKindCommands(t *testing.T) map[CommandID]outputKindSchemaCommand {
 	return commands
 }
 
-// TestSchemaPublishesOutputKindForEveryCommand requires every one of the 40
+// TestSchemaPublishesOutputKindForEveryCommand requires every one of the 41
 // public commands to publish output_kind, so callers know whether the success
 // invariant applies. Documents such as version, schema, and tools check are
 // not data commands, while web search stays a pack.
 func TestSchemaPublishesOutputKindForEveryCommand(t *testing.T) {
 	commands := outputKindCommands(t)
-	if len(commands) != 40 {
-		t.Fatalf("schema commands = %d, want 40", len(commands))
+	if len(commands) != 41 {
+		t.Fatalf("schema commands = %d, want 41", len(commands))
 	}
 
 	known := map[string]bool{"pack": true, "document": true, "artifact": true}
