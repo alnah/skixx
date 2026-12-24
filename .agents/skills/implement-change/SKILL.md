@@ -17,7 +17,7 @@ Use `plan-change` first when the problem, decision, or design is open. Use `veri
 ## Protocol
 
 1. Read `AGENTS.md`, the approved plan, relevant ADR, design note, and `docs/quality/testing.md`.
-2. Read `docs/agents/go-repos.md` before relying on Go language, stdlib, or toolchain behavior.
+2. Read `docs/agents/go-repos.md` before relying on Go language, stdlib, toolchain, external tool, or browser engine behavior.
 3. Start the local gate from a clean working tree and commit:
 
 ```sh
