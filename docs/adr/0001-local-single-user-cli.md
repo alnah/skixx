@@ -13,7 +13,7 @@ model covers one local user. See `docs/spec.md`, `docs/risks.md`, `0592a41`, and
 
 ## Decision
 
-- Run as a local CLI with optional local daemon and browser support.
+- Run as a local CLI. Browser commands use a local daemon started on demand.
 - Keep no database, hosted queue, or multi-tenant service.
 - Keep state on local disk under the user account.
 

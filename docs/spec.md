@@ -57,7 +57,7 @@ stateless.
   failure, and exits non-zero only when every URL fails.
 - Browser commands use container isolation by default and honor explicit mode,
   scope, profile, approval, and page limits. Container browser traffic honors
-  egress policy.
+  egress policy; host mode is explicit and bypasses the egress proxy.
 - `--yes` records consent for one invocation; `--no-input` never grants
   approval.
 - Artifacts are written with owner-only permissions and reported through a
