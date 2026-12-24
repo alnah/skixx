@@ -41,9 +41,14 @@ Skixx selects the backend from `browser.backend`:
 | `podman` | Podman only. Linux only. |
 | `docker` | Docker only. |
 
-On Linux, use rootless Podman (Podman without root privileges) with cgroups v2
-(Linux control groups). On macOS and Windows, Docker Desktop is the supported
-runtime.
+Skixx supports the Podman backend only on Linux. For that backend, Skixx
+requires rootless Podman (Podman without root privileges) with cgroups v2
+(Linux control groups) and checks both before launch, so resource limits are
+enforced. Skixx does not fall back to Docker on Linux: Docker Engine there runs
+rootful by default and would bypass those checks, so Docker on Linux stays
+explicit and the caller verifies its isolation properties. On macOS and
+Windows, Skixx uses Docker Desktop, which runs containers in a Linux VM; Skixx
+rejects `browser.backend=podman` on those platforms.
 
 Browser container traffic goes through the egress proxy, a network gatekeeper
 for browser containers. `browser.network.allow_hosts` and
