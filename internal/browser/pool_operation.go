@@ -35,7 +35,7 @@ func (pool *Pool) withPersistentSessionWorker(
 	use func(persistentPageWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, create, func(worker Worker) error {
-		persistentWorker, err := requirePersistentPageWorker(worker)
+		persistentWorker, err := requirePersistentPageWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -49,7 +49,7 @@ func (pool *Pool) withInteractiveSessionWorker(
 	use func(interactiveWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		interactive, err := requireInteractiveWorker(worker)
+		interactive, err := requireInteractiveWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -63,7 +63,7 @@ func (pool *Pool) withAccessibleSessionWorker(
 	use func(accessibleWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		accessible, err := requireAccessibleWorker(worker)
+		accessible, err := requireAccessibleWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -77,7 +77,7 @@ func (pool *Pool) withDownloadSessionWorker(
 	use func(downloadWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		downloads, err := requireDownloadWorker(worker)
+		downloads, err := requireDownloadWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -91,7 +91,7 @@ func (pool *Pool) withManualChallengeSessionWorker(
 	use func(manualChallengeWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		challenge, err := requireManualChallengeWorker(worker)
+		challenge, err := requireManualChallengeWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}

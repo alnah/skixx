@@ -94,7 +94,7 @@ func (pool *Pool) knowsWorkerLocked(worker Worker) bool {
 }
 
 func (pool *Pool) removeSessionIfEmpty(ctx context.Context, key string, session *poolSession) error {
-	persistentWorker, err := requirePersistentPageWorker(session.worker)
+	persistentWorker, err := requirePersistentPageWorker(session.worker, pool.config.engine)
 	if err != nil {
 		return err
 	}

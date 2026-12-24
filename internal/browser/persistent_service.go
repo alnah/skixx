@@ -40,28 +40,6 @@ type PersistentConnector interface {
 	ConnectBrowser(context.Context, string) (BrowserConnection, error)
 }
 
-// BrowserConnection exposes persistent browser page operations without Rod details.
-//
-//nolint:revive // BrowserConnection is the explicit test and seam name for this API.
-type BrowserConnection interface {
-	OpenPage(context.Context, OpenPageRequest) (PageInfo, error)
-	ListPages(context.Context, SessionRequest) ([]PageInfo, error)
-	SwitchPage(context.Context, PageSelection) (PageInfo, error)
-	ClosePage(context.Context, PageSelection) error
-	Click(context.Context, InteractionRequest) error
-	Input(context.Context, InputRequest) error
-	Wait(context.Context, WaitRequest) error
-	AccessibilityTree(context.Context, AccessibilityRequest) (AccessibilityTree, error)
-	DetectManualChallenge(context.Context, ManualChallengeRequest) (ManualChallengeResult, error)
-	Ping(context.Context) error
-	Close(context.Context) error
-	Disconnect(context.Context) error
-}
-
-type persistentDownloadConnection interface {
-	Download(context.Context, DownloadRequest) (CapturedDownload, error)
-}
-
 // StatelessBrowserService runs URL-scoped browser operations.
 type StatelessBrowserService interface {
 	ResponseMetadata(context.Context, ResponseMetadataRequest) (ResponseMetadata, error)
@@ -179,7 +157,10 @@ func (service *PersistentService) ResponseMetadata(
 		return service.metadataCurrent(ctx, request)
 	}
 	if service.stateless == nil {
-		return ResponseMetadata{}, errors.New("browser response metadata unavailable")
+		return ResponseMetadata{}, fmt.Errorf(
+			"browser response metadata unavailable: %w",
+			capabilityUnsupportedError(service.engine, CapabilityResponseMetadata),
+		)
 	}
 	return service.stateless.ResponseMetadata(ctx, request)
 }
@@ -194,7 +175,10 @@ func (service *PersistentService) Screenshot(ctx context.Context, request Screen
 		return err
 	}
 	if service.stateless == nil {
-		return errors.New("browser screenshot unavailable")
+		return fmt.Errorf(
+			"browser screenshot unavailable: %w",
+			capabilityUnsupportedError(service.engine, CapabilityScreenshot),
+		)
 	}
 	return service.stateless.Screenshot(ctx, request)
 }
@@ -209,7 +193,10 @@ func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) e
 		return err
 	}
 	if service.stateless == nil {
-		return errors.New("browser pdf unavailable")
+		return fmt.Errorf(
+			"browser pdf unavailable: %w",
+			capabilityUnsupportedError(service.engine, CapabilityPDF),
+		)
 	}
 	return service.stateless.PDF(ctx, request)
 }

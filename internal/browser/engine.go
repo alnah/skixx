@@ -145,6 +145,7 @@ type EngineDescriptor struct {
 type EngineRegistry interface {
 	Default() Engine
 	Descriptor(Engine) (EngineDescriptor, error)
+	Factory(Engine) (EngineFactory, error)
 	List() []EngineDescriptor
 	Require(Engine, Capability) error
 }

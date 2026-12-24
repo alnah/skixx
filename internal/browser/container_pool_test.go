@@ -276,6 +276,92 @@ func hasSecurityOptPrefix(options []string, prefix string) bool {
 
 var _ containerBrowserConnection = (*fakeContainerBrowserConnection)(nil)
 
+type statelessOnlyContainerConnection struct {
+	closes int
+}
+
+func (connection *statelessOnlyContainerConnection) Ping(context.Context) error { return nil }
+func (connection *statelessOnlyContainerConnection) Disconnect(context.Context) error {
+	return nil
+}
+func (connection *statelessOnlyContainerConnection) Close(context.Context) error {
+	connection.closes++
+	return nil
+}
+func (connection *statelessOnlyContainerConnection) OpenStatelessPage(
+	context.Context, PageRequest,
+) (LoadedPage, error) {
+	return LoadedPage{URL: "https://example.test", HTML: "<html></html>", Status: 200}, nil
+}
+func (connection *statelessOnlyContainerConnection) CaptureScreenshot(
+	context.Context, ScreenshotRequest,
+) ([]byte, error) {
+	return []byte("PNG"), nil
+}
+
+type statelessOnlyConnector struct {
+	connection BrowserConnection
+}
+
+func (connector statelessOnlyConnector) ConnectBrowser(context.Context, string) (BrowserConnection, error) {
+	return connector.connection, nil
+}
+
+func TestContainerPoolAcceptsStatelessOnlyConnection(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	connection := &statelessOnlyContainerConnection{}
+	pool := NewPool(1, WithContainerPool(ContainerPoolOptions{
+		Runtime:    runtime,
+		DataRoot:   t.TempDir(),
+		Connector:  statelessOnlyConnector{connection: connection},
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	}))
+	t.Cleanup(func() { _ = pool.Close() })
+
+	worker, err := pool.Acquire(context.Background())
+	if err != nil {
+		t.Fatalf("Acquire() error = %v, want stateless connection accepted", err)
+	}
+	if _, err := worker.OpenPage(context.Background(), PageRequest{URL: "https://example.test"}); err != nil {
+		t.Fatalf("OpenPage() error = %v", err)
+	}
+	if _, err := worker.CaptureScreenshot(
+		context.Background(), ScreenshotRequest{URL: "https://example.test"},
+	); err != nil {
+		t.Fatalf("CaptureScreenshot() error = %v", err)
+	}
+	metadata, ok := worker.(metadataWorker)
+	if !ok {
+		t.Fatal("worker does not implement metadataWorker")
+	}
+	if _, err := metadata.ResponseMetadata(
+		context.Background(), ResponseMetadataRequest{URL: "https://example.test"},
+	); !errors.Is(err, ErrCapabilityUnsupported) {
+		t.Fatalf("ResponseMetadata(unsupported) error = %v, want ErrCapabilityUnsupported", err)
+	}
+	pdf, ok := worker.(pdfWorker)
+	if !ok {
+		t.Fatal("worker does not implement pdfWorker")
+	}
+	if _, err := pdf.CapturePDF(
+		context.Background(), PDFRequest{URL: "https://example.test"},
+	); !errors.Is(err, ErrCapabilityUnsupported) {
+		t.Fatalf("CapturePDF(unsupported) error = %v, want ErrCapabilityUnsupported", err)
+	}
+	if err := pool.Close(); err != nil {
+		t.Fatalf("Pool.Close() error = %v", err)
+	}
+	if connection.closes != 1 {
+		t.Fatalf("connection closes = %d, want 1", connection.closes)
+	}
+}
+
 func TestContainerPoolConnectorCarriesReadOnlyPolicy(t *testing.T) {
 	connector := containerPoolConnector(poolConfig{requestPolicy: ReadOnlyRequestPolicy()})
 	rodConnector, ok := connector.(rodPersistentConnector)
@@ -316,8 +402,8 @@ func TestContainerPoolIncompatibleConnectorCleansUp(t *testing.T) {
 		ProxyProbe: func(context.Context, string, int) error { return nil },
 	}))
 	t.Cleanup(func() { _ = pool.Close() })
-	if _, err := pool.Acquire(context.Background()); !errors.Is(err, ErrContainerLaunch) {
-		t.Fatalf("Acquire(incompatible connector) error = %v, want ErrContainerLaunch", err)
+	if _, err := pool.Acquire(context.Background()); !errors.Is(err, ErrCapabilityUnsupported) {
+		t.Fatalf("Acquire(incompatible connector) error = %v, want ErrCapabilityUnsupported", err)
 	}
 	if !containsString(runtime.removed, "container-id") || !containsString(runtime.removed, "proxy-id") {
 		t.Fatalf("removed = %#v, want cleanup", runtime.removed)

@@ -309,7 +309,7 @@ func (pool *Pool) Download(ctx context.Context, request DownloadRequest) (Captur
 func (pool *Pool) ResponseMetadata(ctx context.Context, request ResponseMetadataRequest) (ResponseMetadata, error) {
 	var metadata ResponseMetadata
 	err := pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
-		metadataConn, err := requireMetadataWorker(worker)
+		metadataConn, err := requireMetadataWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -326,7 +326,7 @@ func (pool *Pool) ResponseMetadata(ctx context.Context, request ResponseMetadata
 // PDF captures a rendered page as PDF bytes to caller path.
 func (pool *Pool) PDF(ctx context.Context, request PDFRequest) error {
 	return pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
-		pdfConn, err := requirePDFWorker(worker)
+		pdfConn, err := requirePDFWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}

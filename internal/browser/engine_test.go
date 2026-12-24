@@ -1,7 +1,9 @@
 package browser_test
 
 import (
+	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -174,5 +176,86 @@ func TestEngineRegistryRequiresCapability(t *testing.T) {
 	err = registry.Require(browser.EngineMoli, browser.CapabilityHeadful)
 	if !errors.Is(err, browser.ErrCapabilityUnsupported) {
 		t.Fatalf("Require(moli, headful) error = %v, want ErrCapabilityUnsupported", err)
+	}
+}
+
+func TestEngineRegistryProvidesChromeFactory(t *testing.T) {
+	registry := browser.NewEngineRegistry()
+	factory, err := registry.Factory(browser.EngineChrome)
+	if err != nil {
+		t.Fatalf("Factory(chrome) error = %v", err)
+	}
+	descriptor := factory.Descriptor()
+	if descriptor.Engine != browser.EngineChrome {
+		t.Fatalf("factory descriptor engine = %q, want chrome", descriptor.Engine)
+	}
+	if !descriptor.Capabilities.Headful ||
+		!descriptor.Capabilities.PersistentSessions ||
+		!descriptor.Capabilities.PersistentPages ||
+		!descriptor.Capabilities.CurrentCapture {
+		t.Fatalf(
+			"factory descriptor capabilities = %+v, want current Chrome capabilities and headful",
+			descriptor.Capabilities,
+		)
+	}
+	connector, err := factory.NewPersistentConnector(browser.EngineConnectOptions{
+		Engine: browser.EngineChrome,
+		Policy: browser.InteractiveRequestPolicy(),
+	})
+	if err != nil || connector == nil {
+		t.Fatalf("NewPersistentConnector() = (%v, %v), want connector", connector, err)
+	}
+	launcher, err := factory.NewPersistentLauncher(context.Background(), browser.EngineLaunchOptions{
+		Isolation: browser.IsolationHost,
+		Request:   browser.LaunchRequest{Engine: browser.EngineChrome},
+	})
+	if err != nil || launcher == nil {
+		t.Fatalf("NewPersistentLauncher() = (%v, %v), want launcher", launcher, err)
+	}
+	if _, err := registry.Factory(browser.Engine("firefox")); !errors.Is(err, browser.ErrEngineUnknown) {
+		t.Fatalf("Factory(unknown) error = %v, want ErrEngineUnknown", err)
+	}
+}
+
+func TestChromeFactoryErrorPathsAndContainerLauncher(t *testing.T) {
+	registry := browser.NewEngineRegistry()
+	if _, err := registry.Factory(browser.EngineMoli); !errors.Is(err, browser.ErrEngineUnavailable) {
+		t.Fatalf("Factory(moli) error = %v, want ErrEngineUnavailable", err)
+	}
+	factory, err := registry.Factory(browser.EngineChrome)
+	if err != nil {
+		t.Fatalf("Factory(chrome) error = %v", err)
+	}
+	if _, connectorErr := factory.NewPersistentConnector(browser.EngineConnectOptions{
+		Engine: browser.EngineMoli,
+	}); !errors.Is(connectorErr, browser.ErrEngineUnavailable) {
+		t.Fatalf("NewPersistentConnector(moli) error = %v, want ErrEngineUnavailable", connectorErr)
+	}
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, canceledErr := factory.NewStatelessConnection(
+		canceled,
+		browser.EngineConnectionOptions{Engine: browser.EngineChrome},
+	); !errors.Is(canceledErr, context.Canceled) {
+		t.Fatalf("NewStatelessConnection(canceled) error = %v, want context.Canceled", canceledErr)
+	}
+	if _, launcherErr := factory.NewPersistentLauncher(
+		canceled,
+		browser.EngineLaunchOptions{Isolation: browser.IsolationHost},
+	); !errors.Is(launcherErr, context.Canceled) {
+		t.Fatalf("NewPersistentLauncher(canceled) error = %v, want context.Canceled", launcherErr)
+	}
+	missingBin := filepath.Join(t.TempDir(), "missing-chrome")
+	if _, missingErr := factory.NewStatelessConnection(
+		context.Background(),
+		browser.EngineConnectionOptions{Engine: browser.EngineChrome, BrowserBin: missingBin},
+	); !errors.Is(missingErr, browser.ErrBrowserMissing) {
+		t.Fatalf("NewStatelessConnection(missing bin) error = %v, want ErrBrowserMissing", missingErr)
+	}
+	launcher, err := factory.NewPersistentLauncher(context.Background(), browser.EngineLaunchOptions{
+		Isolation: browser.IsolationContainer,
+	})
+	if err != nil || launcher == nil {
+		t.Fatalf("NewPersistentLauncher(container) = (%v, %v), want launcher", launcher, err)
 	}
 }

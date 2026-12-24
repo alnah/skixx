@@ -15,15 +15,13 @@ const containerPoolCloseTimeout = 30 * time.Second
 
 type containerBrowserConnection interface {
 	BrowserConnection
-	OpenStatelessPage(context.Context, PageRequest) (LoadedPage, error)
-	CaptureScreenshot(context.Context, ScreenshotRequest) ([]byte, error)
-	CapturePDF(context.Context, PDFRequest) ([]byte, error)
-	ResponseMetadata(context.Context, ResponseMetadataRequest) (ResponseMetadata, error)
+	StatelessConnection
 }
 
 type containerPoolWorker struct {
 	launcher    *ContainerLauncher
 	connection  containerBrowserConnection
+	engine      Engine
 	containerID string
 	stateDir    string
 
@@ -85,6 +83,17 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 	if err != nil {
 		return nil, errors.Join(err, closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir))
 	}
+	if _, capabilityErr := requireStatelessConnection(connection, config.engine); capabilityErr != nil {
+		var disconnectErr error
+		if connection != nil {
+			disconnectErr = connection.Disconnect(context.Background())
+		}
+		return nil, errors.Join(
+			capabilityErr,
+			disconnectErr,
+			closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir),
+		)
+	}
 	containerConnection, ok := connection.(containerBrowserConnection)
 	if !ok {
 		var disconnectErr error
@@ -92,7 +101,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 			disconnectErr = connection.Disconnect(context.Background())
 		}
 		return nil, errors.Join(
-			fmt.Errorf("%w: connector returned incompatible connection", ErrContainerLaunch),
+			connectionCapabilityError(config.engine, CapabilityStatelessPage, "stateless pages"),
 			disconnectErr,
 			closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir),
 		)
@@ -103,6 +112,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 	return &containerPoolWorker{
 		launcher:    launcher,
 		connection:  containerConnection,
+		engine:      config.engine,
 		containerID: launch.ContainerID,
 		stateDir:    stateDir,
 	}, nil
@@ -157,14 +167,22 @@ func (worker *containerPoolWorker) CaptureScreenshot(ctx context.Context, reques
 }
 
 func (worker *containerPoolWorker) CapturePDF(ctx context.Context, request PDFRequest) ([]byte, error) {
-	return worker.connection.CapturePDF(ctx, request)
+	pdf, err := requirePDFConnection(worker.connection, worker.engine)
+	if err != nil {
+		return nil, err
+	}
+	return pdf.CapturePDF(ctx, request)
 }
 
 func (worker *containerPoolWorker) ResponseMetadata(
 	ctx context.Context,
 	request ResponseMetadataRequest,
 ) (ResponseMetadata, error) {
-	return worker.connection.ResponseMetadata(ctx, request)
+	metadata, err := requireMetadataConnection(worker.connection, worker.engine)
+	if err != nil {
+		return ResponseMetadata{}, err
+	}
+	return metadata.ResponseMetadata(ctx, request)
 }
 
 func (worker *containerPoolWorker) Close() error {

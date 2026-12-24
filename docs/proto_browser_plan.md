@@ -1119,19 +1119,19 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 4: narrow interfaces and Chrome adapter
 
-- [ ] Red test: connection capability helpers return engine-aware errors.
-- [ ] Red test: stateless pool accepts only stateless connection capabilities.
-- [ ] Red test: persistent service rejects missing connection capability.
-- [ ] Red test: `Chrome` descriptor reports current capabilities and headful.
-- [ ] Split `BrowserConnection` into lifecycle and optional capability interfaces.
-- [ ] Update `surface.go` helpers for Worker and Connection.
-- [ ] Add `EngineFactory` registry wiring and `Chrome` adapter factory.
-- [ ] Wrap existing Rod launcher, connector, worker, and connection behind `Chrome` engine.
-- [ ] Update `Pool` and `ContainerPool` to use narrow stateless connection.
-- [ ] Keep default engine on Chrome until Moli slice 5.7 flips it.
-- [ ] Update fake connections in tests to implement only needed capabilities.
-- [ ] Run `go test ./internal/browser`.
-- [ ] Run `make quick`.
+- [x] Red test: connection capability helpers return engine-aware errors.
+- [x] Red test: stateless pool accepts only stateless connection capabilities.
+- [x] Red test: persistent service rejects missing connection capability.
+- [x] Red test: `Chrome` descriptor reports current capabilities and headful.
+- [x] Split `BrowserConnection` into lifecycle and optional capability interfaces.
+- [x] Update `surface.go` helpers for Worker and Connection.
+- [x] Add `EngineFactory` registry wiring and `Chrome` adapter factory.
+- [x] Wrap existing Rod launcher, connector, worker, and connection behind `Chrome` engine.
+- [x] Update `Pool` and `ContainerPool` to use narrow stateless connection.
+- [x] Keep default engine on Chrome until Moli slice 5.7 flips it.
+- [x] Update fake connections in tests to implement only needed capabilities.
+- [x] Run `go test ./internal/browser`.
+- [x] Run `make quick`.
 - [ ] Commit as `refactor: compose browser capabilities by engine`.
 
 ### Phase 5: shared CDP client

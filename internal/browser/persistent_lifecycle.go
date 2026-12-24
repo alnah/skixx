@@ -375,7 +375,11 @@ func (service *PersistentService) closePage(
 	key persistentSessionKey,
 	pageID string,
 ) error {
-	if err := connection.ClosePage(ctx, PageSelection{
+	pageConn, err := requirePageConnection(connection, service.engine)
+	if err != nil {
+		return err
+	}
+	if err := pageConn.ClosePage(ctx, PageSelection{
 		ProfileName: key.ProfileName,
 		SessionName: key.SessionName,
 		PageID:      pageID,

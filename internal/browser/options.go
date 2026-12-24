@@ -14,6 +14,7 @@ import (
 type Option func(*poolConfig)
 
 type poolConfig struct {
+	engine                  Engine
 	workerFactory           WorkerFactory
 	configuredWorkerFactory ConfiguredWorkerFactory
 	browserBin              string
@@ -27,6 +28,7 @@ type poolConfig struct {
 	requestPolicy           RequestPolicy
 	containerPool           *ContainerPoolOptions
 	containerSequence       *atomic.Int64
+	userDataDirOverride     string
 }
 
 // ContainerPoolOptions configures containerized stateless pool workers.
@@ -48,7 +50,14 @@ type ContainerPoolOptions struct {
 }
 
 func defaultPoolConfig() poolConfig {
-	return poolConfig{headless: true}
+	return poolConfig{engine: EngineChrome, headless: true}
+}
+
+// WithEngine selects the browser engine associated with pool operations.
+func WithEngine(engine Engine) Option {
+	return func(config *poolConfig) {
+		config.engine = normalizedProfileEngine(engine)
+	}
 }
 
 // WithWorkerFactory replaces the Rod worker factory, mainly for deterministic tests.
@@ -143,6 +152,9 @@ func (config poolConfig) workerOptions() WorkerOptions {
 }
 
 func (config poolConfig) userDataDir() string {
+	if config.userDataDirOverride != "" {
+		return config.userDataDirOverride
+	}
 	if config.profileRoot == "" || config.profileName == "" {
 		return ""
 	}

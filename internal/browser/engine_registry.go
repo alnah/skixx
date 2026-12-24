@@ -4,6 +4,7 @@ import "fmt"
 
 type engineRegistry struct {
 	descriptors map[Engine]EngineDescriptor
+	factories   map[Engine]EngineFactory
 	order       []Engine
 }
 
@@ -77,6 +78,9 @@ func NewEngineRegistry() EngineRegistry {
 			EngineObscura: obscura,
 			EngineChrome:  chrome,
 		},
+		factories: map[Engine]EngineFactory{
+			EngineChrome: newChromeEngineFactory(chrome),
+		},
 		order: []Engine{EngineMoli, EngineObscura, EngineChrome},
 	}
 }
@@ -94,6 +98,18 @@ func (registry *engineRegistry) Descriptor(engine Engine) (EngineDescriptor, err
 	}
 	descriptor.Limitations = append([]string(nil), descriptor.Limitations...)
 	return descriptor, nil
+}
+
+// Factory returns the registered engine adapter or an engine error.
+func (registry *engineRegistry) Factory(engine Engine) (EngineFactory, error) {
+	if _, found := registry.descriptors[engine]; !found {
+		return nil, fmt.Errorf("browser engine %q: %w", engine, ErrEngineUnknown)
+	}
+	factory, found := registry.factories[engine]
+	if !found {
+		return nil, fmt.Errorf("browser engine %q adapter: %w", engine, ErrEngineUnavailable)
+	}
+	return factory, nil
 }
 
 // List returns descriptors in stable engine order.
