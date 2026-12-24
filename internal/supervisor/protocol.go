@@ -63,6 +63,9 @@ var (
 	ErrDaemonUnavailable = errors.New("daemon unavailable")
 	// ErrDaemonVersion reports a client/daemon version mismatch.
 	ErrDaemonVersion = errors.New("daemon version mismatch")
+	// ErrDaemonConfig reports that the running daemon uses a different
+	// browser.mode than the client configuration.
+	ErrDaemonConfig = errors.New("daemon config mismatch")
 	// ErrDaemonAuth reports a missing or invalid daemon token.
 	ErrDaemonAuth = errors.New("daemon unauthorized")
 	// ErrDaemonAlreadyRunning reports an existing daemon for the runtime directory.
@@ -102,6 +105,7 @@ type Health struct {
 	StartedAt      time.Time              `json:"started_at"`
 	ActiveBrowsers int                    `json:"active_browsers"`
 	Metrics        SessionMetricsSnapshot `json:"metrics"`
+	BrowserMode    string                 `json:"browser_mode,omitempty"`
 	Browser        *BrowserReadiness      `json:"browser,omitempty"`
 }
 
@@ -118,10 +122,13 @@ type Reply struct {
 	Error  *CallError      `json:"error,omitempty"`
 }
 
-// CallError is a structured daemon error.
+// CallError is a structured daemon error. Engine and Capability carry the
+// structured capability detail so clients keep capability-specific guidance.
 type CallError struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code       string `json:"code"`
+	Message    string `json:"message"`
+	Engine     string `json:"engine,omitempty"`
+	Capability string `json:"capability,omitempty"`
 }
 
 // FetchRenderedParams describes one rendered-page request.
@@ -187,6 +194,9 @@ type ClientOptions struct {
 	Approver               audit.Approver
 	HTTPClient             *http.Client
 	CommandFunc            func(context.Context, DaemonSpec) error
+	// IgnoreDaemonConfig skips the browser.mode compatibility check, so status
+	// probes can report a live daemon regardless of its startup configuration.
+	IgnoreDaemonConfig bool
 }
 
 // RunOptions configures a daemon process.

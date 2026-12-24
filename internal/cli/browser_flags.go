@@ -38,9 +38,14 @@ type browserSessionFlags struct {
 	PageID  string
 }
 
-// addBrowserScopeFlag registers the validated state scope flag.
+// addBrowserScopeFlag registers the validated state scope flag with the auto default.
 func addBrowserScopeFlag(cmd *cobra.Command, scope *string) {
-	cmd.Flags().StringVar(scope, "scope", browserScopeAuto, "state scope: auto, local, global")
+	addBrowserScopeFlagDefault(cmd, scope, browserScopeAuto)
+}
+
+// addBrowserScopeFlagDefault registers the state scope flag with an explicit default.
+func addBrowserScopeFlagDefault(cmd *cobra.Command, scope *string, defaultValue string) {
+	cmd.Flags().StringVar(scope, "scope", defaultValue, "state scope: auto, local, global")
 }
 
 // addRejectedBrowserScopeFlag registers --scope on a command that refuses it.

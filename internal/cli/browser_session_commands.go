@@ -37,7 +37,7 @@ func newBrowserSessionStartCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	var profile string
-	scope := browserScopeAuto
+	scope := browserScopeLocal
 	var show bool
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:      browserSessionStartID,
@@ -46,7 +46,7 @@ func newBrowserSessionStartCommand(
 		profile: &profile,
 		scope:   func() string { return scope },
 		flags: func(cmd *cobra.Command) {
-			addBrowserScopeFlag(cmd, &scope)
+			addBrowserScopeFlagDefault(cmd, &scope, browserScopeLocal)
 			cmd.Flags().BoolVar(&show, "show", false, "show browser window")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {

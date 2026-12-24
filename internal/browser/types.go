@@ -325,6 +325,7 @@ type LaunchResult struct {
 	ContainerName string
 	Isolation     Isolation
 	DownloadDir   string
+	diagnostics   *processOutputTail
 }
 
 // OpenPageRequest describes a persistent session page open operation.

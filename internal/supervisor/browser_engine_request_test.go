@@ -64,6 +64,14 @@ func TestServerBrowserStartObscuraReportsCapabilityError(t *testing.T) {
 	if reply.Error == nil || reply.Error.Code != "browser_capability_unsupported" {
 		t.Fatalf("obscura browser.start error = %#v, want browser_capability_unsupported", reply.Error)
 	}
+	engineField := reflect.ValueOf(reply.Error).Elem().FieldByName("Engine")
+	capabilityField := reflect.ValueOf(reply.Error).Elem().FieldByName("Capability")
+	if !engineField.IsValid() || !capabilityField.IsValid() {
+		t.Fatal("CallError has no Engine or Capability field")
+	}
+	if engineField.String() != "obscura" || capabilityField.String() != "persistent_sessions" {
+		t.Fatalf("capability error details = %#v, want obscura persistent_sessions", reply.Error)
+	}
 }
 
 func TestServerBrowserRequestRejectsUnknownEngine(t *testing.T) {

@@ -49,7 +49,7 @@ func (connection *moliConnection) AccessibilityTree(
 	var response struct {
 		Nodes []moliAXNode `json:"nodes"`
 	}
-	if err := connection.client.Call(
+	if err := connection.call(
 		ctx, page.sessionID, "Accessibility.getFullAXTree", params, &response,
 	); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -175,7 +175,7 @@ func (connection *moliConnection) moliAccessibilityBounds(
 	var response struct {
 		Quads [][]float64 `json:"quads"`
 	}
-	if err := connection.client.Call(ctx, sessionID, "DOM.getContentQuads", map[string]any{
+	if err := connection.call(ctx, sessionID, "DOM.getContentQuads", map[string]any{
 		"backendNodeId": backendNodeID,
 	}, &response); err != nil {
 		return nil, err

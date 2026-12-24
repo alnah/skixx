@@ -21,6 +21,7 @@ type ManagerOptions struct {
 	ProxyNetworkName    string
 	ProxySeccompProfile string
 	ProxyEnv            map[string]string
+	BrowserBinForEngine func(Engine) string
 	ServiceOptions      PersistentServiceOptions
 	ServiceFactory      func(PersistentServiceOptions) *PersistentService
 	ProcessGuard        ProcessGuard
@@ -186,6 +187,9 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 	options := manager.options.ServiceOptions
 	options.Engine = key.Engine
 	options.StateDirs = dirs
+	if manager.options.BrowserBinForEngine != nil {
+		options.BrowserBin = manager.options.BrowserBinForEngine(key.Engine)
+	}
 	options.Runtime = manager.options.Runtime
 	options.Isolation = manager.options.Isolation
 	options.ProcessGuard = manager.options.ProcessGuard

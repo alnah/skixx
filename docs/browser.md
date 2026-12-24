@@ -134,6 +134,8 @@ Select host isolation explicitly:
 then the engine name on `PATH` or common install paths. An explicit path that
 does not exist fails before launch. Moli and Obscura ignore `ROD_BROWSER_BIN`.
 The internal `skixx daemon run` command also accepts `--browser-bin`.
+The daemon applies its configured host binary only to its configured engine;
+requests for another engine resolve that engine independently.
 `browser session start --show` opens the browser window on Chrome only; Moli
 and Obscura return `browser_capability_unsupported`.
 
@@ -143,7 +145,9 @@ Host mode uses the local network directly. `browser.network.allow_hosts` and
 `ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
 trusted CI or container environments where Chrome cannot start with its sandbox
 enabled. Browser host workers terminate through their owned process group on
-normal stop.
+normal stop. Chrome startup failures include a bounded stderr tail, and a
+closed Chrome CDP connection adds a sandbox hint suggesting `ROD_NO_SANDBOX=1`
+for confined hosts.
 
 Every daemon starts a small internal process guard. Browser launchers register
 each owned host process and container, and stop tracking it after normal close.
@@ -157,12 +161,14 @@ reap removes verified orphan containers.
 ## Profiles
 
 Profiles use separate state and data directories per engine:
-`profiles/<profile-hash>/<engine>/`. `state.json` records the engine and a
-different engine refuses the profile with `browser_engine_profile_mismatch`.
-Legacy `chrome-data` and state files migrate into the `chrome` namespace
-without deleting the legacy copy. Moli and Obscura never receive Chrome
-profile files. Switch engines with `--profile` or clear the state when you want
-a fresh profile instead of reusing another engine's data.
+`profiles/<profile-hash>/<engine>/`. A profile name belongs to one engine per
+scope; starting another engine on the same profile refuses before launch with
+`browser_engine_profile_mismatch`. Each state file also records its engine and
+rejects a mismatch. Legacy `chrome-data` and state files migrate into the
+`chrome` namespace without deleting the legacy copy. Moli and Obscura never
+receive Chrome profile files. Switch engines with `--profile`, or stop and
+clear the old session when you want a fresh profile instead of reusing another
+engine's data.
 
 ## State scopes
 
@@ -174,10 +180,11 @@ a fresh profile instead of reusing another engine's data.
 | `global` | `~/.skixx/browser`. |
 | `auto` | Resolved at call time. |
 
-`auto` checks a running local browser first, then a running global browser, and
-otherwise uses local state. Skixx uses local state for `session start`, `session
-stop`, and `session connect` when a local state file exists; otherwise it uses
-global state.
+`auto` uses local state when local state exists, then global state when global
+state exists, and otherwise local state. `session start` defaults to local
+scope; `session status`, `session stop`, and `session connect` default to auto.
+A fresh `session start` without `--scope` writes under `.skixx/browser` in the
+current directory, never directly into the user home directory.
 
 `browser page` commands follow the session of their profile. They publish
 `--scope` as not accepted and reject an explicit value. `browser interact`,
@@ -218,6 +225,11 @@ without a container runtime stays `running` with `browser.ready` false and
 disappear. Without `--yes`, the command fails with `approval_required`. Skixx
 treats a missing runtime file, or one left by a dead daemon, as stopped. The
 command is idempotent.
+
+The daemon captures `browser.mode` at startup. If a client later uses a
+different mode, it fails with `daemon_config_mismatch` and names the daemon stop
+command instead of silently applying the old mode. Per-request `--engine`
+selection needs no daemon restart.
 
 ## Maintenance
 
@@ -260,9 +272,10 @@ and never grants approval. Without `--yes`, a non-TTY run fails with
 | `browser_state_unavailable` | Page handle or transport failed. | Run `skixx browser session start`, then retry. |
 | `browser_engine_unknown` | Engine name is not `moli`, `obscura`, or `chrome`. | Run `skixx browser engines` and retry with a supported engine. |
 | `browser_engine_not_installed` | Selected engine binary or image is missing. | Install the engine, set `browser.bin` or `SKIXX_BROWSER_BIN`, or build the engine image. |
-| `browser_engine_unavailable` | Selected engine failed to launch or become ready. | Inspect the daemon log and engine binary, then retry. |
-| `browser_engine_profile_mismatch` | State belongs to a different engine. | Use the matching engine or a fresh profile. |
-| `browser_capability_unsupported` | Selected engine lacks the command capability. | Use an engine that supports it, or `web fetch --raw` for direct downloads. |
+| `browser_engine_unavailable` | Selected engine failed to launch or become ready. | Inspect the daemon log and engine binary; Chrome failures include stderr and a `ROD_NO_SANDBOX=1` hint for confined hosts, then retry. |
+| `browser_engine_profile_mismatch` | State belongs to a different engine. | Use the matching engine, a fresh profile, or stop and clear the old session. |
+| `browser_capability_unsupported` | Selected engine lacks the command capability. | Use an engine that supports it; the hint names the capability-specific recovery path, and `web fetch --raw` covers direct downloads. |
+| `daemon_config_mismatch` | The running daemon uses a different `browser.mode`. | Run `skixx daemon stop --yes` to reload configuration, then retry. |
 | `approval_required` | Non-TTY run without consent. | Pass `--yes` from a trusted script, or run interactively. |
 
 ## Sources of truth

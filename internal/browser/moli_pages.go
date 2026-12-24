@@ -105,7 +105,7 @@ func (connection *moliConnection) listMoliTargets(ctx context.Context) ([]struct
 			Title    string `json:"title"`
 		} `json:"targetInfos"`
 	}
-	if err := connection.client.Call(ctx, "", "Target.getTargets", map[string]any{}, &response); err != nil {
+	if err := connection.call(ctx, "", "Target.getTargets", map[string]any{}, &response); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
@@ -264,7 +264,7 @@ func (connection *moliConnection) SwitchPage(
 	if err != nil {
 		return PageInfo{}, err
 	}
-	if err := connection.client.Call(ctx, "", "Target.activateTarget", map[string]any{
+	if err := connection.call(ctx, "", "Target.activateTarget", map[string]any{
 		"targetId": page.targetID,
 	}, nil); err != nil {
 		return PageInfo{}, fmt.Errorf("activate Moli page: %w", err)
@@ -327,7 +327,7 @@ func (connection *moliConnection) closeMoliTarget(ctx context.Context, targetID 
 	if targetID == "" {
 		return nil
 	}
-	if err := connection.client.Call(ctx, "", "Target.closeTarget", map[string]any{
+	if err := connection.call(ctx, "", "Target.closeTarget", map[string]any{
 		"targetId": targetID,
 	}, nil); err != nil {
 		return fmt.Errorf("close Moli target %q: %w", targetID, err)

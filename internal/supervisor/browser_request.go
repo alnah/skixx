@@ -141,7 +141,7 @@ func (server *Server) useBrowserWithReap(
 		service = server.newBrowserService(browser.PersistentServiceOptions{
 			Engine:       engine,
 			StateDirs:    dirs,
-			BrowserBin:   server.browserBin,
+			BrowserBin:   server.browserBinFor(engine),
 			Lifecycle:    server.lifecycle,
 			Policy:       server.policy,
 			Clock:        server.clock,
@@ -190,6 +190,16 @@ func (server *Server) browserEngineOrDefault() browser.Engine {
 	return browser.DefaultEngine
 }
 
+// browserBinFor returns the configured host browser binary only for the
+// daemon's configured engine. Other engines resolve their own executable so a
+// Moli path never reaches Chrome and a Chrome path never reaches Moli.
+func (server *Server) browserBinFor(engine browser.Engine) string {
+	if engine == server.browserEngineOrDefault() {
+		return server.browserBin
+	}
+	return ""
+}
+
 func (server *Server) resolveBrowserEngine(raw string) (browser.Engine, error) {
 	engine := browser.Engine(strings.TrimSpace(raw))
 	if engine == "" {
@@ -215,15 +225,15 @@ func (server *Server) poolFor(engine browser.Engine) (*browser.Pool, error) {
 
 func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOptions {
 	return browser.ManagerOptions{
-		StateDirs:      dirs,
-		Isolation:      browser.IsolationContainer,
-		Runtime:        server.runtime,
-		Image:          server.browserImage,
-		SeccompProfile: server.browserSeccomp,
-		ProxyEnv:       server.proxyEnv,
-		ProcessGuard:   server.processGuard,
+		StateDirs:           dirs,
+		Isolation:           browser.IsolationContainer,
+		Runtime:             server.runtime,
+		Image:               server.browserImage,
+		SeccompProfile:      server.browserSeccomp,
+		ProxyEnv:            server.proxyEnv,
+		ProcessGuard:        server.processGuard,
+		BrowserBinForEngine: server.browserBinFor,
 		ServiceOptions: browser.PersistentServiceOptions{
-			BrowserBin:   server.browserBin,
 			Lifecycle:    server.lifecycle,
 			Policy:       server.policy,
 			Clock:        server.clock,

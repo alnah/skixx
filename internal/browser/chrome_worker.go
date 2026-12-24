@@ -30,7 +30,7 @@ func (connector chromePersistentConnector) ConnectBrowser(
 	return connectSharedCDP(
 		ctx,
 		debugURL,
-		"Chrome",
+		EngineChrome,
 		connector.RequestPolicy,
 		connector.EgressPolicy,
 		connector.Blocked,
@@ -84,7 +84,10 @@ func newChromeWorker(ctx context.Context, config poolConfig) (*chromeWorker, err
 	rawConnection, err := connector.ConnectBrowser(ctx, result.DebugURL)
 	if err != nil {
 		_ = DefaultTerminateProcess(result.BrowserPID)
-		return nil, cleanup(fmt.Errorf("connect Chrome worker: %w", err))
+		return nil, cleanup(fmt.Errorf(
+			"connect Chrome worker: %w",
+			appendChromeDiagnostics(err, result.stderrOutput(), true),
+		))
 	}
 	connection, ok := rawConnection.(*moliConnection)
 	if !ok {

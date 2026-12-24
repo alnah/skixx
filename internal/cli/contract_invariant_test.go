@@ -581,7 +581,8 @@ func invariantFlagArgument(flag contractSchemaFlag, paths invariantPaths) string
 	case "state":
 		return "--state=hidden"
 	case "scope":
-		return "--scope=local"
+		// session start defaults to local, so global proves the flag changes the request.
+		return "--scope=global"
 	case "format":
 		return "--format=vtt"
 	case "language":

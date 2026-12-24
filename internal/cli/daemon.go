@@ -42,6 +42,7 @@ var daemonErrorMappings = []struct {
 	{err: supervisor.ErrBrowserIsolationUnavailable, code: codeBrowserIsolationUnavailable},
 	{err: supervisor.ErrDaemonUnavailable, code: "daemon_unavailable"},
 	{err: supervisor.ErrDaemonVersion, code: "daemon_version_mismatch"},
+	{err: supervisor.ErrDaemonConfig, code: "daemon_config_mismatch"},
 	{err: supervisor.ErrDaemonAuth, code: "daemon_unauthorized"},
 	{err: supervisor.ErrDaemonProtocol, code: "daemon_protocol_error"},
 	{err: supervisor.ErrNavigationFailed, code: "navigation_failed"},
@@ -182,8 +183,9 @@ func inspectDaemon(ctx context.Context, runtimeDir string) (string, *supervisor.
 	}
 
 	client := supervisor.NewClient(supervisor.ClientOptions{
-		RuntimeDir: runtimeDir,
-		Version:    version,
+		RuntimeDir:         runtimeDir,
+		Version:            version,
+		IgnoreDaemonConfig: true,
 	})
 	defer func() { _ = client.Close() }()
 

@@ -55,7 +55,8 @@ func (launcher chromeLauncher) LaunchBrowser(
 	)
 	command.SysProcAttr = browserSysProcAttr()
 	command.Stdout = io.Discard
-	command.Stderr = io.Discard
+	stderr := &processOutputTail{}
+	command.Stderr = stderr
 	if startErr := command.Start(); startErr != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return LaunchResult{}, ctxErr
@@ -70,7 +71,7 @@ func (launcher chromeLauncher) LaunchBrowser(
 		untrack()
 		waitCh <- waitErr
 	}()
-	debugURL, err := waitForChromeReady(ctx, port, waitCh)
+	debugURL, err := waitForChromeReady(ctx, port, waitCh, stderr)
 	if err != nil {
 		untrack()
 		_ = DefaultTerminateProcess(pid)
@@ -80,9 +81,10 @@ func (launcher chromeLauncher) LaunchBrowser(
 		return LaunchResult{}, err
 	}
 	return LaunchResult{
-		DebugURL:   debugURL,
-		BrowserPID: pid,
-		Isolation:  IsolationHost,
+		DebugURL:    debugURL,
+		BrowserPID:  pid,
+		Isolation:   IsolationHost,
+		diagnostics: stderr,
 	}, nil
 }
 
@@ -107,7 +109,12 @@ func chromeArgs(request LaunchRequest, port int, proxyURL string) []string {
 	return args
 }
 
-func waitForChromeReady(ctx context.Context, port int, waitCh <-chan error) (string, error) {
+func waitForChromeReady(
+	ctx context.Context,
+	port int,
+	waitCh <-chan error,
+	stderr *processOutputTail,
+) (string, error) {
 	readyCtx, cancel := context.WithTimeout(ctx, chromeStartupTimeout)
 	defer cancel()
 	endpoint := "http://127.0.0.1:" + strconv.Itoa(port) + "/json/version"
@@ -116,7 +123,7 @@ func waitForChromeReady(ctx context.Context, port int, waitCh <-chan error) (str
 	for {
 		select {
 		case exitErr := <-waitCh:
-			return "", chromeExitBeforeReadyError(exitErr)
+			return "", chromeExitBeforeReadyError(exitErr, stderr.String())
 		default:
 		}
 		debugURL, err := fetchDebuggerURL(readyCtx, client, endpoint, "chrome")
@@ -129,17 +136,25 @@ func waitForChromeReady(ctx context.Context, port int, waitCh <-chan error) (str
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return "", fmt.Errorf("%w: %w", ErrEngineUnavailable, ctxErr)
 			}
-			return "", fmt.Errorf("%w: wait for Chrome CDP: %w", ErrEngineUnavailable, lastErr)
+			return "", appendChromeDiagnostics(
+				fmt.Errorf("%w: wait for Chrome CDP: %w", ErrEngineUnavailable, lastErr),
+				stderr.String(),
+				true,
+			)
 		case exitErr := <-waitCh:
-			return "", chromeExitBeforeReadyError(exitErr)
+			return "", chromeExitBeforeReadyError(exitErr, stderr.String())
 		case <-time.After(moliProbeInterval):
 		}
 	}
 }
 
-func chromeExitBeforeReadyError(exitErr error) error {
+func chromeExitBeforeReadyError(exitErr error, output string) error {
 	if exitErr == nil {
 		exitErr = errors.New("process exited")
 	}
-	return fmt.Errorf("%w: Chrome exited before ready: %w", ErrBrowserMissing, exitErr)
+	return appendChromeDiagnostics(
+		fmt.Errorf("%w: Chrome exited before ready: %w", ErrBrowserMissing, exitErr),
+		output,
+		true,
+	)
 }

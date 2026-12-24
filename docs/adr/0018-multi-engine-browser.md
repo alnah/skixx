@@ -54,21 +54,27 @@ than a large interface that pretends every engine supports every command.
   `--storage-dir`, `--ready-file`, and loopback bind. Container mode uses a CDP
   token, keeps CDP on the internal network, and blocks private networks unless
   an explicit test policy opts in.
-- Chrome keeps full compatibility and headful `--show`.
+- Chrome keeps full compatibility and headful `--show`. Chrome launch failures
+  keep a bounded stderr tail; closed CDP connections add a sandbox hint naming
+  `ROD_NO_SANDBOX=1` for confined hosts.
 - Interfaces split into narrow capability interfaces for pages, interaction,
   accessibility, download, metadata, PDF, current capture, challenge, and
   stateless work. Services compose only the capabilities they need. Missing
   capability returns an engine-aware error.
 - Profiles live under `profiles/<profile-hash>/<engine>/`. Each engine keeps its
   native data format. Skixx control state stays JSON in `state.json` and
-  `lifecycle.json`; Skixx adds no SQLite dependency. State files record the
-  engine and reject a mismatch. Legacy Chrome state and `chrome-data` migrate
-  into the `chrome` namespace without deletion and without copying into Moli or
-  Obscura.
+  `lifecycle.json`; Skixx adds no SQLite dependency. A profile name belongs to
+  one engine per scope, and state files record the engine and reject a
+  mismatch before launch. Legacy Chrome state and `chrome-data` migrate into the
+  `chrome` namespace without deletion and without copying into Moli or Obscura.
 - JSON uses `browser_pid`; legacy `chrome_pid` stays readable from old state.
   Host binary discovery prefers `browser.bin`, then `SKIXX_BROWSER_BIN`, then
   legacy `ROD_BROWSER_BIN` for Chrome, then engine names and install paths.
-  Moli and Obscura ignore `ROD_BROWSER_BIN`.
+  Moli and Obscura ignore `ROD_BROWSER_BIN`. The daemon applies its configured
+  host binary only to its configured engine; other engines resolve their own
+  executable. Daemon health reports the active `browser.mode`; a client with a
+  different mode fails with `daemon_config_mismatch` instead of silently using
+  the startup mode.
 - Direct URL download stays on `web fetch --raw`. `browser capture download`
   stays an optional browser capability for clicks, scripts, and session data.
   Moli and Chrome support it. Obscura returns `browser_capability_unsupported`

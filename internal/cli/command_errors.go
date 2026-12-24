@@ -104,6 +104,9 @@ func commandErrorGuidance(code string) (string, string) {
 		return `run "skixx browser session start" to launch the persistent browser`, "skixx help browser session start"
 	case codeBrowserIsolationUnavailable:
 		return supervisor.BrowserIsolationHint, "skixx help config"
+	case codeDaemonConfigMismatch:
+		return `run "skixx daemon stop --yes" to reload browser.mode, then retry`,
+			"skixx help daemon stop"
 	case codeEgressBlocked:
 		return "verify the URL and the allowed egress destinations, then retry", "skixx help web fetch"
 	case codePageLimit:
@@ -128,13 +131,35 @@ func browserEngineErrorGuidance(code string) (string, string, bool) {
 		return "check the engine binary, container runtime, and image, then rerun with --verbose",
 			"skixx help browser", true
 	case codeBrowserCapabilityUnsupported:
-		return `run "skixx browser engines" to review capabilities, or use "web fetch --raw" ` +
-			"for direct downloads", "skixx help browser", true
+		return `run "skixx browser engines" to review engine capabilities`, "skixx help browser", true
 	case codeBrowserEngineProfileMismatch:
 		return "use the engine that owns this profile or choose a new profile name",
 			"skixx help browser session start", true
 	default:
 		return "", "", false
+	}
+}
+
+// capabilityErrorGuidance returns guidance specific to the missing capability.
+func capabilityErrorGuidance(capabilityErr *browser.CapabilityUnsupportedError) string {
+	switch capabilityErr.Capability {
+	case browser.CapabilityDownload:
+		return `run "skixx browser engines" to review capabilities, or use "web fetch --raw" ` +
+			`for direct downloads`
+	case browser.CapabilityPersistentSessions,
+		browser.CapabilityPersistentPages,
+		browser.CapabilityInteraction,
+		browser.CapabilityAccessibility,
+		browser.CapabilityCurrentCapture,
+		browser.CapabilityManualChallenge,
+		browser.CapabilityResponseMetadata:
+		return `select an engine that supports this capability with --engine moli or --engine chrome; ` +
+			`run "skixx browser engines" to review`
+	case browser.CapabilityHeadful:
+		return `rerun without --show, or select an engine that supports visible windows with --engine chrome`
+	default:
+		return `select an engine that supports this capability; ` +
+			`run "skixx browser engines" to review`
 	}
 }
 
@@ -297,6 +322,11 @@ var commandErrorMappings = []struct {
 func commandErrorFields(err error) (string, string, string, string, string) {
 	if commandErr, ok := errors.AsType[*commandError](err); ok {
 		return commandErr.code, commandErr.message, commandErr.hint, commandErr.docs, commandErr.writeContext
+	}
+	if capabilityErr, ok := errors.AsType[*browser.CapabilityUnsupportedError](err); ok {
+		hint := capabilityErrorGuidance(capabilityErr)
+		message := dedupeSentinelLabel(err.Error(), browser.ErrCapabilityUnsupported.Error())
+		return codeBrowserCapabilityUnsupported, message, hint, "skixx help browser", "write browser capability error"
 	}
 	if code, label, ok := daemonErrorMapping(err); ok {
 		hint, docs := commandErrorGuidance(code)

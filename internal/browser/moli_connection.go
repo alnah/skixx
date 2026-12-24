@@ -37,7 +37,7 @@ func (connector moliPersistentConnector) ConnectBrowser(
 	return connectSharedCDP(
 		ctx,
 		debugURL,
-		"Moli",
+		EngineMoli,
 		connector.RequestPolicy,
 		connector.EgressPolicy,
 		connector.Blocked,
@@ -49,7 +49,7 @@ func (connector moliPersistentConnector) ConnectBrowser(
 func connectSharedCDP(
 	ctx context.Context,
 	debugURL string,
-	engineName string,
+	engine Engine,
 	requestPolicy RequestPolicy,
 	egressPolicy *egress.Policy,
 	blocked ResourceSet,
@@ -60,9 +60,14 @@ func connectSharedCDP(
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
-		return nil, fmt.Errorf("connect %s CDP: %w: %w", engineName, ErrEngineUnavailable, err)
+		connectErr := fmt.Errorf("connect %s CDP: %w: %w", engineLabel(engine), ErrEngineUnavailable, err)
+		if engine == EngineChrome {
+			connectErr = chromeConnectionError(connectErr)
+		}
+		return nil, connectErr
 	}
 	connection := &moliConnection{
+		engine:           engine,
 		client:           client,
 		requestPolicy:    requestPolicy,
 		egressPolicy:     egressPolicy,
@@ -70,6 +75,7 @@ func connectSharedCDP(
 		browserWideFetch: browserWideFetch,
 		pages:            make(map[string]*moliPage),
 		sessions:         make(map[string]*moliSession),
+		documentStatus:   make(map[string]int),
 	}
 	connection.wg.Add(1)
 	go connection.eventLoop()
@@ -91,15 +97,17 @@ type moliSession struct {
 
 // moliConnection implements the shared capability interfaces over CDP.
 type moliConnection struct {
+	engine        Engine
 	client        *cdp.Client
 	requestPolicy RequestPolicy
 	egressPolicy  *egress.Policy
 	blocked       ResourceSet
 
-	mu        sync.Mutex
-	hydrateMu sync.Mutex
-	pages     map[string]*moliPage
-	sessions  map[string]*moliSession
+	mu             sync.Mutex
+	hydrateMu      sync.Mutex
+	pages          map[string]*moliPage
+	sessions       map[string]*moliSession
+	documentStatus map[string]int
 
 	downloadMu           sync.Mutex
 	downloadHostDir      string
@@ -126,12 +134,41 @@ var _ pdfConnection = (*moliConnection)(nil)
 var _ currentCaptureConnection = (*moliConnection)(nil)
 var _ challengeConnection = (*moliConnection)(nil)
 
+// engineLabel returns the display name used in engine connection errors.
+func engineLabel(engine Engine) string {
+	switch engine {
+	case EngineMoli:
+		return "Moli"
+	case EngineObscura:
+		return "Obscura"
+	case EngineChrome:
+		return "Chrome"
+	default:
+		return string(engine)
+	}
+}
+
+// call wraps CDP call errors with Chrome connection guidance.
+func (connection *moliConnection) call(
+	ctx context.Context,
+	sessionID string,
+	method string,
+	params any,
+	result any,
+) error {
+	err := connection.client.Call(ctx, sessionID, method, params, result)
+	if err != nil && connection.engine == EngineChrome {
+		return chromeConnectionError(err)
+	}
+	return err
+}
+
 // Ping verifies the browser CDP connection.
 func (connection *moliConnection) Ping(ctx context.Context) error {
 	if connection == nil || connection.client == nil {
 		return errors.New("browser connection unavailable")
 	}
-	if err := connection.client.Call(ctx, "", "Browser.getVersion", map[string]any{}, nil); err != nil {
+	if err := connection.call(ctx, "", "Browser.getVersion", map[string]any{}, nil); err != nil {
 		return fmt.Errorf("ping browser: %w", err)
 	}
 	return nil
@@ -148,7 +185,7 @@ func (connection *moliConnection) Close(ctx context.Context) error {
 		if _, hasDeadline := ctx.Deadline(); !hasDeadline {
 			closeCtx, cancel = context.WithTimeout(ctx, 2*time.Second)
 		}
-		_ = connection.client.Call(closeCtx, "", "Browser.close", map[string]any{}, nil)
+		_ = connection.call(closeCtx, "", "Browser.close", map[string]any{}, nil)
 		cancel()
 		connection.closeErr = connection.Disconnect(ctx)
 	})
@@ -183,10 +220,55 @@ func (connection *moliConnection) SetDownloadDir(hostDir string, containerDir st
 func (connection *moliConnection) eventLoop() {
 	defer connection.wg.Done()
 	for event := range connection.client.Events() {
-		if event.Method == "Fetch.requestPaused" {
+		switch event.Method {
+		case "Fetch.requestPaused":
 			connection.handleFetchPaused(event)
+		case "Network.responseReceived":
+			connection.handleResponseReceived(event)
 		}
 	}
+}
+
+// handleResponseReceived records the main document HTTP status reported by the
+// Network domain. Moli omits performance responseStatus, so this event keeps
+// page status consistent with Chrome.
+func (connection *moliConnection) handleResponseReceived(event cdp.Event) {
+	if event.SessionID == "" {
+		return
+	}
+	var params struct {
+		Type     string `json:"type"`
+		Response struct {
+			Status int `json:"status"`
+		} `json:"response"`
+	}
+	if err := json.Unmarshal(event.Params, &params); err != nil {
+		return
+	}
+	if params.Type != "" && !strings.EqualFold(params.Type, "Document") {
+		return
+	}
+	if params.Response.Status < 100 || params.Response.Status > 599 {
+		return
+	}
+	connection.mu.Lock()
+	if connection.documentStatus == nil {
+		connection.documentStatus = make(map[string]int)
+	}
+	connection.documentStatus[event.SessionID] = params.Response.Status
+	connection.mu.Unlock()
+}
+
+func (connection *moliConnection) clearDocumentStatus(sessionID string) {
+	connection.mu.Lock()
+	delete(connection.documentStatus, sessionID)
+	connection.mu.Unlock()
+}
+
+func (connection *moliConnection) recordedDocumentStatus(sessionID string) int {
+	connection.mu.Lock()
+	defer connection.mu.Unlock()
+	return connection.documentStatus[sessionID]
 }
 
 func (connection *moliConnection) handleFetchPaused(event cdp.Event) {
@@ -207,12 +289,12 @@ func (connection *moliConnection) handleFetchPaused(event cdp.Event) {
 		(blocksReadOnlyRequest(connection.requestPolicy, params.Request.Method, params.Request.URL) ||
 			strings.EqualFold(params.ResourceType, "WebSocket"))
 	if blocked {
-		_ = connection.client.Call(ctx, event.SessionID, "Fetch.failRequest", map[string]any{
+		_ = connection.call(ctx, event.SessionID, "Fetch.failRequest", map[string]any{
 			"requestId": params.RequestID, "errorReason": "BlockedByClient",
 		}, nil)
 		return
 	}
-	_ = connection.client.Call(ctx, event.SessionID, "Fetch.continueRequest", map[string]any{
+	_ = connection.call(ctx, event.SessionID, "Fetch.continueRequest", map[string]any{
 		"requestId": params.RequestID,
 	}, nil)
 }
@@ -230,7 +312,7 @@ func (connection *moliConnection) newMoliPage(ctx context.Context) (moliPage, er
 	var created struct {
 		TargetID string `json:"targetId"`
 	}
-	err := connection.client.Call(ctx, "", "Target.createTarget", map[string]any{
+	err := connection.call(ctx, "", "Target.createTarget", map[string]any{
 		"url": "about:blank",
 	}, &created)
 	if err != nil {
@@ -246,7 +328,7 @@ func (connection *moliConnection) attachMoliTarget(ctx context.Context, targetID
 	var attached struct {
 		SessionID string `json:"sessionId"`
 	}
-	err := connection.client.Call(ctx, "", "Target.attachToTarget", map[string]any{
+	err := connection.call(ctx, "", "Target.attachToTarget", map[string]any{
 		"targetId": targetID, "flatten": true,
 	}, &attached)
 	if err != nil {
@@ -267,14 +349,14 @@ func (connection *moliConnection) configureMoliPage(
 	if err := connection.configureNetworkDomain(ctx, page, headers, userAgent); err != nil {
 		return err
 	}
-	if err := connection.client.Call(ctx, page.sessionID, "Page.enable", map[string]any{}, nil); err != nil {
+	if err := connection.call(ctx, page.sessionID, "Page.enable", map[string]any{}, nil); err != nil {
 		return fmt.Errorf("enable page domain: %w", err)
 	}
 	if err := connection.configurePageReadOnly(ctx, page); err != nil {
 		return err
 	}
 	if connection.requestPolicy.Mode != ModeReadOnly && connection.downloadContainerDir != "" {
-		if err := connection.client.Call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
+		if err := connection.call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
 			"behavior": "allow", "downloadPath": connection.downloadContainerDir,
 		}, nil); err != nil {
 			return fmt.Errorf("enable browser downloads: %w", err)
@@ -291,26 +373,26 @@ func (connection *moliConnection) configureNetworkDomain(
 ) error {
 	patterns := blockedURLPatterns(connection.blocked)
 	if len(headers) > 0 || strings.TrimSpace(userAgent) != "" || len(patterns) > 0 {
-		if err := connection.client.Call(ctx, page.sessionID, "Network.enable", map[string]any{}, nil); err != nil {
+		if err := connection.call(ctx, page.sessionID, "Network.enable", map[string]any{}, nil); err != nil {
 			return fmt.Errorf("enable network domain: %w", err)
 		}
 	}
 	if len(headers) > 0 {
-		if err := connection.client.Call(ctx, page.sessionID, "Network.setExtraHTTPHeaders", map[string]any{
+		if err := connection.call(ctx, page.sessionID, "Network.setExtraHTTPHeaders", map[string]any{
 			"headers": headers,
 		}, nil); err != nil {
 			return fmt.Errorf("set headers: %w", err)
 		}
 	}
 	if strings.TrimSpace(userAgent) != "" {
-		if err := connection.client.Call(ctx, page.sessionID, "Network.setUserAgentOverride", map[string]any{
+		if err := connection.call(ctx, page.sessionID, "Network.setUserAgentOverride", map[string]any{
 			"userAgent": userAgent,
 		}, nil); err != nil {
 			return fmt.Errorf("set user agent: %w", err)
 		}
 	}
 	if len(patterns) > 0 {
-		if err := connection.client.Call(ctx, page.sessionID, "Network.setBlockedURLs", map[string]any{
+		if err := connection.call(ctx, page.sessionID, "Network.setBlockedURLs", map[string]any{
 			"urls": patterns,
 		}, nil); err != nil {
 			return fmt.Errorf("set blocked URLs: %w", err)
@@ -323,12 +405,12 @@ func (connection *moliConnection) configurePageReadOnly(ctx context.Context, pag
 	if connection.requestPolicy.Mode != ModeReadOnly {
 		return nil
 	}
-	if err := connection.client.Call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
+	if err := connection.call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
 		"behavior": "deny",
 	}, nil); err != nil {
 		return fmt.Errorf("deny downloads: %w", err)
 	}
-	if err := connection.client.Call(
+	if err := connection.call(
 		ctx,
 		page.sessionID,
 		"Page.addScriptToEvaluateOnNewDocument",
@@ -340,14 +422,14 @@ func (connection *moliConnection) configurePageReadOnly(ctx context.Context, pag
 	params := map[string]any{"patterns": []map[string]string{{"urlPattern": "*"}}}
 	if connection.browserWideFetch {
 		connection.fetchOnce.Do(func() {
-			connection.fetchErr = connection.client.Call(ctx, "", "Fetch.enable", params, nil)
+			connection.fetchErr = connection.call(ctx, "", "Fetch.enable", params, nil)
 		})
 		if connection.fetchErr != nil {
 			return fmt.Errorf("enable fetch policy: %w", connection.fetchErr)
 		}
 		return nil
 	}
-	if err := connection.client.Call(ctx, page.sessionID, "Fetch.enable", params, nil); err != nil {
+	if err := connection.call(ctx, page.sessionID, "Fetch.enable", params, nil); err != nil {
 		return fmt.Errorf("enable fetch policy: %w", err)
 	}
 	return nil
@@ -361,7 +443,8 @@ func (connection *moliConnection) navigateMoliPage(
 	var result struct {
 		ErrorText string `json:"errorText"`
 	}
-	if err := connection.client.Call(ctx, page.sessionID, "Page.navigate", map[string]any{
+	connection.clearDocumentStatus(page.sessionID)
+	if err := connection.call(ctx, page.sessionID, "Page.navigate", map[string]any{
 		"url": rawURL,
 	}, &result); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -421,7 +504,7 @@ func (connection *moliConnection) evaluate(
 			} `json:"exception"`
 		} `json:"exceptionDetails"`
 	}
-	err := connection.client.Call(ctx, sessionID, "Runtime.evaluate", map[string]any{
+	err := connection.call(ctx, sessionID, "Runtime.evaluate", map[string]any{
 		"expression": expression, "returnByValue": true, "awaitPromise": true, "userGesture": true,
 	}, &response)
 	if err != nil {
@@ -523,10 +606,29 @@ func (connection *moliConnection) pageHTML(ctx context.Context, sessionID string
 
 func (connection *moliConnection) pageStatus(ctx context.Context, sessionID string) int {
 	status, err := connection.evalInt(ctx, sessionID, navigationStatusScript)
-	if err != nil {
-		return 0
+	if err == nil && status > 0 {
+		return status
 	}
-	return status
+	return connection.waitForDocumentStatus(ctx, sessionID)
+}
+
+// waitForDocumentStatus returns the Network.responseReceived document status,
+// waiting briefly because the event and the load evaluation can race.
+func (connection *moliConnection) waitForDocumentStatus(ctx context.Context, sessionID string) int {
+	deadline := time.Now().Add(100 * time.Millisecond)
+	for {
+		if status := connection.recordedDocumentStatus(sessionID); status > 0 {
+			return status
+		}
+		if time.Now().After(deadline) {
+			return 0
+		}
+		select {
+		case <-ctx.Done():
+			return 0
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
 }
 
 func (connection *moliConnection) pageTitle(ctx context.Context, sessionID string) string {

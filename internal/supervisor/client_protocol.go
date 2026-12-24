@@ -220,12 +220,38 @@ func callReplyError(callErr *CallError) error {
 	case CodeMethodFailed:
 		return fmt.Errorf("%w: %s", ErrDaemonMethod, callErr.Message)
 	}
+	if callErr.Code == CodeBrowserCapabilityUnsupported && callErr.Capability != "" {
+		return &capabilityCallError{
+			message: callErr.Message,
+			cause: &browser.CapabilityUnsupportedError{
+				Engine:     browser.Engine(callErr.Engine),
+				Capability: browser.Capability(callErr.Capability),
+			},
+		}
+	}
 	if sentinel, ok := callReplySentinels[callErr.Code]; ok {
 		return fmt.Errorf("%w: %s", sentinel, callErr.Message)
 	}
 	return fmt.Errorf("%w: %s", ErrDaemonUnavailable, callErr.Message)
 }
 
+// capabilityCallError preserves the daemon message while keeping the typed
+// capability detail reachable for CLI guidance.
+type capabilityCallError struct {
+	message string
+	cause   *browser.CapabilityUnsupportedError
+}
+
+func (err *capabilityCallError) Error() string {
+	return err.message
+}
+
+func (err *capabilityCallError) Unwrap() error {
+	return err.cause
+}
+
 func isDaemonIdentityError(err error) bool {
-	return errors.Is(err, ErrDaemonVersion) || errors.Is(err, ErrDaemonAuth)
+	return errors.Is(err, ErrDaemonVersion) ||
+		errors.Is(err, ErrDaemonConfig) ||
+		errors.Is(err, ErrDaemonAuth)
 }

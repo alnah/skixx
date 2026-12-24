@@ -24,24 +24,26 @@ type fakeMoliCommand struct {
 }
 
 type fakeMoliServer struct {
-	t                 *testing.T
-	url               string
-	http              *httptest.Server
-	mu                sync.Mutex
-	next              int
-	cmds              []fakeMoliCommand
-	urls              map[string]string
-	titles            map[string]string
-	sessions          map[string]string // sessionId -> targetId
-	targetSessions    map[string]string
-	downloadPath      string
-	html              string
-	title             string
-	status            int
-	axNodes           []any
-	onFetchEnable     func(ctx context.Context, conn *websocket.Conn)
-	domResolveError   string
-	callFunctionValue any
+	t                      *testing.T
+	url                    string
+	http                   *httptest.Server
+	mu                     sync.Mutex
+	next                   int
+	cmds                   []fakeMoliCommand
+	urls                   map[string]string
+	titles                 map[string]string
+	sessions               map[string]string // sessionId -> targetId
+	targetSessions         map[string]string
+	downloadPath           string
+	html                   string
+	title                  string
+	status                 int
+	axNodes                []any
+	onFetchEnable          func(ctx context.Context, conn *websocket.Conn)
+	domResolveError        string
+	callFunctionValue      any
+	omitNavigationStatus   bool
+	emitNavigationResponse bool
 }
 
 func startFakeMoliServer(t *testing.T) *fakeMoliServer {
@@ -121,6 +123,17 @@ func (server *fakeMoliServer) handleCommand(
 	result, handled := server.resultFor(command)
 	if !handled {
 		result = map[string]any{}
+	}
+	if command.Method == "Page.navigate" && server.emitNavigationResponse {
+		server.mu.Lock()
+		status := server.status
+		server.mu.Unlock()
+		if err := writeMoliEvent(ctx, conn, command.SessionID, "Network.responseReceived", map[string]any{
+			"type":     "Document",
+			"response": map[string]any{"status": status},
+		}); err != nil {
+			server.t.Errorf("write fake Moli navigation event: %v", err)
+		}
 	}
 	if err := writeMoliResult(ctx, conn, command.ID, result); err != nil {
 		server.t.Errorf("write fake Moli result for %s: %v", command.Method, err)
@@ -273,7 +286,11 @@ func (server *fakeMoliServer) handleEvaluate(command fakeMoliCommand) any {
 	value := any(true)
 	switch {
 	case strings.Contains(expression, "responseStatus"):
-		value = server.status
+		if server.omitNavigationStatus {
+			value = 0
+		} else {
+			value = server.status
+		}
 	case strings.Contains(expression, "outerHTML"):
 		value = server.html
 	case strings.Contains(expression, "document.title"):
@@ -365,7 +382,6 @@ func writeMoliResult(ctx context.Context, conn *websocket.Conn, id int64, result
 	return conn.Write(ctx, websocket.MessageText, data)
 }
 
-//nolint:unparam // Event writer stays generic across CDP tests.
 func writeMoliEvent(
 	ctx context.Context,
 	conn *websocket.Conn,

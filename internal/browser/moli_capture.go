@@ -135,7 +135,7 @@ func (connection *moliConnection) captureMoliScreenshot(
 	var response struct {
 		Data string `json:"data"`
 	}
-	if err := connection.client.Call(
+	if err := connection.call(
 		ctx, page.sessionID, "Page.captureScreenshot", params, &response,
 	); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -156,7 +156,7 @@ func (connection *moliConnection) moliLayoutMetrics(
 			Height float64 `json:"height"`
 		} `json:"cssContentSize"`
 	}
-	if err := connection.client.Call(
+	if err := connection.call(
 		ctx, sessionID, "Page.getLayoutMetrics", map[string]any{}, &result,
 	); err != nil {
 		return struct{ width, height float64 }{}, fmt.Errorf("read page layout metrics: %w", err)
@@ -177,7 +177,7 @@ func (connection *moliConnection) captureMoliPDF(
 	var response struct {
 		Data string `json:"data"`
 	}
-	if err := connection.client.Call(ctx, page.sessionID, "Page.printToPDF", map[string]any{
+	if err := connection.call(ctx, page.sessionID, "Page.printToPDF", map[string]any{
 		"printBackground": true,
 	}, &response); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -215,7 +215,7 @@ func (connection *moliConnection) Download(
 		return CapturedDownload{}, err
 	}
 	defer cleanup()
-	if err := connection.client.Call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
+	if err := connection.call(ctx, "", "Browser.setDownloadBehavior", map[string]any{
 		"behavior": "allow", "downloadPath": browserDir,
 	}, nil); err != nil {
 		return CapturedDownload{}, fmt.Errorf("configure browser download: %w", err)
@@ -505,7 +505,7 @@ func (connection *moliConnection) actOnMoliAccessibilityNode(
 			ObjectID string `json:"objectId"`
 		} `json:"object"`
 	}
-	if err := connection.client.Call(ctx, page.sessionID, "DOM.resolveNode", map[string]any{
+	if err := connection.call(ctx, page.sessionID, "DOM.resolveNode", map[string]any{
 		"backendNodeId": backendID,
 	}, &resolved); err != nil {
 		return newAccessibilityTargetError(ctx, id, stateInteractable, err)
@@ -532,7 +532,7 @@ func (connection *moliConnection) actOnMoliAccessibilityNode(
 		this.` + action + `();
 		return { ok: true };
 	}`
-	if err := connection.client.Call(ctx, page.sessionID, "Runtime.callFunctionOn", map[string]any{
+	if err := connection.call(ctx, page.sessionID, "Runtime.callFunctionOn", map[string]any{
 		"objectId":            resolved.Object.ObjectID,
 		"functionDeclaration": function,
 		"returnByValue":       true,
@@ -566,7 +566,7 @@ func (connection *moliConnection) inputMoliAccessibilityNode(
 			ObjectID string `json:"objectId"`
 		} `json:"object"`
 	}
-	if err := connection.client.Call(ctx, page.sessionID, "DOM.resolveNode", map[string]any{
+	if err := connection.call(ctx, page.sessionID, "DOM.resolveNode", map[string]any{
 		"backendNodeId": backendID,
 	}, &resolved); err != nil {
 		return newAccessibilityTargetError(ctx, id, stateWritable, err)
@@ -595,7 +595,7 @@ func (connection *moliConnection) inputMoliAccessibilityNode(
 		this.dispatchEvent(new Event("change", { bubbles: true }));
 		return { ok: true };
 	}`
-	if err := connection.client.Call(ctx, page.sessionID, "Runtime.callFunctionOn", map[string]any{
+	if err := connection.call(ctx, page.sessionID, "Runtime.callFunctionOn", map[string]any{
 		"objectId":            resolved.Object.ObjectID,
 		"functionDeclaration": function,
 		"arguments":           []map[string]any{{"value": text}},

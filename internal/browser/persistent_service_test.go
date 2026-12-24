@@ -329,7 +329,7 @@ func TestDefaultStateDirsUseHomeSkixxBrowserForGlobalState(t *testing.T) {
 	}
 }
 
-func TestPersistentServiceStartAutoWritesGlobalWhenNoLocalStateExists(t *testing.T) {
+func TestPersistentServiceStartAutoWritesLocalWhenNoStateExists(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 
@@ -346,19 +346,19 @@ func TestPersistentServiceStartAutoWritesGlobalWhenNoLocalStateExists(t *testing
 	if err != nil {
 		t.Fatalf("PersistentService.Start(auto) error = %v, want nil", err)
 	}
-	if started.Scope != "global" {
-		t.Fatalf("Start(auto).Scope = %q, want global", started.Scope)
+	if started.Scope != "local" {
+		t.Fatalf("Start(auto).Scope = %q, want local", started.Scope)
 	}
-	stored := readTestState(t, stateDirs.Global)
+	stored := readTestState(t, stateDirs.Local)
 	if stored["debug_url"] != "ws://owned-auto" || stored["owned"] != true {
-		t.Fatalf("global state = %#v, want owned auto browser", stored)
+		t.Fatalf("local state = %#v, want owned auto browser", stored)
 	}
-	if _, err := os.Stat(filepath.Join(stateDirs.Local, "state.json")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("local state exists err = %v, want absent", err)
+	if _, err := os.Stat(filepath.Join(stateDirs.Global, "state.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("global state exists err = %v, want absent", err)
 	}
 }
 
-func TestPersistentServiceConnectAutoWritesGlobalWhenNoLocalStateExists(t *testing.T) {
+func TestPersistentServiceConnectAutoWritesLocalWhenNoStateExists(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 
@@ -379,15 +379,15 @@ func TestPersistentServiceConnectAutoWritesGlobalWhenNoLocalStateExists(t *testi
 	if err != nil {
 		t.Fatalf("PersistentService.Connect(auto) error = %v, want nil", err)
 	}
-	if connected.Scope != "global" || connected.DebugURL != "ws://external-auto" || connected.Owned {
-		t.Fatalf("Connect(auto) = %#v, want global external browser", connected)
+	if connected.Scope != "local" || connected.DebugURL != "ws://external-auto" || connected.Owned {
+		t.Fatalf("Connect(auto) = %#v, want local external browser", connected)
 	}
-	stored := readTestState(t, stateDirs.Global)
+	stored := readTestState(t, stateDirs.Local)
 	if stored["debug_url"] != "ws://external-auto" || stored["owned"] != false {
-		t.Fatalf("global state = %#v, want external auto browser", stored)
+		t.Fatalf("local state = %#v, want external auto browser", stored)
 	}
-	if _, err := os.Stat(filepath.Join(stateDirs.Local, "state.json")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("local state exists err = %v, want absent", err)
+	if _, err := os.Stat(filepath.Join(stateDirs.Global, "state.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("global state exists err = %v, want absent", err)
 	}
 }
 

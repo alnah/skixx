@@ -32,6 +32,7 @@ const (
 	codeBrowserEngineProfileMismatch = "browser_engine_profile_mismatch"
 	codeBrowserEngineUnavailable     = "browser_engine_unavailable"
 	codeBrowserEngineUnknown         = "browser_engine_unknown"
+	codeDaemonConfigMismatch         = "daemon_config_mismatch"
 	codeBrowserStateCorrupt          = "browser_state_corrupt"
 	codeBrowserLifecycleCorrupt      = "browser_lifecycle_corrupt"
 	codeBrowserLifecycleUnsupported  = "browser_lifecycle_unsupported"
@@ -147,15 +148,27 @@ func isLocalFailure(err error) bool {
 	}
 	return isLocalInputFailure(err) ||
 		errors.Is(err, errArtifactDestinationUnavailable) ||
-		errors.Is(err, browser.ErrBrowserStateUnavailable) ||
-		errors.Is(err, browser.ErrBrowserStateCorrupt) ||
-		errors.Is(err, browser.ErrBrowserLifecycleCorrupt) ||
-		errors.Is(err, browser.ErrBrowserLifecycleUnsupported) ||
-		errors.Is(err, browser.ErrBrowserMissing) ||
-		errors.Is(err, browser.ErrEngineNotInstalled) ||
-		errors.Is(err, browser.ErrEngineUnavailable) ||
-		errors.Is(err, browser.ErrEngineProfileMismatch) ||
-		errors.Is(err, extract.ErrUnavailable) ||
-		errors.Is(err, supervisor.ErrDaemonUnavailable) ||
-		errors.Is(err, audit.ErrUnavailable)
+		isLocalSentinelFailure(err)
+}
+
+func isLocalSentinelFailure(err error) bool {
+	for _, sentinel := range []error{
+		browser.ErrBrowserStateUnavailable,
+		browser.ErrBrowserStateCorrupt,
+		browser.ErrBrowserLifecycleCorrupt,
+		browser.ErrBrowserLifecycleUnsupported,
+		browser.ErrBrowserMissing,
+		browser.ErrEngineNotInstalled,
+		browser.ErrEngineUnavailable,
+		browser.ErrEngineProfileMismatch,
+		extract.ErrUnavailable,
+		supervisor.ErrDaemonConfig,
+		supervisor.ErrDaemonUnavailable,
+		audit.ErrUnavailable,
+	} {
+		if errors.Is(err, sentinel) {
+			return true
+		}
+	}
+	return false
 }

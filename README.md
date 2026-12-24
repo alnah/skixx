@@ -291,7 +291,9 @@ browser commands honor `--yes`; without it, a non-TTY run fails with
 
 `browser.mode` accepts `readonly`, `interactive`, and `approval`. `readonly`
 denies mutating actions, `interactive` allows local mutation, and `approval`
-prompts for configured hosts and critical actions.
+prompts for configured hosts and critical actions. A running daemon captures
+`browser.mode` at startup; change the mode and run `skixx daemon stop --yes` to
+reload it.
 
 ## Credentials
 
@@ -352,7 +354,8 @@ proxy. Without a runtime, browser commands fail with
 `browser_isolation_unavailable`, while non-browser commands keep working.
 
 Skixx keeps up to 8 navigable pages per session under `--scope auto|local|global`.
-Commands that omit `--page` act on the active page.
+`session start` defaults to local scope. Commands that omit `--page` act on the
+active page.
 
 Build instructions, egress policy, state scopes, maintenance, and troubleshooting
 live in [`docs/browser.md`](docs/browser.md).

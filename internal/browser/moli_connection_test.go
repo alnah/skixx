@@ -392,3 +392,36 @@ func assertMoliFetchDecisions(t *testing.T, server *fakeMoliServer) {
 		t.Fatalf("continued requests = %s, want GET allowed", continued)
 	}
 }
+
+func TestMoliConnectionReportsNavigationStatusFromNetworkEvent(t *testing.T) {
+	server := startFakeMoliServer(t)
+	server.omitNavigationStatus = true
+	server.emitNavigationResponse = true
+	connection := connectMoliTestConnection(t, server.url, browser.InteractiveRequestPolicy())
+	ctx := context.Background()
+	pageURL := server.http.URL + "/event-status"
+
+	loaded, err := connection.OpenStatelessPage(ctx, browser.PageRequest{URL: pageURL})
+	if err != nil {
+		t.Fatalf("OpenStatelessPage() error = %v", err)
+	}
+	if loaded.Status != 201 {
+		t.Fatalf("OpenStatelessPage().Status = %d, want 201 from Network.responseReceived", loaded.Status)
+	}
+	page, err := connection.OpenPage(ctx, browser.OpenPageRequest{
+		ProfileName: "research", SessionName: "live", URL: pageURL,
+	})
+	if err != nil {
+		t.Fatalf("OpenPage() error = %v", err)
+	}
+	if page.Status != 201 {
+		t.Fatalf("OpenPage().Status = %d, want 201 from Network.responseReceived", page.Status)
+	}
+	pages, err := connection.ListPages(ctx, browser.SessionRequest{ProfileName: "research", SessionName: "live"})
+	if err != nil {
+		t.Fatalf("ListPages() error = %v", err)
+	}
+	if len(pages) != 1 || pages[0].Status != 201 {
+		t.Fatalf("ListPages() = %#v, want page status 201", pages)
+	}
+}

@@ -37,6 +37,7 @@ type Server struct {
 	pools             map[browser.Engine]*browser.Pool
 	browserBin        string
 	browserEngine     string
+	browserMode       string
 	browserImage      string
 	browserSeccomp    string
 	browserIsolation  browser.Isolation
@@ -100,6 +101,10 @@ func NewServer(options ServerOptions) *Server {
 			return browser.NewPersistentService(options)
 		}
 	}
+	browserMode := normalizedBrowserMode(options.BrowserMode)
+	if options.Policy.Mode != "" {
+		browserMode = string(options.Policy.Mode)
+	}
 	callCtx, cancelCalls := context.WithCancel(context.Background())
 	pools := make(map[browser.Engine]*browser.Pool, len(options.Pools)+1)
 	for engine, pool := range options.Pools {
@@ -117,6 +122,7 @@ func NewServer(options ServerOptions) *Server {
 		pools:             pools,
 		browserBin:        options.BrowserBin,
 		browserEngine:     options.BrowserEngine,
+		browserMode:       browserMode,
 		browserImage:      options.BrowserImage,
 		browserSeccomp:    options.BrowserSeccompProfile,
 		browserIsolation:  isolation,
@@ -361,6 +367,7 @@ func (server *Server) healthWithContext(ctx context.Context) Health {
 		StartedAt:      server.startedAt,
 		ActiveBrowsers: server.activeBrowsers(),
 		Metrics:        server.metrics.Snapshot(),
+		BrowserMode:    server.browserMode,
 		Browser:        &readiness,
 	}
 }

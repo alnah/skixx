@@ -27,7 +27,12 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 			status.Profile = profile
 			return status, err
 		}
-	case !errors.Is(readErr, os.ErrNotExist) && !errors.Is(readErr, ErrBrowserStateCorrupt):
+	case errors.Is(readErr, os.ErrNotExist):
+		if err := service.missingStateProfileOwnership(normalizedScope(request.Scope) == "auto", scope); err != nil {
+			return BrowserStatus{}, err
+		}
+		service.invalidateConnection(scope)
+	case !errors.Is(readErr, ErrBrowserStateCorrupt):
 		return BrowserStatus{}, readErr
 	default:
 		service.invalidateConnection(scope)
@@ -35,6 +40,20 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 	status, err := service.launchBrowser(ctx, scope, profile, request.Show)
 	status.Profile = profile
 	return status, err
+}
+
+// missingStateProfileOwnership refuses to launch when another engine owns the
+// same profile in the requested scope. Auto scope checks local and global state.
+func (service *PersistentService) missingStateProfileOwnership(auto bool, scope string) error {
+	if auto {
+		for _, candidate := range []string{"local", "global"} {
+			if err := service.profileOwnershipError(candidate); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return service.profileOwnershipError(scope)
 }
 
 func (service *PersistentService) resumeBrowser(
@@ -122,6 +141,9 @@ func (service *PersistentService) launchBrowser(
 		state.Executable = identity.Executable
 	}
 	connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
+	if connectErr != nil {
+		connectErr = appendChromeDiagnostics(connectErr, result.stderrOutput(), service.engine == EngineChrome)
+	}
 	if saveErr := service.saveState(state); saveErr != nil {
 		return BrowserStatus{}, errors.Join(saveErr, service.abortNewBrowser(ctx, scope, state, connection, connectErr))
 	}

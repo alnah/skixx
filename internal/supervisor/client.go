@@ -265,6 +265,17 @@ func (client *Client) healthLocked(ctx context.Context) (Health, error) {
 			client.options.Version,
 		)
 	}
+	if !client.options.IgnoreDaemonConfig && health.BrowserMode != "" {
+		desired := normalizedBrowserMode(client.options.BrowserMode)
+		if health.BrowserMode != desired {
+			return Health{}, fmt.Errorf(
+				"%w: daemon browser.mode %q, client %q: run \"skixx daemon stop --yes\" to reload configuration",
+				ErrDaemonConfig,
+				health.BrowserMode,
+				desired,
+			)
+		}
+	}
 	return health, nil
 }
 

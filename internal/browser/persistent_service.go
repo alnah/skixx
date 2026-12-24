@@ -308,7 +308,9 @@ func (service *PersistentService) markActivePage(pages []PageInfo, activeID stri
 	}
 }
 
-// resolveScope maps auto to local when a local state file exists, otherwise global.
+// resolveScope maps auto to local state when it exists, then global state when
+// it exists, and otherwise to local state so a fresh session never writes into
+// the user home directory by default.
 func (service *PersistentService) resolveScope(scope string) string {
 	scope = normalizedScope(scope)
 	if scope != "auto" {
@@ -317,7 +319,10 @@ func (service *PersistentService) resolveScope(scope string) string {
 	if stateFileExists(service.stateDir("local")) {
 		return "local"
 	}
-	return "global"
+	if stateFileExists(service.stateDir("global")) {
+		return "global"
+	}
+	return "local"
 }
 
 func (service *PersistentService) stateDir(scope string) string {

@@ -32,3 +32,10 @@ by `go run ./scripts/release-notes`.
 - Count each successful non-dry maintenance command once in the daemon `reaps` metric.
 - Align browser documentation with host browser discovery, host egress scope, and the per-session page limit.
 - Pass `browser.network.allow_hosts` and `allow_ports` to the auto-started daemon.
+- Scope configured host browser binaries to the daemon engine so persistent sessions and managers can switch engines with `--engine`.
+- Refuse profiles already owned by another engine before launching a persistent browser.
+- Default `browser session start` to local scope and resolve fresh `auto` sessions to local state.
+- Return capability-specific hints for `browser_capability_unsupported` instead of always suggesting `web fetch --raw`.
+- Report Moli page HTTP status from `Network.responseReceived` so `browser_page` and `browser_pages` match Chrome.
+- Include bounded Chrome stderr and a `ROD_NO_SANDBOX=1` hint in launch and CDP failure diagnostics.
+- Fail with `daemon_config_mismatch` when a client changes `browser.mode` while a daemon is running, with restart guidance.

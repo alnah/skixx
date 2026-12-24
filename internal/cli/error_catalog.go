@@ -27,6 +27,7 @@ func ErrorCatalog() []ErrorInfo {
 		{Code: "browser_state_unavailable", Description: "The persistent browser state is unavailable."},
 		{Code: "command_failed", Description: "The command failed without a more specific code."},
 		{Code: "daemon_already_running", Description: "A daemon is already running for this runtime directory."},
+		{Code: "daemon_config_mismatch", Description: "The daemon configuration does not match the client."},
 		{Code: "daemon_method_failed", Description: "The daemon rejected or failed a method call."},
 		{Code: "daemon_protocol_error", Description: "The daemon protocol response is invalid."},
 		{Code: "daemon_unauthorized", Description: "The daemon rejected the bearer token."},

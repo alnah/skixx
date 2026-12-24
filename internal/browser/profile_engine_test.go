@@ -128,30 +128,47 @@ func TestMoliAndObscuraNeverReceiveChromeProfileFiles(t *testing.T) {
 			}
 			continue
 		}
-		if ensureErr != nil {
-			t.Fatalf("Ensure(%q) error = %v", engine, ensureErr)
+		if !errors.Is(ensureErr, browser.ErrEngineProfileMismatch) {
+			t.Fatalf("Ensure(%q research) error = %v, want ErrEngineProfileMismatch", engine, ensureErr)
 		}
-		engineDir := filepath.Join(profileDir, string(engine))
-		data, err := os.ReadFile(filepath.Join(engineDir, "state.json"))
-		if err != nil {
-			t.Fatalf("read %s state: %v", engine, err)
-		}
-		var state map[string]any
-		if err := json.Unmarshal(data, &state); err != nil {
-			t.Fatalf("decode %s state: %v", engine, err)
-		}
-		if state["engine"] != string(engine) {
-			t.Fatalf("%s state engine = %#v", engine, state["engine"])
-		}
-		if state["debug_url"] == "ws://legacy" {
-			t.Fatalf("%s reused Chrome legacy state", engine)
-		}
-		if _, err := os.Stat(filepath.Join(engineDir, "chrome-data")); !os.IsNotExist(err) {
-			t.Fatalf("%s received chrome-data: %v", engine, err)
-		}
-		if _, err := os.Stat(filepath.Join(engineDir, "profile")); err != nil {
-			t.Fatalf("moli profile data dir missing: %v", err)
-		}
+		assertFreshEngineProfile(ctx, t, manager, base, engine)
+	}
+}
+
+func assertFreshEngineProfile(
+	ctx context.Context,
+	t *testing.T,
+	manager *browser.ProfileManager,
+	base browser.StateDirs,
+	engine browser.Engine,
+) {
+	t.Helper()
+	if _, cleanErr := manager.Ensure(ctx, browser.InstanceKey{
+		Scope: "local", Profile: "fresh", Engine: engine,
+	}); cleanErr != nil {
+		t.Fatalf("Ensure(%q fresh) error = %v", engine, cleanErr)
+	}
+	freshDir := filepath.Join(base.Local, "profiles", browser.ProfileHash("fresh"))
+	engineDir := filepath.Join(freshDir, string(engine))
+	data, err := os.ReadFile(filepath.Join(engineDir, "state.json"))
+	if err != nil {
+		t.Fatalf("read %s state: %v", engine, err)
+	}
+	var state map[string]any
+	if err := json.Unmarshal(data, &state); err != nil {
+		t.Fatalf("decode %s state: %v", engine, err)
+	}
+	if state["engine"] != string(engine) {
+		t.Fatalf("%s state engine = %#v", engine, state["engine"])
+	}
+	if state["debug_url"] == "ws://legacy" {
+		t.Fatalf("%s reused Chrome legacy state", engine)
+	}
+	if _, err := os.Stat(filepath.Join(engineDir, "chrome-data")); !os.IsNotExist(err) {
+		t.Fatalf("%s received chrome-data: %v", engine, err)
+	}
+	if _, err := os.Stat(filepath.Join(engineDir, "profile")); err != nil {
+		t.Fatalf("moli profile data dir missing: %v", err)
 	}
 }
 
