@@ -127,6 +127,7 @@ func (launcher *ContainerLauncher) proxyContainerSpec(request LaunchRequest) oci
 			"skixx.network":   launcher.networkName,
 			"skixx.scope":     normalizedScope(request.Scope),
 			"skixx.profile":   normalizedBrowserProfile(request.Profile),
+			"skixx.engine":    string(normalizedProfileEngine(request.Engine)),
 			"skixx.isolation": string(IsolationContainer),
 		},
 		User:         "1000:1000",

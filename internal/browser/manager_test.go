@@ -329,8 +329,8 @@ func TestManagerDefaultsContainerImage(t *testing.T) {
 	if service := manager.ServiceForProfile("default"); service == nil {
 		t.Fatal("ServiceForProfile() = nil")
 	}
-	if got != DefaultBrowserImage {
-		t.Fatalf("default image = %q, want %q", got, DefaultBrowserImage)
+	if got != "" {
+		t.Fatalf("default image override = %q, want engine-resolved default", got)
 	}
 }
 

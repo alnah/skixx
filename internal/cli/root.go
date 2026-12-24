@@ -184,7 +184,6 @@ func newRootFlags() *rootFlags {
 		Runtime: config.RuntimeConfig{
 			BrowserEngine:    string(browser.DefaultEngine),
 			BrowserIsolation: string(browser.IsolationContainer),
-			BrowserImage:     browser.DefaultBrowserImage,
 			Limits:           limits.DefaultOptions(),
 		},
 	}

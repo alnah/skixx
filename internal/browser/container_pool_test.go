@@ -70,8 +70,8 @@ func TestContainerPoolWorkerLaunchesUsesAndClosesContainer(t *testing.T) {
 	if runtime.containerSpecs[1].Labels["skixx.role"] != "browser" {
 		t.Fatalf("browser labels = %#v", runtime.containerSpecs[1].Labels)
 	}
-	if runtime.containerSpecs[1].Image != DefaultBrowserImage {
-		t.Fatalf("browser image = %q, want default", runtime.containerSpecs[1].Image)
+	if runtime.containerSpecs[1].Image != "localhost/skixx/browser-moli:latest" {
+		t.Fatalf("browser image = %q, want Moli default", runtime.containerSpecs[1].Image)
 	}
 	if !hasSecurityOptPrefix(runtime.containerSpecs[1].SecurityOpts, "seccomp=") {
 		t.Fatalf("browser security opts = %#v", runtime.containerSpecs[1].SecurityOpts)

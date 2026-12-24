@@ -27,8 +27,8 @@ func TestManagerDefaultsAndNormalization(t *testing.T) {
 	if manager.options.Isolation != IsolationContainer {
 		t.Fatalf("NewManager(default) isolation = %q, want container", manager.options.Isolation)
 	}
-	if manager.options.Image != DefaultBrowserImage {
-		t.Fatalf("NewManager(default) image = %q, want %q", manager.options.Image, DefaultBrowserImage)
+	if manager.options.Image != "" {
+		t.Fatalf("NewManager(default) image = %q, want engine-resolved default", manager.options.Image)
 	}
 	if key := normalizeInstanceKey(InstanceKey{Scope: "auto"}); key.Scope != "local" || key.Profile != "default" {
 		t.Fatalf("normalizeInstanceKey(auto) = %#v, want local/default", key)

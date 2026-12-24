@@ -17,6 +17,10 @@ by `go run ./scripts/release-notes`.
 
 - Add `skixx browser engines`, per-command `--engine` selection, and engine-aware `tools check`.
 
+### Changed
+
+- Select hardened container images per browser engine, pin Moli and Obscura release checksums, and enforce engine labels during container reaping.
+
 ### Fixed
 
 - Count each successful non-dry maintenance command once in the daemon `reaps` metric.

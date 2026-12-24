@@ -6,8 +6,13 @@ See LICENSE for the license text.
 
 Skixx integrates with third-party services, APIs, websites, browsers, and local
 external tools. Skixx is not affiliated with or endorsed by Brave, YouTube,
-Google, Podcast Index, OpenAI, Chrome, Chromium, yt-dlp, FFmpeg, Poppler,
-OCRmyPDF, Tesseract, or any content provider.
+Google, Podcast Index, OpenAI, Moli, Obscura, Chrome, Chromium, yt-dlp, FFmpeg,
+Poppler, OCRmyPDF, Tesseract, or any content provider.
+
+Skixx container images can package Moli, licensed under MIT OR Apache License
+2.0, and Obscura, licensed under Apache License 2.0. See
+docker/THIRD_PARTY_NOTICES.md for source, release, checksum, and license
+details.
 
 Third-party services, APIs, websites, media, trademarks, and downloaded content
 remain subject to their original terms and rights. The Apache License, Version

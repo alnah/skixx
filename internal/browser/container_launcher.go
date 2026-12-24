@@ -83,9 +83,6 @@ func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
 		networkName = defaultContainerNetwork
 	}
 	image := strings.TrimSpace(options.Image)
-	if image == "" {
-		image = DefaultBrowserImage
-	}
 	proxyImage := strings.TrimSpace(options.ProxyImage)
 	if proxyImage == "" {
 		proxyImage = defaultEgressProxyImage
@@ -135,9 +132,11 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if launcher.runtime == nil {
 		return LaunchResult{}, fmt.Errorf("%w: runtime unavailable", ErrContainerLaunch)
 	}
-	if strings.TrimSpace(launcher.image) == "" {
-		return LaunchResult{}, fmt.Errorf("%w: image is empty", ErrContainerLaunch)
+	engine, err := containerRequestEngine(request.Engine)
+	if err != nil {
+		return LaunchResult{}, err
 	}
+	request.Engine = engine
 	if strings.TrimSpace(request.DataDir) == "" {
 		return LaunchResult{}, fmt.Errorf("%w: data directory is empty", ErrContainerLaunch)
 	}
@@ -145,10 +144,10 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if dirErr != nil {
 		return LaunchResult{}, dirErr
 	}
-	if err := launcher.resolveSeccomp(request); err != nil {
+	if err = launcher.resolveSeccomp(request); err != nil {
 		return LaunchResult{}, err
 	}
-	if err := ctx.Err(); err != nil {
+	if err = ctx.Err(); err != nil {
 		return LaunchResult{}, err
 	}
 
@@ -179,6 +178,24 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 		Isolation:     IsolationContainer,
 		DownloadDir:   downloadDir,
 	}, nil
+}
+
+func containerRequestEngine(engine Engine) (Engine, error) {
+	switch engine {
+	case "":
+		return EngineChrome, nil
+	case EngineMoli, EngineObscura, EngineChrome:
+		return engine, nil
+	default:
+		return "", fmt.Errorf("browser container engine %q: %w", engine, ErrEngineUnknown)
+	}
+}
+
+func (launcher *ContainerLauncher) imageFor(engine Engine) string {
+	if image := strings.TrimSpace(launcher.image); image != "" {
+		return image
+	}
+	return DefaultImageForEngine(engine)
 }
 
 func containerCDPTokenFor(request LaunchRequest) (string, error) {
@@ -325,7 +342,7 @@ func (launcher *ContainerLauncher) chromeContainerSpec(request LaunchRequest, pr
 		"skixx.network":     launcher.networkName,
 		"skixx.scope":       normalizedScope(request.Scope),
 		"skixx.profile":     normalizedBrowserProfile(request.Profile),
-		"skixx.engine":      string(normalizedProfileEngine(request.Engine)),
+		"skixx.engine":      string(EngineChrome),
 		"skixx.instance_id": request.InstanceID,
 		"skixx.isolation":   string(IsolationContainer),
 	}
@@ -335,7 +352,7 @@ func (launcher *ContainerLauncher) chromeContainerSpec(request LaunchRequest, pr
 	}
 	return oci.ContainerSpec{
 		Name:  containerName(request),
-		Image: launcher.image,
+		Image: launcher.imageFor(EngineChrome),
 		Command: []string{
 			"--headless=new",
 			"--disable-gpu",
@@ -398,7 +415,7 @@ func (launcher *ContainerLauncher) moliContainerSpec(request LaunchRequest, prox
 	proxyURL := "http://" + proxyName + ":" + strconv.Itoa(egressProxyPort)
 	return oci.ContainerSpec{
 		Name:  containerName(request),
-		Image: launcher.image,
+		Image: launcher.imageFor(EngineMoli),
 		Command: []string{
 			"serve",
 			"--host", "127.0.0.1",
@@ -478,7 +495,7 @@ func (launcher *ContainerLauncher) obscuraContainerSpec(
 	}
 	return oci.ContainerSpec{
 		Name:         containerName(request),
-		Image:        launcher.image,
+		Image:        launcher.imageFor(EngineObscura),
 		Command:      command,
 		Env:          env,
 		Labels:       labels,

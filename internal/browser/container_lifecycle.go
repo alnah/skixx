@@ -49,5 +49,6 @@ func (service *PersistentService) containerOwned(state persistentBrowserState, c
 	return labels["skixx.managed"] == "true" &&
 		labels["skixx.scope"] == normalizedScope(state.Scope) &&
 		labels["skixx.profile"] == normalizedBrowserProfile(state.Profile) &&
+		labels["skixx.engine"] == string(normalizedProfileEngine(state.Engine)) &&
 		labels["skixx.instance_id"] == state.InstanceID
 }

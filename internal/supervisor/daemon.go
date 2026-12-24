@@ -144,9 +144,6 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 	}
 	containerRuntime := selectContainerRuntime(options, isolation)
 	browserImage := strings.TrimSpace(options.BrowserImage)
-	if isolation == browser.IsolationContainer && browserImage == "" {
-		browserImage = browser.DefaultBrowserImage
-	}
 	engine := browser.Engine(strings.TrimSpace(options.BrowserEngine))
 	if engine == "" {
 		engine = browser.DefaultEngine

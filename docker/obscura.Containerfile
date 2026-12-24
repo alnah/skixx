@@ -7,17 +7,21 @@
 #   --network <skixx-internal>
 #   CDP is reached by the egress sidecar over the internal network
 #
+# The stealth archive includes render and stealth features. OBSCURA_CDP_TOKEN
+# is required at runtime and is never placed in container arguments or labels.
+#
 # Do not add --privileged, --network host, runtime socket mounts, or --no-sandbox.
 FROM debian:bookworm-slim
 
 ARG OBSCURA_VERSION=v0.2.9
-ARG OBSCURA_SHA256
+ARG OBSCURA_SHA256=4404ed0ca6f96152a1f57aae2dc3dd41e138da16ac5182d03cdec97a2de28d2f
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
         libc6 \
     && rm -rf /var/lib/apt/lists/* \
+    && test -n "$OBSCURA_VERSION" \
     && test -n "$OBSCURA_SHA256" \
     && curl -fsSL "https://github.com/h4ckf0r0day/obscura/releases/download/${OBSCURA_VERSION}/obscura-x86_64-linux-stealth.tar.gz" -o /tmp/obscura.tar.gz \
     && echo "${OBSCURA_SHA256}  /tmp/obscura.tar.gz" | sha256sum -c - \
@@ -28,9 +32,11 @@ RUN apt-get update \
 RUN groupadd --gid 1000 skixx \
     && useradd --uid 1000 --gid 1000 --create-home --home-dir /home/skixx skixx \
     && mkdir -p /home/skixx/obscura-storage \
-    && chown -R 1000:1000 /home/skixx
+    && chown -R 1000:1000 /home/skixx \
+    && chmod 0700 /home/skixx/obscura-storage
 
 COPY docker/obscura-entrypoint.sh /usr/local/bin/skixx-obscura
+COPY docker/THIRD_PARTY_NOTICES.md /usr/share/doc/skixx/THIRD_PARTY_NOTICES.md
 RUN chmod 0755 /usr/local/bin/skixx-obscura
 
 USER 1000:1000

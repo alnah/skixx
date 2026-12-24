@@ -51,7 +51,7 @@ func NewEngineRegistry() EngineRegistry {
 		Default:      true,
 		Capabilities: moliCapabilities,
 		Limitations:  []string{"headless only", "no pixel parity with Chrome"},
-		Image:        "localhost/skixx/browser-moli:latest",
+		Image:        DefaultMoliImage,
 	}
 	obscura := EngineDescriptor{
 		Engine:       EngineObscura,
@@ -63,13 +63,13 @@ func NewEngineRegistry() EngineRegistry {
 			"raster PDF only",
 			"no headful mode",
 		},
-		Image: "localhost/skixx/browser-obscura:latest",
+		Image: DefaultObscuraImage,
 	}
 	chrome := EngineDescriptor{
 		Engine:       EngineChrome,
 		Capabilities: chromeCapabilities,
 		Limitations:  []string{"heaviest image", "requires Chrome or Chromium"},
-		Image:        "localhost/skixx/browser-chrome:latest",
+		Image:        DefaultChromeImage,
 	}
 
 	return &engineRegistry{

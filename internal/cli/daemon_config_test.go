@@ -202,9 +202,9 @@ func TestDaemonRunDefaultsToContainerAndImage(t *testing.T) {
 	if _, stderr, err := executeRootCommand("daemon", "run"); err != nil {
 		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
 	}
-	if got.BrowserIsolation != "container" || got.BrowserImage != "localhost/skixx/browser:latest" ||
+	if got.BrowserIsolation != "container" || got.BrowserImage != "" ||
 		got.BrowserEngine != "moli" {
-		t.Fatalf("RunOptions = %#v, want container, default image, and moli engine", got)
+		t.Fatalf("RunOptions = %#v, want container, engine-resolved image, and moli engine", got)
 	}
 }
 

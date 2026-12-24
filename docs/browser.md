@@ -45,17 +45,23 @@ capture download stays optional and fails on Obscura with a hint to
 
 ## Container mode
 
-Build the engine images before the first browser command:
+Build the engine images before the first browser command. Each image pins its
+engine release and archive checksum by default; build arguments override them
+when needed. Container mode selects the default image for the chosen engine
+unless `browser.image` is set:
+`localhost/skixx/browser-moli:latest`,
+`localhost/skixx/browser-obscura:latest`, or
+`localhost/skixx/browser-chrome:latest`.
 
 ```sh
 podman build -f docker/moli.Containerfile -t localhost/skixx/browser-moli:latest .
-podman build --build-arg OBSCURA_SHA256=<sha256> -f docker/obscura.Containerfile -t localhost/skixx/browser-obscura:latest .
+podman build -f docker/obscura.Containerfile -t localhost/skixx/browser-obscura:latest .
 podman build -f docker/browser.Containerfile -t localhost/skixx/browser-chrome:latest .
 podman build -f docker/egress.Containerfile -t localhost/skixx/egress:latest .
 
 # Docker
 docker build -f docker/moli.Containerfile -t localhost/skixx/browser-moli:latest .
-docker build --build-arg OBSCURA_SHA256=<sha256> -f docker/obscura.Containerfile -t localhost/skixx/browser-obscura:latest .
+docker build -f docker/obscura.Containerfile -t localhost/skixx/browser-obscura:latest .
 docker build -f docker/browser.Containerfile -t localhost/skixx/browser-chrome:latest .
 docker build -f docker/egress.Containerfile -t localhost/skixx/egress:latest .
 ```
@@ -97,7 +103,14 @@ The launcher hardens both containers:
 
 Skixx writes the embedded seccomp profile, a Linux system-call filter,
 owner-only into each browser profile state directory. Set
-`browser.seccomp_profile` to override it.
+`browser.seccomp_profile` to override it. The profile allows the thread and
+process syscalls used by Chrome, Moli, Obscura, and V8, including `clone3`.
+
+The Moli image includes Liberation fonts and fontconfig for text rendering.
+Moli takes a profile lock under `/home/skixx/moli-profile`, which stays
+writable through the profile bind mount while the root filesystem remains
+read-only. The Obscura image keeps its storage directory mode `0700`; runtime
+token checks reject `OBSCURA_CDP_TOKEN` values shorter than 32 bytes.
 
 ## Host mode
 

@@ -1231,18 +1231,18 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 9: container images, security, and defaults
 
-- [ ] Add `docker/moli.Containerfile` pinned to a Moli release with checksum.
-- [ ] Add `docker/obscura.Containerfile` with render and stealth features pinned to a release with checksum.
-- [ ] Keep `docker/browser.Containerfile` as Chrome compatibility image.
-- [ ] Add engine labels to container specs and reaper tests.
-- [ ] Verify common container invariants for each engine: read-only root, user 1000, cap drop, seccomp, pids, tmpfs, internal network, loopback publish.
-- [ ] Verify egress proxy flags per engine: Chrome, Moli, Obscura.
-- [ ] Verify seccomp profile allows each engine process and V8 threads on Linux.
-- [ ] Verify Moli fonts and profile lock inside read-only root with tmpfs and bind mount.
-- [ ] Verify Obscura storage permissions and token handling inside container.
-- [ ] Update image defaults and tests for `browser-moli`, `browser-obscura`, `browser-chrome`.
-- [ ] Update `docker/THIRD_PARTY_NOTICES.md` and `NOTICE`.
-- [ ] Run `make ci`.
+- [x] Add `docker/moli.Containerfile` pinned to a Moli release with checksum.
+- [x] Add `docker/obscura.Containerfile` with render and stealth features pinned to a release with checksum.
+- [x] Keep `docker/browser.Containerfile` as Chrome compatibility image.
+- [x] Add engine labels to container specs and reaper tests.
+- [x] Verify common container invariants for each engine: read-only root, user 1000, cap drop, seccomp, pids, tmpfs, internal network, loopback publish.
+- [x] Verify egress proxy flags per engine: Chrome, Moli, Obscura.
+- [x] Verify seccomp profile allows each engine process and V8 threads on Linux.
+- [x] Verify Moli fonts and profile lock inside read-only root with tmpfs and bind mount.
+- [x] Verify Obscura storage permissions and token handling inside container.
+- [x] Update image defaults and tests for `browser-moli`, `browser-obscura`, `browser-chrome`.
+- [x] Update `docker/THIRD_PARTY_NOTICES.md` and `NOTICE`.
+- [x] Run `make ci`.
 - [ ] Run container integration tests for Linux.
 - [ ] Commit as `build: add browser engine images`.
 

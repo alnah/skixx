@@ -316,7 +316,7 @@ fail.
 {
   "browser": {
     "isolation": "container",
-    "image": "localhost/skixx/browser:latest"
+    "image": "localhost/skixx/browser-moli:latest"
   },
   "limits": {
     "timeout": "30s",
