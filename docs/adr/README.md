@@ -23,6 +23,7 @@ A later record replaces an earlier one instead of rewriting it.
 | [0015](0015-count-maintenance-reaps-metric.md) | Count successful maintenance runs in the reaps metric | Accepted | 2026-12-22 |
 | [0016](0016-host-browser-discovery.md) | Host browser discovery order | Accepted | 2026-12-24 |
 | [0017](0017-exclude-lightpanda.md) | Exclude Lightpanda from browser engines | Accepted | 2026-12-24 |
+| [0018](0018-multi-engine-browser.md) | Multi-engine browser architecture | Accepted | 2026-12-24 |
 
 ## Format
 

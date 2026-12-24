@@ -1037,16 +1037,24 @@ Slice protocol for every implementation phase:
 
 ### Phase 0: baseline and decision record
 
-- [ ] Confirm branch `feat/browsers` and clean tree.
-- [ ] Run `make quick` and record output.
-- [ ] Run `make check` and record output.
-- [ ] Run `make ci` and record output.
-- [ ] Write `docs/adr/0018-multi-engine-browser.md` with engine set, default Moli, selection, capability matrix, profiles, download split, CDP client, images, error codes, and compatibility names (`browser_pid`, `SKIXX_BROWSER_BIN`, legacy `ROD_BROWSER_BIN`).
-- [ ] Update `docs/adr/README.md` index with ADR 0018.
-- [ ] Confirm ADR 0017 stays the only Lightpanda mention outside history.
-- [ ] Run `make docs-check`.
-- [ ] Commit ADR and baseline note as `docs: record browser engine plan`.
-- [ ] Do not change runtime behavior in this phase.
+Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| `make quick` | 0 | Format, lint, test, build passed; 2.24s. |
+| `make check` | 0 | Full checks passed; coverage 90.32 percent; `No vulnerabilities found.` |
+| `make ci` | 2 | `check` passed; `test-browser` failed in sandbox because six process-table tests cannot exec `/bin/ps`: `fork/exec /bin/ps: operation not permitted`. Retest outside sandbox before merge. |
+
+- [x] Confirm branch `feat/browsers` and clean tree.
+- [x] Run `make quick` and record output.
+- [x] Run `make check` and record output.
+- [x] Run `make ci` and record output.
+- [x] Write `docs/adr/0018-multi-engine-browser.md` with engine set, default Moli, selection, capability matrix, profiles, download split, CDP client, images, error codes, and compatibility names (`browser_pid`, `SKIXX_BROWSER_BIN`, legacy `ROD_BROWSER_BIN`).
+- [x] Update `docs/adr/README.md` index with ADR 0018.
+- [x] Confirm no new public code or docs mention Lightpanda outside ADR 0017 and its index row; working plan is temporary.
+- [x] Run `make docs-check`.
+- [x] Commit ADR and baseline note as `docs: record browser engine plan`.
+- [x] Do not change runtime behavior in this phase.
 
 ### Phase 1: engine model, registry, and errors
 
