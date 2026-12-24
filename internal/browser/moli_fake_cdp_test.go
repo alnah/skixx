@@ -345,6 +345,7 @@ func writeMoliResult(ctx context.Context, conn *websocket.Conn, id int64, result
 	return conn.Write(ctx, websocket.MessageText, data)
 }
 
+//nolint:unparam // Event writer stays generic across CDP tests.
 func writeMoliEvent(
 	ctx context.Context,
 	conn *websocket.Conn,

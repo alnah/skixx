@@ -1183,27 +1183,28 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 7: Obscura adapter and capability limits
 
-- [ ] Red test: Obscura descriptor reports stateless capabilities and no persistent or download.
-- [ ] Red test: host launcher uses `serve --stealth`, `--storage-dir`, `--ready-file`, loopback host.
-- [ ] Red test: launcher waits for ready file and verifies PID.
-- [ ] Red test: container launcher uses token, internal bind, proxy, storage mount, and no host exposure.
-- [ ] Red test: stateless page load, screenshot, and PDF work through fake CDP.
-- [ ] Red test: response metadata returns capability error.
-- [ ] Red test: persistent session, page, interaction, accessibility, download, current capture, and `--show` return capability errors.
-- [ ] Red test: private network policy rejects loopback unless explicit test policy.
-- [ ] Red test: Obscura output does not expose CDP token in status or errors.
-- [ ] Add `internal/browser/obscura_launcher.go`.
-- [ ] Add `internal/browser/obscura_connection.go`.
-- [ ] Add `internal/browser/obscura_worker.go` and adapter factory.
-- [ ] Add Obscura stateless policy adapter.
-- [ ] Add Obscura container spec and `docker/obscura.Containerfile`.
-- [ ] Add `docker/obscura-entrypoint.sh`.
-- [ ] Add container integration test with fake runtime and optional real Obscura.
-- [ ] Update `browser.md` with Obscura limits and `web fetch --raw` hint.
-- [ ] Run `go test ./internal/browser ./internal/supervisor ./internal/cli`.
-- [ ] Run `make quick`.
-- [ ] Run `make ci`.
+- [x] Red test: Obscura descriptor reports stateless capabilities and no persistent or download.
+- [x] Red test: host launcher uses `serve --stealth`, `--storage-dir`, `--ready-file`, loopback host.
+- [x] Red test: launcher waits for ready file and verifies PID.
+- [x] Red test: container launcher uses token, internal bind, proxy, storage mount, and no host exposure.
+- [x] Red test: stateless page load, screenshot, and PDF work through fake CDP.
+- [x] Red test: response metadata returns capability error.
+- [x] Red test: persistent session, page, interaction, accessibility, download, current capture, and `--show` return capability errors.
+- [x] Red test: private network policy rejects loopback unless explicit test policy.
+- [x] Red test: Obscura output does not expose CDP token in status or errors.
+- [x] Add `internal/browser/obscura_launcher.go`.
+- [x] Add `internal/browser/obscura_connection.go`.
+- [x] Add `internal/browser/obscura_worker.go` and adapter factory.
+- [x] Add Obscura stateless policy adapter.
+- [x] Add Obscura container spec and `docker/obscura.Containerfile`.
+- [x] Add `docker/obscura-entrypoint.sh`.
+- [x] Add container integration test with fake runtime and optional real Obscura.
+- [x] Update `browser.md` with Obscura limits and `web fetch --raw` hint.
+- [x] Run `go test ./internal/browser ./internal/supervisor ./internal/cli`.
+- [x] Run `make quick`.
+- [x] Run `make ci`.
 - [ ] Commit as `feat: add Obscura browser engine`.
+
 
 ### Phase 8: `browser engines`, tools check, and CLI surfaces
 

@@ -116,8 +116,20 @@ func TestMoliAndObscuraNeverReceiveChromeProfileFiles(t *testing.T) {
 	t.Cleanup(func() { _ = manager.Shutdown(context.Background()) })
 
 	for _, engine := range []browser.Engine{browser.EngineMoli, browser.EngineObscura} {
-		if _, err := manager.Ensure(ctx, browser.InstanceKey{Scope: "local", Profile: "research", Engine: engine}); err != nil {
-			t.Fatalf("Ensure(%q) error = %v", engine, err)
+		_, ensureErr := manager.Ensure(ctx, browser.InstanceKey{
+			Scope: "local", Profile: "research", Engine: engine,
+		})
+		if engine == browser.EngineObscura {
+			if !errors.Is(ensureErr, browser.ErrCapabilityUnsupported) {
+				t.Fatalf("Ensure(obscura) error = %v, want ErrCapabilityUnsupported", ensureErr)
+			}
+			if _, statErr := os.Stat(filepath.Join(profileDir, string(engine), "chrome-data")); !os.IsNotExist(statErr) {
+				t.Fatalf("obscura received chrome-data: %v", statErr)
+			}
+			continue
+		}
+		if ensureErr != nil {
+			t.Fatalf("Ensure(%q) error = %v", engine, ensureErr)
 		}
 		engineDir := filepath.Join(profileDir, string(engine))
 		data, err := os.ReadFile(filepath.Join(engineDir, "state.json"))
@@ -137,12 +149,8 @@ func TestMoliAndObscuraNeverReceiveChromeProfileFiles(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(engineDir, "chrome-data")); !os.IsNotExist(err) {
 			t.Fatalf("%s received chrome-data: %v", engine, err)
 		}
-		if engine == browser.EngineMoli {
-			if _, err := os.Stat(filepath.Join(engineDir, "profile")); err != nil {
-				t.Fatalf("moli profile data dir missing: %v", err)
-			}
-		} else if _, err := os.Stat(filepath.Join(engineDir, "storage")); err != nil {
-			t.Fatalf("obscura storage dir missing: %v", err)
+		if _, err := os.Stat(filepath.Join(engineDir, "profile")); err != nil {
+			t.Fatalf("moli profile data dir missing: %v", err)
 		}
 	}
 }

@@ -4,6 +4,6 @@ package browser
 
 import "syscall"
 
-func moliSysProcAttr() *syscall.SysProcAttr {
+func browserSysProcAttr() *syscall.SysProcAttr {
 	return &syscall.SysProcAttr{Setpgid: true}
 }

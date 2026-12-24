@@ -12,6 +12,9 @@ import (
 // switches to it unless it is already active. A new page is recorded in the
 // lifecycle before the active page is saved.
 func (service *PersistentService) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return PageInfo{}, err
+	}
 	if err := ValidateNavigationURL(request.URL); err != nil {
 		return PageInfo{}, err
 	}
@@ -124,6 +127,9 @@ func (service *PersistentService) activatePage(
 // synchronizes the lifecycle, marks exactly one active page, and saves the
 // repaired active page id when the stored one was stale.
 func (service *PersistentService) ListPages(ctx context.Context, request SessionRequest) ([]PageInfo, error) {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return nil, err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return nil, err
@@ -157,6 +163,9 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 // SwitchPage activates request.PageID in the browser, records it in the
 // lifecycle, and saves it as the active page.
 func (service *PersistentService) SwitchPage(ctx context.Context, request PageSelection) (PageInfo, error) {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return PageInfo{}, err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return PageInfo{}, err
@@ -185,6 +194,9 @@ func (service *PersistentService) SwitchPage(ctx context.Context, request PageSe
 // the page the browser reports active afterwards. An empty page id closes the
 // resolved active page.
 func (service *PersistentService) ClosePage(ctx context.Context, request PageSelection) error {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return err
@@ -223,6 +235,9 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 
 // Click clicks a selector on the active or selected persistent page.
 func (service *PersistentService) Click(ctx context.Context, request InteractionRequest) error {
+	if err := service.requireCapability(CapabilityInteraction); err != nil {
+		return err
+	}
 	if err := service.allow(ctx, ActionClick, request.Host); err != nil {
 		return err
 	}
@@ -245,6 +260,9 @@ func (service *PersistentService) Click(ctx context.Context, request Interaction
 
 // Input types text into a selector on the active or selected persistent page.
 func (service *PersistentService) Input(ctx context.Context, request InputRequest) error {
+	if err := service.requireCapability(CapabilityInteraction); err != nil {
+		return err
+	}
 	if err := service.allow(ctx, ActionInput, request.Host); err != nil {
 		return err
 	}
@@ -267,6 +285,9 @@ func (service *PersistentService) Input(ctx context.Context, request InputReques
 
 // Wait waits for a selector on the active or selected persistent page.
 func (service *PersistentService) Wait(ctx context.Context, request WaitRequest) error {
+	if err := service.requireCapability(CapabilityInteraction); err != nil {
+		return err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return err
@@ -289,6 +310,9 @@ func (service *PersistentService) AccessibilityTree(
 	ctx context.Context,
 	request AccessibilityRequest,
 ) (AccessibilityTree, error) {
+	if err := service.requireCapability(CapabilityAccessibility); err != nil {
+		return AccessibilityTree{}, err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return AccessibilityTree{}, err
@@ -320,6 +344,9 @@ func (service *PersistentService) DetectManualChallenge(
 	ctx context.Context,
 	request ManualChallengeRequest,
 ) (ManualChallengeResult, error) {
+	if err := service.requireCapability(CapabilityManualChallenge); err != nil {
+		return ManualChallengeResult{}, err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return ManualChallengeResult{}, err
@@ -347,6 +374,9 @@ func (service *PersistentService) DetectManualChallenge(
 
 // Download captures a download from the active or selected persistent page.
 func (service *PersistentService) Download(ctx context.Context, request DownloadRequest) (CapturedDownload, error) {
+	if err := service.requireCapability(CapabilityDownload); err != nil {
+		return CapturedDownload{}, err
+	}
 	if err := service.allow(ctx, ActionDownload, request.Host); err != nil {
 		return CapturedDownload{}, err
 	}

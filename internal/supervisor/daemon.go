@@ -147,11 +147,16 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 	if isolation == browser.IsolationContainer && browserImage == "" {
 		browserImage = browser.DefaultBrowserImage
 	}
+	engine := browser.Engine(strings.TrimSpace(options.BrowserEngine))
+	if engine == "" {
+		engine = browser.DefaultEngine
+	}
 	pool := options.Pool
 	if pool == nil {
 		if isolation == browser.IsolationContainer {
 			pool = browser.NewPool(
 				browser.ResolvePoolSize(0),
+				browser.WithEngine(engine),
 				browser.WithRequestPolicy(policy),
 				browser.WithContainerPool(browser.ContainerPoolOptions{
 					Runtime:             containerRuntime,
@@ -164,6 +169,7 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		} else {
 			pool = browser.NewPool(
 				browser.ResolvePoolSize(0),
+				browser.WithEngine(engine),
 				browser.WithBrowserBin(options.BrowserBin),
 				browser.WithRequestPolicy(policy),
 			)

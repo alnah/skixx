@@ -22,7 +22,11 @@ func (pool *Pool) withDomainWorker(ctx context.Context, rawURL string, use func(
 // acquireNavigationDomain validates a navigation target and reserves its domain
 // slot for the duration of one navigation-scoped operation.
 func (pool *Pool) acquireNavigationDomain(ctx context.Context, rawURL string) (func(), error) {
-	if err := ValidateNavigationURL(rawURL); err != nil {
+	if pool.config.engine == EngineObscura {
+		if err := validateObscuraNavigation(ctx, rawURL, pool.config.egressPolicy); err != nil {
+			return nil, err
+		}
+	} else if err := ValidateNavigationURL(rawURL); err != nil {
 		return nil, err
 	}
 	return pool.domains.acquire(ctx, rawURL)

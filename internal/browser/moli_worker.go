@@ -39,6 +39,7 @@ func (factory moliEngineFactory) NewStatelessConnection(
 	config.proxyURL = options.ProxyURL
 	config.requestPolicy = options.Policy
 	config.blockedResources = options.Blocked
+	config.egressPolicy = options.EgressPolicy
 	config.userDataDirOverride = options.DataDir
 	worker, err := newMoliWorker(ctx, config)
 	if err != nil {

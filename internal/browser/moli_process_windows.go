@@ -4,8 +4,8 @@ package browser
 
 import "syscall"
 
-const moliCreateNewProcessGroup = 0x00000200
+const browserCreateNewProcessGroup = 0x00000200
 
-func moliSysProcAttr() *syscall.SysProcAttr {
-	return &syscall.SysProcAttr{CreationFlags: moliCreateNewProcessGroup}
+func browserSysProcAttr() *syscall.SysProcAttr {
+	return &syscall.SysProcAttr{CreationFlags: browserCreateNewProcessGroup}
 }

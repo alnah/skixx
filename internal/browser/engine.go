@@ -149,3 +149,7 @@ type EngineRegistry interface {
 	List() []EngineDescriptor
 	Require(Engine, Capability) error
 }
+
+func requireEngineCapability(engine Engine, capability Capability) error {
+	return NewEngineRegistry().Require(normalizedProfileEngine(engine), capability)
+}

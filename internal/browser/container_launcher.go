@@ -2,6 +2,8 @@ package browser
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -70,6 +72,8 @@ type ContainerLauncher struct {
 	proxy            egressProxy
 	proxyMu          sync.Mutex
 	seccompMu        sync.Mutex
+	authMu           sync.Mutex
+	authTokens       map[string]string
 }
 
 // NewContainerLauncher creates a container-backed persistent launcher.
@@ -119,6 +123,7 @@ func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
 		cdpTimeout:       cdpTimeout,
 		stopTimeout:      stopTimeout,
 		proxyProbe:       options.ProxyProbe,
+		authTokens:       make(map[string]string),
 	}
 }
 
@@ -156,37 +161,17 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if err != nil {
 		return LaunchResult{}, err
 	}
-	spec := launcher.containerSpec(request, proxy.name)
-	container, err := launcher.createContainer(ctx, spec)
+	cdpToken, err := containerCDPTokenFor(request)
 	if err != nil {
-		return LaunchResult{}, fmt.Errorf("%w: create container: %w", ErrContainerLaunch, err)
+		return LaunchResult{}, err
 	}
-	cleanup := func(cause error) (LaunchResult, error) {
-		cleanupCtx, cancel := context.WithTimeout(context.Background(), launcher.stopTimeout)
-		defer cancel()
-		stopErr := launcher.runtime.StopContainer(cleanupCtx, container.ID, launcher.stopTimeout)
-		removeErr := launcher.runtime.RemoveContainer(cleanupCtx, container.ID)
-		return LaunchResult{}, errors.Join(cause, stopErr, removeErr)
-	}
-	if startErr := launcher.runtime.StartContainer(ctx, container.ID); startErr != nil {
-		return cleanup(fmt.Errorf("%w: start container: %w", ErrContainerLaunch, startErr))
-	}
-	if _, inspectErr := launcher.runtime.InspectContainer(ctx, container.ID); inspectErr != nil {
-		return cleanup(fmt.Errorf("%w: inspect container: %w", ErrContainerLaunch, inspectErr))
-	}
-	debugURL, err := launcher.waitForCDP(ctx, proxy.relayHost, proxy.relayPort)
+	container, debugURL, err := launcher.startBrowserContainer(ctx, request, proxy, cdpToken)
 	if err != nil {
-		return cleanup(fmt.Errorf("%w: wait for CDP relay: %w", ErrContainerLaunch, err))
+		return LaunchResult{}, err
 	}
-	debugURL, err = relayDebugURL(debugURL, proxy.relayHost, proxy.relayPort)
-	if err != nil {
-		return cleanup(fmt.Errorf("%w: rewrite CDP relay URL: %w", ErrContainerLaunch, err))
+	if cdpToken != "" {
+		launcher.setCDPToken(container.ID, cdpToken)
 	}
-	info, err := launcher.runtime.Info(ctx)
-	if err != nil {
-		return cleanup(fmt.Errorf("%w: inspect runtime: %w", ErrContainerLaunch, err))
-	}
-	_ = info
 	return LaunchResult{
 		DebugURL:      debugURL,
 		ContainerID:   container.ID,
@@ -194,6 +179,56 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 		Isolation:     IsolationContainer,
 		DownloadDir:   downloadDir,
 	}, nil
+}
+
+func containerCDPTokenFor(request LaunchRequest) (string, error) {
+	if request.Engine != EngineObscura {
+		return "", nil
+	}
+	token, err := newContainerCDPToken()
+	if err != nil {
+		return "", fmt.Errorf("%w: create CDP token: %w", ErrContainerLaunch, err)
+	}
+	return token, nil
+}
+
+func (launcher *ContainerLauncher) startBrowserContainer(
+	ctx context.Context,
+	request LaunchRequest,
+	proxy egressProxy,
+	cdpToken string,
+) (oci.Container, string, error) {
+	spec := launcher.containerSpec(request, proxy.name, cdpToken)
+	container, err := launcher.createContainer(ctx, spec)
+	if err != nil {
+		return oci.Container{}, "", fmt.Errorf("%w: create container: %w", ErrContainerLaunch, err)
+	}
+	cleanup := func(cause error) (oci.Container, string, error) {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), launcher.stopTimeout)
+		defer cancel()
+		stopErr := launcher.runtime.StopContainer(cleanupCtx, container.ID, launcher.stopTimeout)
+		removeErr := launcher.runtime.RemoveContainer(cleanupCtx, container.ID)
+		launcher.clearCDPToken(container.ID)
+		return oci.Container{}, "", errors.Join(cause, stopErr, removeErr)
+	}
+	if startErr := launcher.runtime.StartContainer(ctx, container.ID); startErr != nil {
+		return cleanup(fmt.Errorf("%w: start container: %w", ErrContainerLaunch, startErr))
+	}
+	if _, inspectErr := launcher.runtime.InspectContainer(ctx, container.ID); inspectErr != nil {
+		return cleanup(fmt.Errorf("%w: inspect container: %w", ErrContainerLaunch, inspectErr))
+	}
+	debugURL, err := launcher.waitForCDP(ctx, proxy.relayHost, proxy.relayPort, cdpToken)
+	if err != nil {
+		return cleanup(fmt.Errorf("%w: wait for CDP relay: %w", ErrContainerLaunch, err))
+	}
+	debugURL, err = relayDebugURL(debugURL, proxy.relayHost, proxy.relayPort)
+	if err != nil {
+		return cleanup(fmt.Errorf("%w: rewrite CDP relay URL: %w", ErrContainerLaunch, err))
+	}
+	if _, infoErr := launcher.runtime.Info(ctx); infoErr != nil {
+		return cleanup(fmt.Errorf("%w: inspect runtime: %w", ErrContainerLaunch, infoErr))
+	}
+	return container, debugURL, nil
 }
 
 func relayDebugURL(raw string, host string, port int) (string, error) {
@@ -261,14 +296,26 @@ func (launcher *ContainerLauncher) resolveSeccomp(request LaunchRequest) error {
 	return nil
 }
 
-func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
-	if request.Engine == EngineMoli {
+func (launcher *ContainerLauncher) containerSpec(
+	request LaunchRequest,
+	proxyName string,
+	tokens ...string,
+) oci.ContainerSpec {
+	token := ""
+	if len(tokens) > 0 {
+		token = tokens[0]
+	}
+	switch request.Engine {
+	case EngineMoli:
 		return launcher.moliContainerSpec(request, proxyName)
+	case EngineObscura:
+		return launcher.obscuraContainerSpec(request, proxyName, token)
+	default:
+		if request.Engine == "" {
+			request.Engine = EngineChrome
+		}
+		return launcher.chromeContainerSpec(request, proxyName)
 	}
-	if request.Engine == "" {
-		request.Engine = EngineChrome
-	}
-	return launcher.chromeContainerSpec(request, proxyName)
 }
 
 func (launcher *ContainerLauncher) chromeContainerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
@@ -394,6 +441,113 @@ func (launcher *ContainerLauncher) moliContainerSpec(request LaunchRequest, prox
 	}
 }
 
+func (launcher *ContainerLauncher) obscuraContainerSpec(
+	request LaunchRequest,
+	proxyName string,
+	token string,
+) oci.ContainerSpec {
+	labels := map[string]string{
+		"skixx.managed":     "true",
+		"skixx.role":        "browser",
+		"skixx.network":     launcher.networkName,
+		"skixx.scope":       normalizedScope(request.Scope),
+		"skixx.profile":     normalizedBrowserProfile(request.Profile),
+		"skixx.engine":      string(EngineObscura),
+		"skixx.instance_id": request.InstanceID,
+		"skixx.isolation":   string(IsolationContainer),
+	}
+	securityOpts := []string{"no-new-privileges"}
+	if launcher.seccompProfile != "" {
+		securityOpts = append(securityOpts, "seccomp="+launcher.seccompProfile)
+	}
+	proxyURL := "http://" + proxyName + ":" + strconv.Itoa(egressProxyPort)
+	command := []string{
+		"serve",
+		"--host", "0.0.0.0",
+		"--port", "9222",
+		"--stealth",
+		"--storage-dir", "/home/skixx/obscura-storage",
+		"--proxy", proxyURL,
+	}
+	if request.AllowPrivateNetwork {
+		command = append(command, "--allow-private-network")
+	}
+	env := map[string]string{"HOME": "/home/skixx"}
+	if token != "" {
+		env["OBSCURA_CDP_TOKEN"] = token
+	}
+	return oci.ContainerSpec{
+		Name:         containerName(request),
+		Image:        launcher.image,
+		Command:      command,
+		Env:          env,
+		Labels:       labels,
+		User:         "1000:1000",
+		UserNS:       "keep-id",
+		ReadOnly:     true,
+		PidsLimit:    512,
+		CapDrop:      []string{"ALL"},
+		CapAdd:       []string{"SYS_CHROOT"},
+		SecurityOpts: securityOpts,
+		Init:         true,
+		ShmSize:      containerShmBytes,
+		Networks:     []string{launcher.networkName},
+		Mounts: []oci.Mount{
+			{
+				Type:        "bind",
+				Source:      request.DataDir,
+				Destination: "/home/skixx/obscura-storage",
+			},
+		},
+		Tmpfs: []oci.Tmpfs{
+			{Destination: "/tmp", Size: containerTmpBytes},
+			{Destination: "/dev/shm", Size: containerShmBytes},
+			{Destination: "/home/skixx/.config", Size: containerConfigBytes},
+			{Destination: "/home/skixx/.cache", Size: containerCacheBytes},
+		},
+	}
+}
+
+func newContainerCDPToken() (string, error) {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(raw), nil
+}
+
+func (launcher *ContainerLauncher) setCDPToken(containerID string, token string) {
+	if containerID == "" || token == "" {
+		return
+	}
+	launcher.authMu.Lock()
+	defer launcher.authMu.Unlock()
+	if launcher.authTokens == nil {
+		launcher.authTokens = make(map[string]string)
+	}
+	launcher.authTokens[containerID] = token
+}
+
+func (launcher *ContainerLauncher) takeCDPToken(containerID string) string {
+	if containerID == "" {
+		return ""
+	}
+	launcher.authMu.Lock()
+	defer launcher.authMu.Unlock()
+	token := launcher.authTokens[containerID]
+	delete(launcher.authTokens, containerID)
+	return token
+}
+
+func (launcher *ContainerLauncher) clearCDPToken(containerID string) {
+	if containerID == "" {
+		return
+	}
+	launcher.authMu.Lock()
+	defer launcher.authMu.Unlock()
+	delete(launcher.authTokens, containerID)
+}
+
 func containerName(request LaunchRequest) string {
 	instance := request.InstanceID
 	if len(instance) > 8 {
@@ -427,10 +581,15 @@ func isLoopbackHost(host string) bool {
 	return parsed != nil && parsed.IsLoopback()
 }
 
-func (launcher *ContainerLauncher) waitForCDP(ctx context.Context, host string, port int) (string, error) {
+func (launcher *ContainerLauncher) waitForCDP(
+	ctx context.Context,
+	host string,
+	port int,
+	tokens ...string,
+) (string, error) {
 	deadline := time.Now().Add(launcher.cdpTimeout)
 	for {
-		debugURL, err := launcher.fetchDebugURL(ctx, host, port)
+		debugURL, err := launcher.fetchDebugURL(ctx, host, port, tokens...)
 		if err == nil {
 			return debugURL, nil
 		}
@@ -445,11 +604,21 @@ func (launcher *ContainerLauncher) waitForCDP(ctx context.Context, host string, 
 	}
 }
 
-func (launcher *ContainerLauncher) fetchDebugURL(ctx context.Context, host string, port int) (string, error) {
+func (launcher *ContainerLauncher) fetchDebugURL(
+	ctx context.Context,
+	host string,
+	port int,
+	tokens ...string,
+) (string, error) {
 	endpoint := "http://" + net.JoinHostPort(host, strconv.Itoa(port)) + "/json/version"
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return "", err
+	}
+	if len(tokens) > 0 {
+		if token := strings.TrimSpace(tokens[0]); token != "" {
+			request.Header.Set("Authorization", "Bearer "+token)
+		}
 	}
 	response, err := launcher.httpClient.Do(request)
 	if err != nil {

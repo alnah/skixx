@@ -56,6 +56,9 @@ func (service *PersistentService) screenshotCurrent(
 	ctx context.Context,
 	request ScreenshotRequest,
 ) error {
+	if err := service.requireCapability(CapabilityCurrentCapture); err != nil {
+		return err
+	}
 	state, connection, selection, pageURL, err := service.resolveCapturePage(ctx, request.CaptureRequest)
 	if err != nil {
 		return err
@@ -78,6 +81,9 @@ func (service *PersistentService) screenshotCurrent(
 }
 
 func (service *PersistentService) pdfCurrent(ctx context.Context, request PDFRequest) error {
+	if err := service.requireCapability(CapabilityCurrentCapture); err != nil {
+		return err
+	}
 	state, connection, selection, pageURL, err := service.resolveCapturePage(ctx, request.CaptureRequest)
 	if err != nil {
 		return err
@@ -103,6 +109,9 @@ func (service *PersistentService) metadataCurrent(
 	ctx context.Context,
 	request ResponseMetadataRequest,
 ) (ResponseMetadata, error) {
+	if err := service.requireCapability(CapabilityCurrentCapture); err != nil {
+		return ResponseMetadata{}, err
+	}
 	state, connection, selection, _, err := service.resolveCapturePage(ctx, request.CaptureRequest)
 	if err != nil {
 		return ResponseMetadata{}, err

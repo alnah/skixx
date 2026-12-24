@@ -247,6 +247,7 @@ func (launcher *ContainerLauncher) CloseBrowser(ctx context.Context, containerID
 	if launcher == nil {
 		return nil
 	}
+	launcher.clearCDPToken(containerID)
 	if strings.TrimSpace(containerID) == "" {
 		return fmt.Errorf("%w: container ID is empty", ErrContainerLaunch)
 	}

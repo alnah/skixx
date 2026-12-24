@@ -20,16 +20,41 @@ Skixx never falls back to host mode automatically. When the container runtime
 is unavailable, every browser command fails with
 `browser_isolation_unavailable` and suggests `browser.isolation=host`.
 
+## Engines
+
+Skixx supports three browser engines: `moli` (default), `obscura`, and
+`chrome`. Select one with `browser.engine` or `--engine`. Skixx never falls
+back to another engine when the selected engine is missing or lacks a
+capability.
+
+Obscura provides stateless stealth page load, screenshot, and raster PDF only.
+It rejects persistent sessions and pages, interaction, accessibility, download,
+current page capture, manual challenge detection, response metadata, and
+headful mode with `browser_capability_unsupported`. Obscura pages end when the
+CDP connection closes. The container image requires `OBSCURA_CDP_TOKEN`, binds
+CDP on the internal network, and traffic passes through the egress sidecar.
+Host mode uses `serve --stealth`, `--storage-dir`, and `--ready-file` on
+loopback. Private and loopback destinations stay blocked unless an explicit
+test policy opts in.
+
+Direct URL downloads do not need a browser: use `web fetch --raw`. Browser
+capture download stays optional and fails on Obscura with a hint to
+`web fetch --raw`.
+
 ## Container mode
 
-Build both images before the first browser command:
+Build the engine images before the first browser command:
 
 ```sh
-podman build -f docker/browser.Containerfile -t localhost/skixx/browser:latest .
+podman build -f docker/moli.Containerfile -t localhost/skixx/browser-moli:latest .
+podman build --build-arg OBSCURA_SHA256=<sha256> -f docker/obscura.Containerfile -t localhost/skixx/browser-obscura:latest .
+podman build -f docker/browser.Containerfile -t localhost/skixx/browser-chrome:latest .
 podman build -f docker/egress.Containerfile -t localhost/skixx/egress:latest .
 
 # Docker
-docker build -f docker/browser.Containerfile -t localhost/skixx/browser:latest .
+docker build -f docker/moli.Containerfile -t localhost/skixx/browser-moli:latest .
+docker build --build-arg OBSCURA_SHA256=<sha256> -f docker/obscura.Containerfile -t localhost/skixx/browser-obscura:latest .
+docker build -f docker/browser.Containerfile -t localhost/skixx/browser-chrome:latest .
 docker build -f docker/egress.Containerfile -t localhost/skixx/egress:latest .
 ```
 
@@ -86,10 +111,11 @@ Select host isolation explicitly:
 ```
 
 `browser.bin` is optional. Skixx resolves the host browser in this order:
-`browser.bin`, `ROD_BROWSER_BIN`, then common install paths and `PATH`. An
-explicit path that does not exist fails before launch. The internal
-`skixx daemon run` command also accepts `--browser-bin`, and
-`browser session start --show` opens the browser window.
+`browser.bin`, `SKIXX_BROWSER_BIN`, `ROD_BROWSER_BIN` for Chrome only, then the
+engine name on `PATH` or common install paths. An explicit path that does not
+exist fails before launch. The internal `skixx daemon run` command also accepts
+`--browser-bin`. `browser session start --show` opens the browser window on
+Chrome only; Moli and Obscura return `browser_capability_unsupported`.
 
 Host mode uses the local network directly. `browser.network.allow_hosts` and
 `browser.network.allow_ports` apply to container mode only.
@@ -192,6 +218,7 @@ and never grants approval. Without `--yes`, a non-TTY run fails with
 | `page_limit_reached` | A ninth navigable page was requested. | Close a page or reuse an equivalent URL. |
 | `page_not_found` | Named page id is gone. | Run `skixx browser page list` and retry with a live id. |
 | `browser_state_unavailable` | Page handle or transport failed. | Run `skixx browser session start`, then retry. |
+| `browser_capability_unsupported` | Selected engine lacks the command capability. | Use an engine that supports it, or `web fetch --raw` for direct downloads. |
 | `approval_required` | Non-TTY run without consent. | Pass `--yes` from a trusted script, or run interactively. |
 
 ## Sources of truth
@@ -199,5 +226,6 @@ and never grants approval. Without `--yes`, a non-TTY run fails with
 - `skixx help browser` for command usage, flags, and exit codes.
 - `skixx schema browser` for the machine-readable contract.
 - `skixx help config` for browser configuration keys.
-- `docker/browser.Containerfile`, `docker/egress.Containerfile`, and
+- `docker/moli.Containerfile`, `docker/obscura.Containerfile`,
+  `docker/browser.Containerfile`, `docker/egress.Containerfile`, and
   `docker/seccomp.json` for the container setup.

@@ -63,13 +63,9 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 		ProxyEnv:            options.ProxyEnv,
 		ProxyProbe:          options.ProxyProbe,
 	})
-	launch, err := launcher.LaunchBrowser(ctx, LaunchRequest{
-		Scope:      "local",
-		Profile:    profile,
-		Engine:     normalizedProfileEngine(config.engine),
-		InstanceID: instanceID,
-		DataDir:    dataDir,
-	})
+	launch, err := launcher.LaunchBrowser(ctx, containerPoolLaunchRequest(
+		config, profile, instanceID, dataDir,
+	))
 	if err != nil {
 		return nil, errors.Join(err, closeContainerPoolLaunch(launcher, "", stateDir))
 	}
@@ -79,7 +75,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 			closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir),
 		)
 	}
-	connector := containerPoolConnector(config)
+	connector := containerPoolConnector(config, launcher.takeCDPToken(launch.ContainerID))
 	connection, err := connector.ConnectBrowser(ctx, launch.DebugURL)
 	if err != nil {
 		return nil, errors.Join(err, closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir))
@@ -119,18 +115,47 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 	}, nil
 }
 
-func containerPoolConnector(config poolConfig) PersistentConnector {
+func containerPoolLaunchRequest(
+	config poolConfig,
+	profile string,
+	instanceID string,
+	dataDir string,
+) LaunchRequest {
+	return LaunchRequest{
+		Scope:               "local",
+		Profile:             profile,
+		Engine:              normalizedProfileEngine(config.engine),
+		InstanceID:          instanceID,
+		DataDir:             dataDir,
+		AllowPrivateNetwork: config.egressPolicy != nil && config.egressPolicy.AllowsPrivateNetwork(),
+	}
+}
+
+func containerPoolConnector(config poolConfig, tokens ...string) PersistentConnector {
 	if config.containerPool != nil && config.containerPool.Connector != nil {
 		return config.containerPool.Connector
 	}
-	if normalizedProfileEngine(config.engine) == EngineMoli {
+	switch normalizedProfileEngine(config.engine) {
+	case EngineMoli:
 		return moliPersistentConnector{
 			RequestPolicy: config.requestPolicy,
 			EgressPolicy:  config.egressPolicy,
 			Blocked:       config.blockedResources,
 		}
+	case EngineObscura:
+		token := ""
+		if len(tokens) > 0 {
+			token = tokens[0]
+		}
+		return obscuraWorkerConnector{
+			RequestPolicy: config.requestPolicy,
+			EgressPolicy:  config.egressPolicy,
+			Blocked:       config.blockedResources,
+			AuthToken:     token,
+		}
+	default:
+		return rodPersistentConnector{RequestPolicy: config.requestPolicy}
 	}
-	return rodPersistentConnector{RequestPolicy: config.requestPolicy}
 }
 
 func containerPoolStateDir(root string, profile string) (string, error) {

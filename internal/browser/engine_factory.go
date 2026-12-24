@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/alnah/skixx/internal/egress"
 	"github.com/alnah/skixx/internal/oci"
 )
 
@@ -18,15 +19,16 @@ type EngineFactory interface {
 
 // EngineConnectionOptions configures one stateless connection.
 type EngineConnectionOptions struct {
-	Engine      Engine
-	Isolation   Isolation
-	BrowserBin  string
-	NoSandbox   bool
-	DataDir     string
-	DownloadDir string
-	ProxyURL    string
-	Policy      RequestPolicy
-	Blocked     ResourceSet
+	Engine       Engine
+	Isolation    Isolation
+	BrowserBin   string
+	NoSandbox    bool
+	DataDir      string
+	DownloadDir  string
+	ProxyURL     string
+	Policy       RequestPolicy
+	Blocked      ResourceSet
+	EgressPolicy *egress.Policy
 }
 
 // EngineLaunchOptions configures one persistent browser launcher.
@@ -76,6 +78,7 @@ func (factory chromeEngineFactory) NewStatelessConnection(
 	config.proxyURL = options.ProxyURL
 	config.requestPolicy = options.Policy
 	config.blockedResources = options.Blocked
+	config.egressPolicy = options.EgressPolicy
 	config.userDataDirOverride = options.DataDir
 	worker, err := newRodWorker(ctx, config)
 	if err != nil {

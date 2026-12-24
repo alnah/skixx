@@ -148,17 +148,29 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 }
 
 func defaultPersistentLauncher(engine Engine) PersistentLauncher {
-	if normalizedProfileEngine(engine) == EngineMoli {
+	switch normalizedProfileEngine(engine) {
+	case EngineMoli:
 		return moliLauncher{}
+	case EngineObscura:
+		return obscuraUnsupportedLauncher{}
+	default:
+		return rodPersistentLauncher{}
 	}
-	return rodPersistentLauncher{}
 }
 
 func defaultPersistentConnector(engine Engine, policy RequestPolicy) PersistentConnector {
-	if normalizedProfileEngine(engine) == EngineMoli {
+	switch normalizedProfileEngine(engine) {
+	case EngineMoli:
 		return moliPersistentConnector{RequestPolicy: policy}
+	case EngineObscura:
+		return obscuraUnsupportedConnector{}
+	default:
+		return rodPersistentConnector{RequestPolicy: policy}
 	}
-	return rodPersistentConnector{RequestPolicy: policy}
+}
+
+func (service *PersistentService) requireCapability(capability Capability) error {
+	return requireEngineCapability(service.engine, capability)
 }
 
 // ResponseMetadata captures network response metadata for one URL, or for the
@@ -169,6 +181,9 @@ func (service *PersistentService) ResponseMetadata(
 ) (ResponseMetadata, error) {
 	if request.URL == "" {
 		return service.metadataCurrent(ctx, request)
+	}
+	if err := service.requireCapability(CapabilityResponseMetadata); err != nil {
+		return ResponseMetadata{}, err
 	}
 	if service.stateless == nil {
 		return ResponseMetadata{}, fmt.Errorf(
@@ -184,6 +199,9 @@ func (service *PersistentService) ResponseMetadata(
 func (service *PersistentService) Screenshot(ctx context.Context, request ScreenshotRequest) error {
 	if request.URL == "" {
 		return service.screenshotCurrent(ctx, request)
+	}
+	if err := service.requireCapability(CapabilityScreenshot); err != nil {
+		return err
 	}
 	if err := service.allow(ctx, ActionScreenshot, policyHostFromURL(request.URL)); err != nil {
 		return err
@@ -202,6 +220,9 @@ func (service *PersistentService) Screenshot(ctx context.Context, request Screen
 func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) error {
 	if request.URL == "" {
 		return service.pdfCurrent(ctx, request)
+	}
+	if err := service.requireCapability(CapabilityPDF); err != nil {
+		return err
 	}
 	if err := service.allow(ctx, ActionPDF, policyHostFromURL(request.URL)); err != nil {
 		return err

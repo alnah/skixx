@@ -298,14 +298,15 @@ type BrowserStatus struct {
 
 // LaunchRequest describes an owned persistent Chrome launch.
 type LaunchRequest struct {
-	Scope      string
-	Profile    string
-	Engine     Engine
-	InstanceID string
-	DataDir    string
-	Show       bool
-	BrowserBin string
-	NoSandbox  bool
+	Scope               string
+	Profile             string
+	Engine              Engine
+	InstanceID          string
+	DataDir             string
+	Show                bool
+	BrowserBin          string
+	NoSandbox           bool
+	AllowPrivateNetwork bool
 }
 
 // LaunchResult describes an owned persistent Chrome launch result.

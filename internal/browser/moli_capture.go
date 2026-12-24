@@ -142,7 +142,7 @@ func (connection *moliConnection) captureMoliScreenshot(
 		}
 		return nil, fmt.Errorf("capture Moli screenshot: %w", err)
 	}
-	return decodeMoliCapture(response.Data, "screenshot", request.MaxBytes)
+	return decodeEngineCapture(response.Data, "Moli screenshot", request.MaxBytes)
 }
 
 func (connection *moliConnection) moliLayoutMetrics(
@@ -184,13 +184,13 @@ func (connection *moliConnection) captureMoliPDF(
 		}
 		return nil, fmt.Errorf("capture Moli pdf: %w", err)
 	}
-	return decodeMoliCapture(response.Data, "pdf", request.MaxBytes)
+	return decodeEngineCapture(response.Data, "Moli pdf", request.MaxBytes)
 }
 
-func decodeMoliCapture(data string, label string, maxBytes int64) ([]byte, error) {
+func decodeEngineCapture(data string, label string, maxBytes int64) ([]byte, error) {
 	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(data))
 	if err != nil {
-		return nil, fmt.Errorf("decode Moli %s: %w", label, err)
+		return nil, fmt.Errorf("decode %s: %w", label, err)
 	}
 	if err := rejectOversizedCapture(decoded, label, maxBytes); err != nil {
 		return nil, err

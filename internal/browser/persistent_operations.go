@@ -10,6 +10,14 @@ import (
 
 // Start launches an owned browser unless current state is still running.
 func (service *PersistentService) Start(ctx context.Context, request StartRequest) (BrowserStatus, error) {
+	if request.Show {
+		if err := service.requireCapability(CapabilityHeadful); err != nil {
+			return BrowserStatus{}, err
+		}
+	}
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	scope := service.resolveScope(request.Scope)
 	profile := normalizedBrowserProfile(request.Profile)
 	state, readErr := service.loadState(scope)
@@ -150,6 +158,9 @@ func (service *PersistentService) abortNewBrowser(
 
 // Stop clears state and closes only owned browsers.
 func (service *PersistentService) Stop(ctx context.Context, request StopRequest) (BrowserStatus, error) {
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	scope := service.resolveScope(request.Scope)
 	profile := normalizedBrowserProfile(request.Profile)
 	state, err := service.loadState(scope)
@@ -247,6 +258,9 @@ func (service *PersistentService) removeStoppedState(scope string) error {
 // error for missing or stale state. The auto scope prefers a running local
 // browser, then a running global browser, and otherwise reports local state.
 func (service *PersistentService) Status(ctx context.Context, request StatusRequest) (BrowserStatus, error) {
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	if normalizedScope(request.Scope) == "auto" {
 		return service.autoStatus(ctx, request.Profile)
 	}
@@ -312,6 +326,9 @@ func newStateStatus(state persistentBrowserState, status string, profile string)
 
 // Connect validates and stores an external browser debugger endpoint.
 func (service *PersistentService) Connect(ctx context.Context, request ConnectRequest) (BrowserStatus, error) {
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	if err := service.allow(ctx, ActionConnect, policyHostFromHostPort(request.HostPort)); err != nil {
 		return BrowserStatus{}, err
 	}

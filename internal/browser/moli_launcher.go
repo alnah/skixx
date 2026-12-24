@@ -45,7 +45,7 @@ func (moliLauncher) LaunchBrowser(ctx context.Context, request LaunchRequest) (L
 	}
 	//nolint:gosec // Moli binary is resolved and validated before launch.
 	command := exec.CommandContext(context.WithoutCancel(ctx), binary, moliServeArgs(request.DataDir, port)...)
-	command.SysProcAttr = moliSysProcAttr()
+	command.SysProcAttr = browserSysProcAttr()
 	command.Stdout = io.Discard
 	command.Stderr = io.Discard
 	if startErr := command.Start(); startErr != nil {
@@ -105,6 +105,10 @@ func resolveMoliBinary(configured string) (string, error) {
 }
 
 func reserveMoliPort(ctx context.Context) (int, error) {
+	return reserveLoopbackPort(ctx)
+}
+
+func reserveLoopbackPort(ctx context.Context) (int, error) {
 	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
