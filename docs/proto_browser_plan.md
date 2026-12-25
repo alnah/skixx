@@ -1074,7 +1074,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Add tests for error catalog and schema golden output.
 - [x] Run `go test ./internal/browser ./internal/cli`.
 - [x] Run `make quick`.
-- [ ] Commit as `feat: add browser engine capability model`.
+- [x] Commit as `feat: add browser engine capability model`.
 
 ### Phase 2: config and daemon engine plumbing
 
@@ -1093,7 +1093,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Update config characterization and daemon config tests.
 - [x] Run `go test ./internal/config ./internal/supervisor ./internal/cli`.
 - [x] Run `make quick`.
-- [ ] Commit as `feat: add browser engine configuration`.
+- [x] Commit as `feat: add browser engine configuration`.
 
 ### Phase 3: profile namespace and state migration
 
@@ -1115,7 +1115,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Update all path assertions in browser tests.
 - [x] Run `go test ./internal/browser ./internal/supervisor`.
 - [x] Run `make quick`.
-- [ ] Commit as `feat: namespace browser profiles by engine`.
+- [x] Commit as `feat: namespace browser profiles by engine`.
 
 ### Phase 4: narrow interfaces and Chrome adapter
 
@@ -1132,7 +1132,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Update fake connections in tests to implement only needed capabilities.
 - [x] Run `go test ./internal/browser`.
 - [x] Run `make quick`.
-- [ ] Commit as `refactor: compose browser capabilities by engine`.
+- [x] Commit as `refactor: compose browser capabilities by engine`.
 
 ### Phase 5: shared CDP client
 
@@ -1151,7 +1151,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Run `go test ./internal/browser/cdp`.
 - [x] Run `go test -race ./internal/browser/cdp`.
 - [x] Run `make quick`.
-- [ ] Commit as `feat: add shared CDP client`.
+- [x] Commit as `feat: add shared CDP client`.
 
 ### Phase 6: Moli adapter and default flip
 
@@ -1179,7 +1179,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Run `go test ./internal/browser ./internal/supervisor ./internal/cli`.
 - [x] Run `make quick`.
 - [ ] Run `make ci`.
-- [ ] Commit as `feat: add Moli browser engine`.
+- [x] Commit as `feat: add Moli browser engine`.
 
 ### Phase 7: Obscura adapter and capability limits
 
@@ -1203,7 +1203,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Run `go test ./internal/browser ./internal/supervisor ./internal/cli`.
 - [x] Run `make quick`.
 - [x] Run `make ci`.
-- [ ] Commit as `feat: add Obscura browser engine`.
+- [x] Commit as `feat: add Obscura browser engine`.
 
 
 ### Phase 8: `browser engines`, tools check, and CLI surfaces
@@ -1227,7 +1227,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Run `go test ./internal/cli ./internal/tools ./internal/supervisor`.
 - [x] Run `make quick`.
 - [x] Run `make docs-check`.
-- [ ] Commit as `feat: expose browser engine selection`.
+- [x] Commit as `feat: expose browser engine selection`.
 
 ### Phase 9: container images, security, and defaults
 
@@ -1244,7 +1244,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Update `docker/THIRD_PARTY_NOTICES.md` and `NOTICE`.
 - [x] Run `make ci`.
 - [ ] Run container integration tests for Linux.
-- [ ] Commit as `build: add browser engine images`.
+- [x] Commit as `build: add browser engine images`.
 
 ### Phase 10: remove Rod and finish docs
 
@@ -1261,7 +1261,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Run `make docs-check`.
 - [x] Run `make check`.
 - [x] Run `make ci`.
-- [ ] Commit as `refactor: remove Rod browser transport`.
+- [x] Commit as `refactor: remove Rod browser transport`.
 ### Phase 10 follow-up: daemon orphan guard
 
 - [x] Red test: daemon hard kill kills persistent host browser process group.
@@ -1273,7 +1273,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Update browser, risks, architecture, ADR 0018, and changelog docs.
 - [x] Run `make check`.
 - [x] Run `make ci`.
-- [ ] Commit as `feat: add daemon browser process guard`.
+- [x] Commit as `feat: add daemon browser process guard`.
 
 ### Phase 11: benchmark and verification
 
@@ -1291,7 +1291,7 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 - [x] Run `make ci`.
 - [x] Run `make cover` and confirm changed packages above 90 percent or waiver rationale.
 - [x] Run `go test -race ./...`.
-- [ ] Commit benchmark harness and report as `test: add browser engine benchmark`.
+- [x] Commit benchmark harness and report as `test: add browser engine benchmark`.
 
 ### Phase 12: automated browser engine release watch
 
