@@ -91,6 +91,19 @@ func (service *PersistentService) resumeBrowser(
 	return BrowserStatus{}, false, nil
 }
 
+type readyConnection interface {
+	ValidateReady(context.Context) error
+}
+
+// validatePersistentConnection checks page readiness when the connection
+// supports it, falling back to Ping for lighter test and connector seams.
+func validatePersistentConnection(ctx context.Context, connection BrowserConnection) error {
+	if ready, ok := connection.(readyConnection); ok {
+		return ready.ValidateReady(ctx)
+	}
+	return connection.Ping(ctx)
+}
+
 func (service *PersistentService) launchBrowser(
 	ctx context.Context,
 	scope string,
@@ -142,8 +155,9 @@ func (service *PersistentService) launchBrowser(
 	}
 	connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
 	if connectErr == nil {
-		if pingErr := connection.Ping(ctx); pingErr != nil {
-			connectErr = fmt.Errorf("validate %s connection: %w", engineLabel(service.engine), pingErr)
+		attachConnectionDiagnostics(connection, result.diagnostics)
+		if validateErr := validatePersistentConnection(ctx, connection); validateErr != nil {
+			connectErr = fmt.Errorf("validate %s connection: %w", engineLabel(service.engine), validateErr)
 		}
 	}
 	if connectErr != nil && (service.engine == EngineChrome || connection != nil) {
@@ -156,6 +170,7 @@ func (service *PersistentService) launchBrowser(
 		return BrowserStatus{}, errors.Join(saveErr, service.abortNewBrowser(ctx, scope, state, connection, connectErr))
 	}
 	service.resetBrowser(scope, service.clock(), true)
+	service.setScopeDiagnostics(scope, result.diagnostics)
 	service.browsers[scope].InstanceID = instanceID
 	if err := service.persistLifecycle(scope); err != nil {
 		_ = service.abortNewBrowser(ctx, scope, state, connection, connectErr)

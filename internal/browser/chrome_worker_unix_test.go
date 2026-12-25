@@ -63,7 +63,12 @@ func TestChromeHelperProcess(t *testing.T) {
 	if port == "" || port == "0" {
 		os.Exit(2)
 	}
-	fake := startFakeMoliServer(t)
+	if marker := os.Getenv("CHROME_WORKER_STDERR"); marker != "" {
+		_, _ = os.Stderr.Write([]byte(marker + "\n"))
+	}
+	fake := startFakeMoliServerWith(t, func(server *fakeMoliServer) {
+		server.dropMethod = os.Getenv("CHROME_WORKER_DROP_METHOD")
+	})
 	listener, listenErr := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:"+port)
 	if listenErr != nil {
 		os.Exit(3)

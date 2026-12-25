@@ -83,8 +83,11 @@ func TestPersistentServiceStartValidatesConnectionBeforeRunning(t *testing.T) {
 	if !errors.Is(err, browser.ErrEngineUnavailable) {
 		t.Fatalf("Start(unusable CDP) error = %v, want ErrEngineUnavailable", err)
 	}
-	if !strings.Contains(err.Error(), "ROD_NO_SANDBOX=1") {
-		t.Fatalf("Start(unusable CDP) error = %q, want sandbox hint", err)
+	if strings.Contains(err.Error(), "ROD_NO_SANDBOX=1") {
+		t.Fatalf("Start(unusable CDP) error = %q, want hint outside message", err)
+	}
+	if hint := diagnosticHint(err); !strings.Contains(hint, "ROD_NO_SANDBOX=1") {
+		t.Fatalf("Start(unusable CDP) hint = %q, want sandbox hint", hint)
 	}
 	if terminatedPID != 4242 {
 		t.Fatalf("terminated PID = %d, want 4242", terminatedPID)

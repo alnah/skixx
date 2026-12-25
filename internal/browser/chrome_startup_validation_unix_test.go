@@ -30,8 +30,11 @@ func TestChromePersistentStartRejectsUnusableCDP(t *testing.T) {
 	if !errors.Is(err, browser.ErrEngineUnavailable) {
 		t.Fatalf("Start(unusable Chrome CDP) error = %v, want ErrEngineUnavailable", err)
 	}
-	if !strings.Contains(err.Error(), "ROD_NO_SANDBOX=1") {
-		t.Fatalf("Start(unusable Chrome CDP) error = %q, want sandbox hint", err)
+	if strings.Contains(err.Error(), "ROD_NO_SANDBOX=1") {
+		t.Fatalf("Start(unusable Chrome CDP) error = %q, want hint outside message", err)
+	}
+	if hint := diagnosticHint(err); !strings.Contains(hint, "ROD_NO_SANDBOX=1") {
+		t.Fatalf("Start(unusable Chrome CDP) hint = %q, want sandbox hint", hint)
 	}
 	if _, statErr := os.Stat(filepath.Join(dirs.Local, "state.json")); !os.IsNotExist(statErr) {
 		t.Fatalf("state after failed Chrome start error = %v, want no state", statErr)

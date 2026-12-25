@@ -15,8 +15,13 @@ func (pool *Pool) withDomainWorker(ctx context.Context, rawURL string, use func(
 	if err != nil {
 		return err
 	}
-	defer pool.Release(worker)
-	return use(worker)
+	operationErr := use(worker)
+	if isFatalWorkerError(operationErr) {
+		pool.Discard(worker)
+		return operationErr
+	}
+	pool.Release(worker)
+	return operationErr
 }
 
 // acquireNavigationDomain validates a navigation target and reserves its domain

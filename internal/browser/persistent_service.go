@@ -91,6 +91,7 @@ type PersistentService struct {
 	browsers             map[string]*browserRecord
 	connections          map[string]cachedBrowserConnection
 	restored             map[string]string
+	diagnostics          map[string]*processOutputTail
 }
 
 // NewPersistentService creates a service for cross-process browser commands.
@@ -120,6 +121,7 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		browsers:             make(map[string]*browserRecord),
 		connections:          make(map[string]cachedBrowserConnection),
 		restored:             make(map[string]string),
+		diagnostics:          make(map[string]*processOutputTail),
 	}
 	if service.inspectProcess == nil {
 		service.inspectProcess = defaultInspectProcess
@@ -250,7 +252,13 @@ func (service *PersistentService) connectFromState(
 	}
 	connection, err := service.connectionFor(ctx, state.Scope, state.DebugURL)
 	if err != nil {
-		return persistentBrowserState{}, nil, fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
+		connectErr := fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
+		if service.engine == EngineChrome {
+			connectErr = appendChromeDiagnostics(
+				connectErr, service.scopeDiagnosticsOutput(state.Scope), true,
+			)
+		}
+		return persistentBrowserState{}, nil, connectErr
 	}
 	service.configureConnectionDownloads(connection, state.DataDir)
 	if err := service.ensureInstanceState(&state); err != nil {

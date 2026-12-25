@@ -325,23 +325,36 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 	}
 	if capabilityErr, ok := errors.AsType[*browser.CapabilityUnsupportedError](err); ok {
 		hint := capabilityErrorGuidance(capabilityErr)
+		if customHint := browser.ErrorHint(err); customHint != "" {
+			hint = customHint
+		}
 		message := dedupeSentinelLabel(err.Error(), browser.ErrCapabilityUnsupported.Error())
 		return codeBrowserCapabilityUnsupported, message, hint, "skixx help browser", "write browser capability error"
 	}
 	if code, label, ok := daemonErrorMapping(err); ok {
-		hint, docs := commandErrorGuidance(code)
+		hint, docs := errorGuidanceWithHint(err, code)
 		return code, dedupeSentinelLabel(err.Error(), label), hint, docs, "write daemon error"
 	}
 	for _, mapping := range commandErrorMappings {
 		if !errors.Is(err, mapping.err) {
 			continue
 		}
-		hint, docs := commandErrorGuidance(mapping.code)
+		hint, docs := errorGuidanceWithHint(err, mapping.code)
 		return mapping.code, dedupeSentinelLabel(err.Error(), mapping.err.Error()), hint, docs, mapping.writeContext
 	}
 
-	hint, docs := commandErrorGuidance(codeCommandFailed)
+	hint, docs := errorGuidanceWithHint(err, codeCommandFailed)
 	return codeCommandFailed, err.Error(), hint, docs, "write command error"
+}
+
+// errorGuidanceWithHint prefers a structured hint carried by err over the
+// generic guidance for code.
+func errorGuidanceWithHint(err error, code string) (string, string) {
+	hint, docs := commandErrorGuidance(code)
+	if customHint := browser.ErrorHint(err); customHint != "" {
+		hint = customHint
+	}
+	return hint, docs
 }
 
 // writeJSON encodes one JSON value followed by a newline, indented when pretty is set.

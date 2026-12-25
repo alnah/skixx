@@ -57,9 +57,12 @@ than a large interface that pretends every engine supports every command.
   token, keeps CDP on the internal network, and blocks private networks unless
   an explicit test policy opts in.
 - Chrome keeps full compatibility and headful `--show`. Chrome launch failures
-  keep a bounded stderr tail; closed CDP connections add a sandbox hint naming
-  `ROD_NO_SANDBOX=1` for confined hosts. Persistent start validates a CDP
-  command before reporting `running`.
+  keep a bounded stderr tail retained in memory for the browser lifetime, and
+  closed CDP connections report `browser_engine_unavailable` with a structured
+  hint naming `ROD_NO_SANDBOX=1` and the daemon log for confined hosts.
+  Persistent start validates browser and page CDP readiness, including the
+  Network and Page domains, before reporting `running`. The pool discards a
+  worker after a fatal transport error instead of reusing a dead connection.
 - Interfaces split into narrow capability interfaces for pages, interaction,
   accessibility, download, metadata, PDF, current capture, challenge, and
   stateless work. Services compose only the capabilities they need. Missing

@@ -127,6 +127,7 @@ type Reply struct {
 type CallError struct {
 	Code       string `json:"code"`
 	Message    string `json:"message"`
+	Hint       string `json:"hint,omitempty"`
 	Engine     string `json:"engine,omitempty"`
 	Capability string `json:"capability,omitempty"`
 }

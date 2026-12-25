@@ -38,6 +38,7 @@ by `go run ./scripts/release-notes`.
 - Return capability-specific hints for `browser_capability_unsupported` instead of always suggesting `web fetch --raw`.
 - Report Moli page HTTP status from `Network.responseReceived` by enabling the Network domain on every page, so `browser_page` and `browser_pages` match Chrome.
 - Isolate host browser profiles under `profiles/<profile-hash>/<engine>/`, keep engine ownership after stop while engine data remains, and refuse sibling engines before launch.
-- Validate a persistent Chrome CDP command before `session start` reports `running`.
-- Include bounded Chrome stderr and a `ROD_NO_SANDBOX=1` hint in launch and CDP failure diagnostics.
+- Validate browser and page CDP readiness, including Network and Page domains, before `session start` reports `running`.
+- Classify Chrome CDP transport failures as `browser_engine_unavailable` with bounded stderr retained for the browser lifetime and a separate `ROD_NO_SANDBOX=1` hint pointing to the daemon log.
+- Discard dead browser pool workers after fatal transport errors and launch replacements on the next command instead of reusing the broken worker.
 - Fail with `daemon_config_mismatch` when a client changes `browser.mode` while a daemon is running, with restart guidance.

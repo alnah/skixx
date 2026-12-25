@@ -11,7 +11,8 @@ import (
 
 const (
 	maxProcessDiagnosticsBytes = 4096
-	chromeSandboxHint          = "hint: if Chrome runs in a confined sandbox or container, set ROD_NO_SANDBOX=1"
+	chromeSandboxHint          = "if Chrome runs in a confined sandbox or container, set ROD_NO_SANDBOX=1; " +
+		"inspect the daemon log for launch stderr"
 )
 
 // processOutputTail keeps a bounded tail of process diagnostics.
@@ -53,39 +54,92 @@ func collapseProcessOutput(output string) string {
 	return text
 }
 
-// appendChromeDiagnostics adds captured Chrome stderr and the sandbox hint to err.
+// ErrorHint returns the structured recovery hint carried by err, or the empty
+// string when err has none.
+func ErrorHint(err error) string {
+	var provider hintProvider
+	if errors.As(err, &provider) {
+		return provider.Hint()
+	}
+	return ""
+}
+
+type hintProvider interface {
+	Hint() string
+}
+
+type diagnosticHintError struct {
+	cause error
+	hint  string
+}
+
+func (err *diagnosticHintError) Error() string {
+	return err.cause.Error()
+}
+
+func (err *diagnosticHintError) Unwrap() error {
+	return err.cause
+}
+
+func (err *diagnosticHintError) Hint() string {
+	return err.hint
+}
+
+// appendChromeDiagnostics adds captured Chrome stderr and a structured sandbox
+// hint to err. The hint stays outside the error message so the CLI can publish
+// it in the separate error hint field.
 func appendChromeDiagnostics(err error, output string, includeHint bool) error {
 	if err == nil {
 		return nil
 	}
 	detail := collapseProcessOutput(output)
-	if detail != "" {
+	if detail != "" && !strings.Contains(err.Error(), detail) {
 		err = fmt.Errorf("%w: stderr: %s", err, detail)
 	}
-	if includeHint && !strings.Contains(err.Error(), "ROD_NO_SANDBOX=1") {
-		err = fmt.Errorf("%w: %s", err, chromeSandboxHint)
+	if includeHint && ErrorHint(err) == "" {
+		err = &diagnosticHintError{cause: err, hint: chromeSandboxHint}
 	}
 	return err
 }
 
-// chromeConnectionError decorates a closed Chrome CDP transport with the
-// sandbox hint, keeping protocol errors unchanged.
-func chromeConnectionError(err error) error {
-	if err == nil || strings.Contains(err.Error(), "ROD_NO_SANDBOX=1") {
-		return err
+// chromeConnectionError classifies a closed Chrome CDP transport as an
+// unavailable engine and attaches its sandbox hint, keeping protocol errors
+// unchanged.
+func chromeConnectionError(err error, output string) error {
+	if err == nil {
+		return nil
 	}
 	if _, ok := errors.AsType[*cdp.ProtocolError](err); ok {
 		return err
 	}
-	lower := strings.ToLower(err.Error())
-	if !strings.Contains(lower, "read cdp message") &&
-		!strings.Contains(lower, "cdp client closed") &&
-		!strings.Contains(lower, "eof") &&
-		!strings.Contains(lower, "broken pipe") &&
-		!strings.Contains(lower, "connection reset") {
+	if !errors.Is(err, ErrEngineUnavailable) && !isChromeTransportFailure(err) {
 		return err
 	}
-	return fmt.Errorf("%w: %s", err, chromeSandboxHint)
+	if !errors.Is(err, ErrEngineUnavailable) {
+		err = fmt.Errorf("%w: %w", ErrEngineUnavailable, err)
+	}
+	return appendChromeDiagnostics(err, output, true)
+}
+
+// isChromeTransportFailure reports whether err describes a dead CDP transport
+// or an unreachable Chrome process.
+func isChromeTransportFailure(err error) bool {
+	lower := strings.ToLower(err.Error())
+	for _, fragment := range []string{
+		"read cdp message",
+		"cdp client closed",
+		"eof",
+		"broken pipe",
+		"connection reset",
+		"connection refused",
+		"websocket closed",
+		"dial cdp",
+	} {
+		if strings.Contains(lower, fragment) {
+			return true
+		}
+	}
+	return false
 }
 
 // stderrOutput returns the captured Chrome stderr tail, if any.

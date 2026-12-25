@@ -62,7 +62,7 @@ func connectSharedCDP(
 		}
 		connectErr := fmt.Errorf("connect %s CDP: %w: %w", engineLabel(engine), ErrEngineUnavailable, err)
 		if engine == EngineChrome {
-			connectErr = chromeConnectionError(connectErr)
+			connectErr = chromeConnectionError(connectErr, "")
 		}
 		return nil, connectErr
 	}
@@ -108,6 +108,7 @@ type moliConnection struct {
 	pages          map[string]*moliPage
 	sessions       map[string]*moliSession
 	documentStatus map[string]int
+	diagnostics    *processOutputTail
 
 	downloadMu           sync.Mutex
 	downloadHostDir      string
@@ -158,9 +159,24 @@ func (connection *moliConnection) call(
 ) error {
 	err := connection.client.Call(ctx, sessionID, method, params, result)
 	if err != nil && connection.engine == EngineChrome {
-		return chromeConnectionError(err)
+		return chromeConnectionError(err, connection.processDiagnosticsOutput())
 	}
 	return err
+}
+
+// setProcessDiagnostics retains launcher stderr for later Chrome operation
+// failures on this connection.
+func (connection *moliConnection) setProcessDiagnostics(tail *processOutputTail) {
+	connection.mu.Lock()
+	connection.diagnostics = tail
+	connection.mu.Unlock()
+}
+
+func (connection *moliConnection) processDiagnosticsOutput() string {
+	connection.mu.Lock()
+	tail := connection.diagnostics
+	connection.mu.Unlock()
+	return tail.String()
 }
 
 // Ping verifies the browser CDP connection.
@@ -172,6 +188,26 @@ func (connection *moliConnection) Ping(ctx context.Context) error {
 		return fmt.Errorf("ping browser: %w", err)
 	}
 	return nil
+}
+
+// ValidateReady verifies browser-level CDP and a temporary page configured
+// through the same network, page, and request-policy setup used before
+// navigation. It catches renderer or sandbox failures that a browser-level Ping
+// misses.
+func (connection *moliConnection) ValidateReady(ctx context.Context) error {
+	if err := connection.Ping(ctx); err != nil {
+		return err
+	}
+	page, err := connection.newMoliPage(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), moliFetchCallTimeout)
+		defer cancel()
+		_ = connection.closeMoliTarget(closeCtx, page.targetID)
+	}()
+	return connection.configureMoliPage(ctx, page, nil, "")
 }
 
 // Close requests browser shutdown and disconnects the CDP transport.

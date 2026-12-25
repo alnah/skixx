@@ -148,12 +148,17 @@ func (pool *Pool) withSessionWorker(
 	defer session.mu.Unlock()
 
 	if created {
-		defer pool.Release(session.worker)
 		operationErr := use(session.worker)
 		if operationErr != nil {
 			pool.removeSession(key, session)
+			if isFatalWorkerError(operationErr) {
+				pool.Discard(session.worker)
+				return operationErr
+			}
+			pool.Release(session.worker)
 			return operationErr
 		}
+		pool.Release(session.worker)
 		return nil
 	}
 
@@ -161,8 +166,13 @@ func (pool *Pool) withSessionWorker(
 	if err != nil {
 		return err
 	}
-	defer pool.Release(worker)
-	return use(worker)
+	operationErr := use(worker)
+	if isFatalWorkerError(operationErr) {
+		pool.Discard(worker)
+		return operationErr
+	}
+	pool.Release(worker)
+	return operationErr
 }
 
 func (pool *Pool) sessionForOperation(ctx context.Context, key string, create bool) (*poolSession, bool, error) {

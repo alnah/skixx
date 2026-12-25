@@ -203,10 +203,40 @@ func (service *PersistentService) resetBrowser(scope string, now time.Time, owne
 		LastUsed:  now,
 		Sessions:  make(map[persistentSessionKey]*sessionRecord),
 	}
+	delete(service.diagnostics, scope)
 }
 
 func (service *PersistentService) deleteBrowser(scope string) {
 	delete(service.browsers, scope)
+	delete(service.diagnostics, scope)
+}
+
+func (service *PersistentService) setScopeDiagnostics(scope string, tail *processOutputTail) {
+	if service.diagnostics == nil {
+		service.diagnostics = make(map[string]*processOutputTail)
+	}
+	service.diagnostics[scope] = tail
+}
+
+func (service *PersistentService) scopeDiagnosticsOutput(scope string) string {
+	return service.diagnostics[scope].String()
+}
+
+func (service *PersistentService) attachScopeDiagnostics(scope string, connection BrowserConnection) {
+	tail := service.diagnostics[scope]
+	if tail == nil {
+		return
+	}
+	attachConnectionDiagnostics(connection, tail)
+}
+
+func attachConnectionDiagnostics(connection BrowserConnection, tail *processOutputTail) {
+	if tail == nil {
+		return
+	}
+	if target, ok := connection.(interface{ setProcessDiagnostics(*processOutputTail) }); ok {
+		target.setProcessDiagnostics(tail)
+	}
 }
 
 func (service *PersistentService) ensureSession(
@@ -415,6 +445,7 @@ func (service *PersistentService) connectAndCache(
 	if err != nil {
 		return nil, err
 	}
+	service.attachScopeDiagnostics(scope, connection)
 	service.cacheConnection(scope, debugURL, connection)
 	return connection, nil
 }

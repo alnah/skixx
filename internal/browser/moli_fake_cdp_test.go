@@ -45,9 +45,15 @@ type fakeMoliServer struct {
 	omitNavigationStatus   bool
 	emitNavigationResponse bool
 	networkEnabled         map[string]bool
+	dropMethod             string
 }
 
 func startFakeMoliServer(t *testing.T) *fakeMoliServer {
+	t.Helper()
+	return startFakeMoliServerWith(t, nil)
+}
+
+func startFakeMoliServerWith(t *testing.T, configure func(*fakeMoliServer)) *fakeMoliServer {
 	t.Helper()
 	server := &fakeMoliServer{
 		t:              t,
@@ -66,6 +72,9 @@ func startFakeMoliServer(t *testing.T) *fakeMoliServer {
 			"name":             map[string]any{"type": "computedString", "value": "Go"},
 			"backendDOMNodeId": 7,
 		}},
+	}
+	if configure != nil {
+		configure(server)
 	}
 	server.http = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
@@ -104,6 +113,10 @@ func (server *fakeMoliServer) handleCommand(
 	conn *websocket.Conn,
 	command fakeMoliCommand,
 ) {
+	if server.shouldDropCommand(command.Method) {
+		_ = conn.CloseNow()
+		return
+	}
 	server.noteNetworkEnabled(command)
 	if command.Method == "DOM.resolveNode" && server.domResolveError != "" {
 		if err := writeMoliProtocolError(ctx, conn, command.ID, server.domResolveError); err != nil {
@@ -144,6 +157,12 @@ func (server *fakeMoliServer) handleCommand(
 	if command.Method == "Fetch.enable" && server.onFetchEnable != nil {
 		server.onFetchEnable(ctx, conn)
 	}
+}
+
+func (server *fakeMoliServer) shouldDropCommand(method string) bool {
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	return server.dropMethod != "" && server.dropMethod == method
 }
 
 func (server *fakeMoliServer) noteNetworkEnabled(command fakeMoliCommand) {

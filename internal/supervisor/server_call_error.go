@@ -18,7 +18,7 @@ func newCallError(err error) *CallError {
 	if code == CodeNavigationFailed {
 		message = "navigation failed: " + chromiumNetworkCode(message)
 	}
-	callErr := &CallError{Code: code, Message: message}
+	callErr := &CallError{Code: code, Message: message, Hint: browser.ErrorHint(err)}
 	if code == CodeBrowserCapabilityUnsupported {
 		if capabilityErr, ok := errors.AsType[*browser.CapabilityUnsupportedError](err); ok {
 			callErr.Engine = string(capabilityErr.Engine)

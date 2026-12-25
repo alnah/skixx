@@ -42,8 +42,11 @@ func TestChromeLauncherReportsStderrAndSandboxHint(t *testing.T) {
 	if !strings.Contains(message, "Operation not permitted") {
 		t.Fatalf("Start() error = %q, want Chrome stderr diagnostic", message)
 	}
-	if !strings.Contains(message, "ROD_NO_SANDBOX=1") {
-		t.Fatalf("Start() error = %q, want ROD_NO_SANDBOX=1 hint", message)
+	if strings.Contains(message, "ROD_NO_SANDBOX=1") {
+		t.Fatalf("Start() error = %q, want hint outside message", message)
+	}
+	if hint := diagnosticHint(err); !strings.Contains(hint, "ROD_NO_SANDBOX=1") {
+		t.Fatalf("Start() hint = %q, want ROD_NO_SANDBOX=1 hint", hint)
 	}
 }
 
@@ -79,7 +82,13 @@ func TestChromeCDPConnectionClosedAddsSandboxHint(t *testing.T) {
 	if openErr == nil {
 		t.Fatal("OpenPage() error = nil, want CDP closed error")
 	}
-	if !strings.Contains(openErr.Error(), "ROD_NO_SANDBOX=1") {
-		t.Fatalf("OpenPage() error = %q, want ROD_NO_SANDBOX=1 hint", openErr)
+	if !errors.Is(openErr, browser.ErrEngineUnavailable) {
+		t.Fatalf("OpenPage() error = %v, want ErrEngineUnavailable", openErr)
+	}
+	if strings.Contains(openErr.Error(), "ROD_NO_SANDBOX=1") {
+		t.Fatalf("OpenPage() error = %q, want hint outside message", openErr)
+	}
+	if hint := diagnosticHint(openErr); !strings.Contains(hint, "ROD_NO_SANDBOX=1") {
+		t.Fatalf("OpenPage() hint = %q, want ROD_NO_SANDBOX=1 hint", hint)
 	}
 }

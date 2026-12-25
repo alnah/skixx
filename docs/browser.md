@@ -145,11 +145,17 @@ Host mode uses the local network directly. `browser.network.allow_hosts` and
 `ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
 trusted CI or container environments where Chrome cannot start with its sandbox
 enabled. Browser host workers terminate through their owned process group on
-normal stop. Chrome startup failures include a bounded stderr tail, and a
-closed Chrome CDP connection adds a sandbox hint suggesting `ROD_NO_SANDBOX=1`
-for confined hosts. A persistent Chrome session validates one CDP command
-before reporting `running`, so an unusable CDP connection fails `session start`
-instead of surfacing on the first page command.
+normal stop. Chrome failures include a bounded stderr tail, and a closed Chrome
+CDP connection reports `browser_engine_unavailable` with a sandbox hint in the
+separate `error.hint` field naming `ROD_NO_SANDBOX=1` and the daemon log for
+confined hosts. The launcher retains the bounded stderr tail in memory for the
+browser lifetime so later page and capture failures keep it; the tail is not
+stored in `state.json` and is lost on daemon restart. A persistent session
+validates browser CDP and a temporary configured page, including the Network
+and Page domains, before reporting `running`, so a renderer or sandbox failure
+fails `session start` instead of surfacing on the first page command. The pool
+discards a dead browser worker after a fatal transport error and launches a
+replacement on the next command.
 
 Every daemon starts a small internal process guard. Browser launchers register
 each owned host process and container, and stop tracking it after normal close.
@@ -276,7 +282,7 @@ and never grants approval. Without `--yes`, a non-TTY run fails with
 | `browser_state_unavailable` | Page handle or transport failed. | Run `skixx browser session start`, then retry. |
 | `browser_engine_unknown` | Engine name is not `moli`, `obscura`, or `chrome`. | Run `skixx browser engines` and retry with a supported engine. |
 | `browser_engine_not_installed` | Selected engine binary or image is missing. | Install the engine, set `browser.bin` or `SKIXX_BROWSER_BIN`, or build the engine image. |
-| `browser_engine_unavailable` | Selected engine failed to launch or become ready. | Inspect the daemon log and engine binary; Chrome failures include stderr and a `ROD_NO_SANDBOX=1` hint for confined hosts, then retry. |
+| `browser_engine_unavailable` | Selected engine failed to launch, become ready, or lost its CDP transport. | Inspect the daemon log and engine binary; Chrome failures include stderr and a separate `ROD_NO_SANDBOX=1` hint for confined hosts, then retry. |
 | `browser_engine_profile_mismatch` | State belongs to a different engine. | Use the matching engine, a fresh profile, or stop and clear the old session. |
 | `browser_capability_unsupported` | Selected engine lacks the command capability. | Use an engine that supports it; the hint names the capability-specific recovery path, and `web fetch --raw` covers direct downloads. |
 | `daemon_config_mismatch` | The running daemon uses a different `browser.mode`. | Run `skixx daemon stop --yes` to reload configuration, then retry. |

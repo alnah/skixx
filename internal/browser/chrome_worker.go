@@ -95,6 +95,7 @@ func newChromeWorker(ctx context.Context, config poolConfig) (*chromeWorker, err
 		_ = DefaultTerminateProcess(result.BrowserPID)
 		return nil, cleanup(errors.New("connect Chrome worker: unexpected connection type"))
 	}
+	connection.setProcessDiagnostics(result.diagnostics)
 	return &chromeWorker{
 		connection:     connection,
 		pid:            result.BrowserPID,

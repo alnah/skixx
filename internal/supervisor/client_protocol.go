@@ -218,21 +218,56 @@ func callReplyError(callErr *CallError) error {
 	case CodeProtocolError, CodeMethodNotFound:
 		return fmt.Errorf("%w: %s", ErrDaemonProtocol, callErr.Message)
 	case CodeMethodFailed:
-		return fmt.Errorf("%w: %s", ErrDaemonMethod, callErr.Message)
+		return withCallErrorHint(
+			fmt.Errorf("%w: %s", ErrDaemonMethod, callErr.Message),
+			callErr.Hint,
+		)
 	}
 	if callErr.Code == CodeBrowserCapabilityUnsupported && callErr.Capability != "" {
-		return &capabilityCallError{
+		return withCallErrorHint(&capabilityCallError{
 			message: callErr.Message,
 			cause: &browser.CapabilityUnsupportedError{
 				Engine:     browser.Engine(callErr.Engine),
 				Capability: browser.Capability(callErr.Capability),
 			},
-		}
+		}, callErr.Hint)
 	}
 	if sentinel, ok := callReplySentinels[callErr.Code]; ok {
-		return fmt.Errorf("%w: %s", sentinel, callErr.Message)
+		return withCallErrorHint(
+			fmt.Errorf("%w: %s", sentinel, callErr.Message),
+			callErr.Hint,
+		)
 	}
-	return fmt.Errorf("%w: %s", ErrDaemonUnavailable, callErr.Message)
+	return withCallErrorHint(
+		fmt.Errorf("%w: %s", ErrDaemonUnavailable, callErr.Message),
+		callErr.Hint,
+	)
+}
+
+func withCallErrorHint(err error, hint string) error {
+	if err == nil || hint == "" {
+		return err
+	}
+	return &callHintError{cause: err, hint: hint}
+}
+
+// callHintError keeps the daemon hint reachable while preserving the wrapped
+// client sentinel for errors.Is and errors.As.
+type callHintError struct {
+	cause error
+	hint  string
+}
+
+func (err *callHintError) Error() string {
+	return err.cause.Error()
+}
+
+func (err *callHintError) Unwrap() error {
+	return err.cause
+}
+
+func (err *callHintError) Hint() string {
+	return err.hint
 }
 
 // capabilityCallError preserves the daemon message while keeping the typed
