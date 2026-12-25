@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	goruntime "runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,10 +21,12 @@ import (
 )
 
 type obscuraFakeRuntime struct {
-	mu           sync.Mutex
-	specs        []oci.ContainerSpec
-	proxyState   oci.ContainerState
-	browserState oci.ContainerState
+	mu              sync.Mutex
+	specs           []oci.ContainerSpec
+	envFileContents map[string]string
+	envFileModes    map[string]os.FileMode
+	proxyState      oci.ContainerState
+	browserState    oci.ContainerState
 }
 
 func (runtime *obscuraFakeRuntime) Info(context.Context) (oci.Info, error) {
@@ -51,9 +55,29 @@ func (runtime *obscuraFakeRuntime) CreateContainer(
 	_ context.Context,
 	spec oci.ContainerSpec,
 ) (oci.Container, error) {
+	envContent := ""
+	var envMode os.FileMode
+	if spec.EnvFile != "" {
+		info, statErr := os.Stat(spec.EnvFile)
+		if statErr != nil {
+			return oci.Container{}, fmt.Errorf("stat env file: %w", statErr)
+		}
+		envMode = info.Mode().Perm()
+		data, err := os.ReadFile(spec.EnvFile)
+		if err != nil {
+			return oci.Container{}, fmt.Errorf("read env file: %w", err)
+		}
+		envContent = string(data)
+	}
 	runtime.mu.Lock()
 	defer runtime.mu.Unlock()
 	runtime.specs = append(runtime.specs, spec)
+	if runtime.envFileContents == nil {
+		runtime.envFileContents = make(map[string]string)
+		runtime.envFileModes = make(map[string]os.FileMode)
+	}
+	runtime.envFileContents[spec.Name] = envContent
+	runtime.envFileModes[spec.Name] = envMode
 	if spec.Labels["skixx.role"] == "egress-proxy" {
 		return oci.Container{ID: "proxy-id", Name: spec.Name}, nil
 	}
@@ -99,6 +123,33 @@ func (runtime *obscuraFakeRuntime) browserSpec() (oci.ContainerSpec, bool) {
 		}
 	}
 	return oci.ContainerSpec{}, false
+}
+
+func (runtime *obscuraFakeRuntime) browserEnvFileMode() os.FileMode {
+	runtime.mu.Lock()
+	defer runtime.mu.Unlock()
+	for _, spec := range runtime.specs {
+		if spec.Labels["skixx.role"] == "browser" {
+			return runtime.envFileModes[spec.Name]
+		}
+	}
+	return 0
+}
+
+func (runtime *obscuraFakeRuntime) browserToken() string {
+	runtime.mu.Lock()
+	defer runtime.mu.Unlock()
+	for _, spec := range runtime.specs {
+		if spec.Labels["skixx.role"] != "browser" {
+			continue
+		}
+		for line := range strings.SplitSeq(runtime.envFileContents[spec.Name], "\n") {
+			if token, ok := strings.CutPrefix(line, "OBSCURA_CDP_TOKEN="); ok {
+				return token
+			}
+		}
+	}
+	return ""
 }
 
 func obscuraTestServerPort(t *testing.T, server *httptest.Server) int {
@@ -162,9 +213,26 @@ func TestObscuraContainerLauncherHardensSpecAndKeepsTokenSecret(t *testing.T) {
 	if !found {
 		t.Fatal("browser container spec not found")
 	}
-	token := spec.Env["OBSCURA_CDP_TOKEN"]
+	token := runtime.browserToken()
 	if len(token) < 32 {
 		t.Fatalf("OBSCURA_CDP_TOKEN length = %d, want at least 32", len(token))
+	}
+	if spec.Env["OBSCURA_CDP_TOKEN"] != "" {
+		t.Fatal("Obscura container env exposes CDP token")
+	}
+	if strings.TrimSpace(spec.EnvFile) == "" {
+		t.Fatal("Obscura container spec has no env file")
+	}
+	if _, statErr := os.Stat(spec.EnvFile); !os.IsNotExist(statErr) {
+		t.Fatalf("env file still exists after launch: %v", statErr)
+	}
+	if goruntime.GOOS != "windows" && runtime.browserEnvFileMode() != 0o600 {
+		t.Fatalf("env file mode = %#o, want 0600", runtime.browserEnvFileMode())
+	}
+	for _, value := range spec.Env {
+		if strings.Contains(value, token) {
+			t.Fatal("Obscura container env exposes CDP token")
+		}
 	}
 	if spec.Labels["skixx.engine"] != string(browser.EngineObscura) {
 		t.Fatalf("engine label = %q, want obscura", spec.Labels["skixx.engine"])
@@ -243,9 +311,12 @@ func TestObscuraContainerLaunchErrorDoesNotExposeToken(t *testing.T) {
 	if !found {
 		t.Fatal("browser container spec not found")
 	}
-	token := spec.Env["OBSCURA_CDP_TOKEN"]
+	token := runtime.browserToken()
 	if len(token) < 32 {
 		t.Fatalf("OBSCURA_CDP_TOKEN length = %d, want at least 32", len(token))
+	}
+	if spec.Env["OBSCURA_CDP_TOKEN"] != "" || strings.TrimSpace(spec.EnvFile) == "" {
+		t.Fatalf("Obscura container env = %#v, env file = %q", spec.Env, spec.EnvFile)
 	}
 	if strings.Contains(err.Error(), token) {
 		t.Fatal("Obscura launch error exposes CDP token")
@@ -353,7 +424,7 @@ func TestObscuraContainerPoolRunsStatelessOperations(t *testing.T) {
 	}
 	spec, found := runtime.browserSpec()
 	if !found || spec.Labels["skixx.engine"] != string(browser.EngineObscura) ||
-		len(spec.Env["OBSCURA_CDP_TOKEN"]) < 32 ||
+		len(runtime.browserToken()) < 32 || spec.Env["OBSCURA_CDP_TOKEN"] != "" ||
 		!strings.Contains(strings.Join(spec.Command, " "), "--stealth") {
 		t.Fatalf("browser container spec = %#v", spec)
 	}

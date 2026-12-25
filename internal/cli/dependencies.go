@@ -230,6 +230,7 @@ type defaultDependencyOptions struct {
 	NoInput                bool
 	BrowserBin             string
 	BrowserEngine          string
+	DaemonBrowserEngine    string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -265,6 +266,7 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 		NoInput:                runtime.options.Terminal.NoInput,
 		BrowserBin:             runtime.options.Runtime.BrowserBin,
 		BrowserEngine:          runtime.options.Runtime.BrowserEngine,
+		DaemonBrowserEngine:    runtime.options.daemonBrowserEngine,
 		BrowserBackend:         runtime.options.Runtime.BrowserBackend,
 		BrowserIsolation:       runtime.options.Runtime.BrowserIsolation,
 		BrowserMode:            runtime.options.Runtime.BrowserMode,
@@ -326,10 +328,14 @@ var defaultDependencyFactory = defaultDependencies
 func defaultDependencies(options defaultDependencyOptions) defaultDependencySet {
 	credentials, environmentSettings, _ := config.LoadFromEnv(nil)
 	retryingHTTPClient := defaultRetryingHTTPClient(options.Limits)
+	daemonEngine := strings.TrimSpace(options.DaemonBrowserEngine)
+	if daemonEngine == "" {
+		daemonEngine = options.BrowserEngine
+	}
 	browserBin := ""
 	if !isContainerIsolation(options.BrowserIsolation) {
 		browserBin = resolvedBrowserBinForEngine(
-			options.BrowserEngine,
+			daemonEngine,
 			options.BrowserBin,
 			environmentSettings,
 		)
@@ -344,7 +350,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	supervisorClient := supervisor.NewClient(supervisor.ClientOptions{
 		Version:                version,
 		BrowserBin:             browserBin,
-		BrowserEngine:          options.BrowserEngine,
+		BrowserEngine:          daemonEngine,
 		BrowserBackend:         options.BrowserBackend,
 		BrowserIsolation:       options.BrowserIsolation,
 		BrowserMode:            options.BrowserMode,
@@ -392,7 +398,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 		Tools:         toolsAdapter{},
 		Browser:       supervisorClient,
 		BrowserEngines: browserEngineCatalogService{
-			engine:       browser.Engine(options.BrowserEngine),
+			engine:       browser.Engine(daemonEngine),
 			explicitPath: options.BrowserBin,
 		},
 		supervisorClient: supervisorClient,

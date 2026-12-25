@@ -84,6 +84,7 @@ type ContainerSpec struct {
 	Image   string
 	Command []string
 	Env     map[string]string
+	EnvFile string
 	Labels  map[string]string
 
 	User          string

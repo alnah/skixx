@@ -480,3 +480,34 @@ func TestConfigMaxTextBytesAppliesToPDFExtractText(t *testing.T) {
 		t.Fatalf("pdf max text bytes = %d, want config max_text_bytes 4096", got)
 	}
 }
+
+func TestBrowserEngineOverrideDoesNotBecomeDaemonDefault(t *testing.T) {
+	got, called := executeWithDefaultDependencyFactory(t,
+		"browser", "session", "status", "--engine", "obscura",
+	)
+	if !called {
+		t.Fatal("default dependency factory was not called")
+	}
+	if got.DaemonBrowserEngine != string(browser.DefaultEngine) {
+		t.Fatalf("daemon browser engine = %q, want default %q", got.DaemonBrowserEngine, browser.DefaultEngine)
+	}
+	if got.BrowserEngine != "obscura" {
+		t.Fatalf("request browser engine = %q, want obscura", got.BrowserEngine)
+	}
+}
+
+func TestBrowserEngineOverrideKeepsConfiguredDaemonEngine(t *testing.T) {
+	configPath := writeCLIConfigFile(t, `{"browser":{"engine":"chrome"}}`)
+	got, called := executeWithDefaultDependencyFactory(t,
+		"--config", configPath, "browser", "session", "status", "--engine", "moli",
+	)
+	if !called {
+		t.Fatal("default dependency factory was not called")
+	}
+	if got.DaemonBrowserEngine != "chrome" {
+		t.Fatalf("daemon browser engine = %q, want configured chrome", got.DaemonBrowserEngine)
+	}
+	if got.BrowserEngine != "moli" {
+		t.Fatalf("request browser engine = %q, want override moli", got.BrowserEngine)
+	}
+}

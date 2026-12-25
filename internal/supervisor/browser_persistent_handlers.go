@@ -491,12 +491,16 @@ func (server *Server) handleBrowserPrune(
 	if err != nil {
 		return nil, err
 	}
+	engineFilter := browser.Engine("")
+	if strings.TrimSpace(params.Engine) != "" {
+		engineFilter = engine
+	}
 	var report browser.ReapReport
 	if server.browserIsolation == browser.IsolationContainer {
 		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, engine, browser.ReapOptions{
 			DryRun:  params.DryRun,
 			Profile: params.Profile,
-			Engine:  engine,
+			Engine:  engineFilter,
 		})
 	} else {
 		err = server.useBrowserProfile(metadata, params.Profile, false, engine,
@@ -535,13 +539,17 @@ func (server *Server) handleBrowserReap(
 	if err != nil {
 		return nil, err
 	}
+	engineFilter := browser.Engine("")
+	if strings.TrimSpace(params.Engine) != "" {
+		engineFilter = engine
+	}
 	var report browser.ReapReport
 	if server.browserIsolation == browser.IsolationContainer {
 		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, engine, browser.ReapOptions{
 			All:     params.All,
 			DryRun:  params.DryRun,
 			Profile: params.Profile,
-			Engine:  engine,
+			Engine:  engineFilter,
 		})
 	} else {
 		err = server.useBrowserProfile(metadata, params.Profile, false, engine,

@@ -100,6 +100,34 @@ func TestBuildCreateArgsPorts(t *testing.T) {
 	}
 }
 
+func TestBuildCreateArgsUsesEnvFileWithoutInlineSecret(t *testing.T) {
+	spec := testContainerSpec()
+	spec.Env = map[string]string{"HOME": "/home/skixx"}
+	spec.EnvFile = "/tmp/skixx-secret.env"
+	runtime := newTestRuntime(t, BackendPodman, &fakeRunner{}, Info{})
+	args, err := runtime.buildCreateArgs(spec)
+	if err != nil {
+		t.Fatalf("buildCreateArgs(env file) error = %v", err)
+	}
+	joined := strings.Join(args, " ")
+	if !strings.Contains(joined, "--env-file /tmp/skixx-secret.env") {
+		t.Fatalf("podman env-file args = %q, want --env-file path", joined)
+	}
+	if strings.Contains(joined, "SECRET=") {
+		t.Fatalf("podman env-file args = %q, leaked secret", joined)
+	}
+}
+
+func TestBuildCreateArgsRejectsInvalidEnvFile(t *testing.T) {
+	spec := testContainerSpec()
+	spec.Env = map[string]string{"HOME": "/home/skixx"}
+	spec.EnvFile = "bad\nenv"
+	runtime := newTestRuntime(t, BackendPodman, &fakeRunner{}, Info{})
+	if _, err := runtime.buildCreateArgs(spec); !errors.Is(err, ErrInvalidSpec) {
+		t.Fatalf("buildCreateArgs(invalid env file) error = %v, want ErrInvalidSpec", err)
+	}
+}
+
 func TestBuildCreateArgsRejectsUnsafeSpecs(t *testing.T) {
 	base := testContainerSpec()
 	tests := []struct {

@@ -146,3 +146,28 @@ func TestPrepareLaunchDirectoriesReportsDownloadBlockers(t *testing.T) {
 		t.Fatal("prepareLaunchDirectories(download blocker) error = nil")
 	}
 }
+
+func TestWaitForDownloadFileIgnoresIncompleteDownloads(t *testing.T) {
+	for _, suffix := range []string{".crdownload", ".part"} {
+		t.Run(suffix, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "report.pdf"+suffix), []byte("partial"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			go func() {
+				time.Sleep(30 * time.Millisecond)
+				_ = os.WriteFile(filepath.Join(dir, "report.pdf"), []byte("complete"), 0o600)
+			}()
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			download, err := waitForDownloadFile(ctx, dir, "a.save", time.Second)
+			if err != nil {
+				t.Fatalf("waitForDownloadFile(%s) error = %v", suffix, err)
+			}
+			data, ok := download.Bytes.([]byte)
+			if !ok || string(data) != "complete" {
+				t.Fatalf("download bytes = %#v, want final file", download.Bytes)
+			}
+		})
+	}
+}

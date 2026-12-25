@@ -41,6 +41,10 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
+			explicitPath := ""
+			if strings.TrimSpace(rootOptions.Runtime.BrowserEngine) == rootOptions.configuredBrowserEngine() {
+				explicitPath = rootOptions.Runtime.BrowserBin
+			}
 			doctorOptions := tools.DoctorOptions{
 				ToolsDir:                   options.ToolsDir,
 				RequiredTesseractLanguages: []string{"eng", "fra"},
@@ -48,7 +52,7 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 				Platform:                   tools.Platform{OS: runtime.GOOS},
 				Browser: tools.BrowserDoctorOptions{
 					Engine:                   rootOptions.Runtime.BrowserEngine,
-					ExplicitPath:             rootOptions.Runtime.BrowserBin,
+					ExplicitPath:             explicitPath,
 					SearchCommonInstallPaths: true,
 				},
 			}

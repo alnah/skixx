@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -624,5 +625,36 @@ func TestBrowserEnginesUsesInjectedServiceAndPropagatesErrors(t *testing.T) {
 	}, "browser", "engines")
 	if err == nil || !strings.Contains(stderr, "catalog unavailable") {
 		t.Fatalf("browser engines service error = %v, stderr = %q, want catalog unavailable", err, stderr)
+	}
+}
+
+func TestBrowserBinStaysScopedToConfiguredEngineOnOverrides(t *testing.T) {
+	binDir := t.TempDir()
+	moliPath := writeSurfaceExecutable(t, filepath.Join(binDir, "moli"))
+	chromePath := writeSurfaceExecutable(t, filepath.Join(binDir, "chromium"))
+	t.Setenv("PATH", binDir)
+	t.Setenv("SKIXX_BROWSER_BIN", "")
+	t.Setenv("ROD_BROWSER_BIN", "")
+	configPath := filepath.Join(t.TempDir(), "config.json")
+	body := fmt.Sprintf(`{"browser":{"engine":"chrome","bin":%q}}`, chromePath)
+	if err := os.WriteFile(configPath, []byte(body), 0o600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	status := runSurfaceToolsCheck(t, "--config", configPath,
+		"tools", "check", "--tool", "browser", "--engine", "moli")
+	assertSurfaceBrowserTool(t, status, "ok", moliPath)
+
+	stdout, stderr, err := executeSurfaceCLI(t, cli.Dependencies{},
+		"--config", configPath, "browser", "engines", "--engine", "moli")
+	if err != nil {
+		t.Fatalf("browser engines with config bin and override: %v\nstderr: %s", err, stderr)
+	}
+	document := decodeSurfaceEngineDocument(t, stdout)
+	paths := map[string]string{}
+	for _, engine := range document.Engines {
+		paths[engine.Engine] = engine.Path
+	}
+	if paths["moli"] != moliPath || paths["chrome"] != chromePath {
+		t.Fatalf("engine paths = %#v, want moli %q and chrome %q", paths, moliPath, chromePath)
 	}
 }

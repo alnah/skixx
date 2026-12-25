@@ -216,14 +216,43 @@ func containerCDPTokenFor(request LaunchRequest) (string, error) {
 	return token, nil
 }
 
+func writeBrowserEnvFile(token string) (string, error) {
+	if strings.TrimSpace(token) == "" {
+		return "", nil
+	}
+	file, err := os.CreateTemp("", "skixx-browser-env-*")
+	if err != nil {
+		return "", fmt.Errorf("create env file: %w", err)
+	}
+	path := file.Name()
+	if _, err := file.WriteString("OBSCURA_CDP_TOKEN=" + token + "\n"); err != nil {
+		_ = file.Close()
+		_ = os.Remove(path)
+		return "", fmt.Errorf("write env file: %w", err)
+	}
+	if err := file.Close(); err != nil {
+		_ = os.Remove(path)
+		return "", fmt.Errorf("close env file: %w", err)
+	}
+	return path, nil
+}
+
 func (launcher *ContainerLauncher) startBrowserContainer(
 	ctx context.Context,
 	request LaunchRequest,
 	proxy egressProxy,
 	cdpToken string,
 ) (oci.Container, string, error) {
-	spec := launcher.containerSpec(request, proxy.name, cdpToken)
+	envFile, err := writeBrowserEnvFile(cdpToken)
+	if err != nil {
+		return oci.Container{}, "", fmt.Errorf("%w: write CDP env file: %w", ErrContainerLaunch, err)
+	}
+	spec := launcher.containerSpec(request, proxy.name)
+	spec.EnvFile = envFile
 	container, err := launcher.createContainer(ctx, spec)
+	if envFile != "" {
+		_ = os.Remove(envFile)
+	}
 	if err != nil {
 		return oci.Container{}, "", fmt.Errorf("%w: create container: %w", ErrContainerLaunch, err)
 	}
@@ -327,17 +356,12 @@ func (launcher *ContainerLauncher) resolveSeccomp(request LaunchRequest) error {
 func (launcher *ContainerLauncher) containerSpec(
 	request LaunchRequest,
 	proxyName string,
-	tokens ...string,
 ) oci.ContainerSpec {
-	token := ""
-	if len(tokens) > 0 {
-		token = tokens[0]
-	}
 	switch request.Engine {
 	case EngineMoli:
 		return launcher.moliContainerSpec(request, proxyName)
 	case EngineObscura:
-		return launcher.obscuraContainerSpec(request, proxyName, token)
+		return launcher.obscuraContainerSpec(request, proxyName)
 	default:
 		if request.Engine == "" {
 			request.Engine = EngineChrome
@@ -472,7 +496,6 @@ func (launcher *ContainerLauncher) moliContainerSpec(request LaunchRequest, prox
 func (launcher *ContainerLauncher) obscuraContainerSpec(
 	request LaunchRequest,
 	proxyName string,
-	token string,
 ) oci.ContainerSpec {
 	labels := map[string]string{
 		"skixx.managed":     "true",
@@ -500,15 +523,11 @@ func (launcher *ContainerLauncher) obscuraContainerSpec(
 	if request.AllowPrivateNetwork {
 		command = append(command, "--allow-private-network")
 	}
-	env := map[string]string{"HOME": "/home/skixx"}
-	if token != "" {
-		env["OBSCURA_CDP_TOKEN"] = token
-	}
 	return oci.ContainerSpec{
 		Name:         containerName(request),
 		Image:        launcher.imageFor(EngineObscura),
 		Command:      command,
-		Env:          env,
+		Env:          map[string]string{"HOME": "/home/skixx"},
 		Labels:       labels,
 		User:         "1000:1000",
 		UserNS:       "keep-id",

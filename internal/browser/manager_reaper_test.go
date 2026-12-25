@@ -472,3 +472,33 @@ func TestManagerReapWithoutAllKeepsStaleRunningOrphan(t *testing.T) {
 		t.Fatalf("decisions = %#v, want not_allowed", report.Decisions)
 	}
 }
+
+func TestManagerReapFiltersContainersByEngine(t *testing.T) {
+	dirs := newTestStateDirs(t)
+	moliBrowser := managedBrowserContainer("moli-browser", "research", false, time.Time{})
+	moliBrowser.Labels["skixx.engine"] = string(EngineMoli)
+	chromeBrowser := managedBrowserContainer("chrome-browser", "research", false, time.Time{})
+	moliProxy := managedProxyContainer("moli-proxy", "research")
+	moliProxy.Labels["skixx.engine"] = string(EngineMoli)
+	chromeProxy := managedProxyContainer("chrome-proxy", "research")
+	runtime := &fakeOCIRuntime{listStates: []oci.ContainerState{
+		moliBrowser, chromeBrowser, moliProxy, chromeProxy,
+	}}
+	manager := newReapingManager(dirs, runtime)
+	report, err := manager.ReapWithOptions(context.Background(), fixedPersistentClock(), ReapOptions{
+		Profile: "research",
+		Engine:  EngineMoli,
+	})
+	if err != nil {
+		t.Fatalf("ReapWithOptions(engine) error = %v", err)
+	}
+	if !containsString(runtime.removed, "moli-browser") || !containsString(runtime.removed, "moli-proxy") {
+		t.Fatalf("removed = %#v, want Moli browser and proxy", runtime.removed)
+	}
+	if containsString(runtime.removed, "chrome-browser") || containsString(runtime.removed, "chrome-proxy") {
+		t.Fatalf("removed = %#v, must keep Chrome containers", runtime.removed)
+	}
+	if report.ClosedBrowsers != 1 || report.RemovedProxies != 1 {
+		t.Fatalf("report = %#v, want one Moli browser and proxy", report)
+	}
+}

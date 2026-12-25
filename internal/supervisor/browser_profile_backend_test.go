@@ -500,3 +500,35 @@ func TestServerContainerMaintenanceDryRunAndProfileFilter(t *testing.T) {
 		t.Fatalf("removed = %#v, want only research", runtime.removed)
 	}
 }
+
+func TestServerContainerMaintenanceFiltersExplicitEngine(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	runtime := &profileTestRuntime{listStates: []oci.ContainerState{
+		{ID: "moli-browser", Running: false, Labels: map[string]string{
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.engine": string(browser.EngineMoli),
+			"skixx.isolation": "container",
+		}},
+		{ID: "chrome-browser", Running: false, Labels: map[string]string{
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.engine": string(browser.EngineChrome),
+			"skixx.isolation": "container",
+		}},
+	}}
+	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		BrowserIsolation:      browser.IsolationContainer,
+		BrowserImage:          "skixx/browser:test",
+		BrowserSeccompProfile: "/tmp/seccomp.json",
+		Runtime:               runtime,
+	})
+	headers := browserRequestMetadata(t, cwd, dirs.Local, dirs.Global)
+	reply := callBrowserServer(t, httpServer, supervisor.MethodBrowserReap, map[string]any{
+		"all": true, "dry_run": false, "profile": "research", "engine": string(browser.EngineMoli),
+	}, headers)
+	if reply.Error != nil {
+		t.Fatalf("browser.reap(engine) error = %#v", reply.Error)
+	}
+	if !containsRemoved(runtime.removed, "moli-browser") || containsRemoved(runtime.removed, "chrome-browser") {
+		t.Fatalf("removed = %#v, want only Moli browser", runtime.removed)
+	}
+}

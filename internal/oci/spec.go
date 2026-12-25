@@ -88,6 +88,9 @@ func appendCreateLabelsAndEnv(args []string, spec ContainerSpec) []string {
 	for _, key := range sortedKeys(spec.Labels) {
 		args = append(args, "--label", key+"="+spec.Labels[key])
 	}
+	if spec.EnvFile != "" {
+		args = append(args, "--env-file", spec.EnvFile)
+	}
 	for _, key := range sortedKeys(spec.Env) {
 		args = append(args, "--env", key+"="+spec.Env[key])
 	}

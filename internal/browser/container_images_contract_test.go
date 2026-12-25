@@ -166,17 +166,19 @@ func TestContainerSpecsUseEngineDefaultsAndHardenedInvariants(t *testing.T) {
 
 func TestObscuraContainerSpecKeepsTokenOutOfArgsAndLabels(t *testing.T) {
 	_, spec, _ := launchContainerSpecForEngine(t, browser.EngineObscura)
-	token := spec.Env["OBSCURA_CDP_TOKEN"]
-	if len(token) < 32 || !strings.Contains(strings.Join(spec.Command, " "), "--stealth") {
-		t.Fatalf("Obscura env/command = %#v/%#v", spec.Env, spec.Command)
+	if spec.Env["OBSCURA_CDP_TOKEN"] != "" {
+		t.Fatalf("Obscura env = %#v, must not contain CDP token", spec.Env)
+	}
+	if strings.TrimSpace(spec.EnvFile) == "" {
+		t.Fatalf("Obscura env file = %q, want owner-only env file path", spec.EnvFile)
+	}
+	if !strings.Contains(strings.Join(spec.Command, " "), "--stealth") {
+		t.Fatalf("Obscura command = %#v, want --stealth", spec.Command)
 	}
 	for _, value := range spec.Labels {
-		if strings.Contains(value, token) {
-			t.Fatal("Obscura token leaked into container labels")
+		if strings.Contains(value, "OBSCURA_CDP_TOKEN") {
+			t.Fatalf("Obscura label %q exposes env key", value)
 		}
-	}
-	if strings.Contains(strings.Join(spec.Command, " "), token) {
-		t.Fatal("Obscura token leaked into container command")
 	}
 }
 

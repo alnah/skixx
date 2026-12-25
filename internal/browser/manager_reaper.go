@@ -52,6 +52,9 @@ func (manager *ProfileManager) ReapWithOptions(
 			if profile != "" && key.Profile != profile {
 				continue
 			}
+			if options.Engine != "" && key.Engine != options.Engine {
+				continue
+			}
 			value, err := service.Reap(ctx, now)
 			report.Add(value)
 			if err != nil {
@@ -110,6 +113,9 @@ func (manager *ProfileManager) reapManagedContainers(
 			report.Decisions = append(report.Decisions, skipManagedDecision(state, "label_mismatch"))
 			continue
 		}
+		if options.Engine != "" && key.Engine != options.Engine {
+			continue
+		}
 		if options.Profile != "" && key.Profile != strings.TrimSpace(options.Profile) {
 			continue
 		}
@@ -137,6 +143,9 @@ func (manager *ProfileManager) reapManagedContainers(
 		if !ok || !manager.proxyNetworkMatches(state) {
 			report.Skipped++
 			report.Decisions = append(report.Decisions, skipManagedDecision(state, "label_mismatch"))
+			continue
+		}
+		if options.Engine != "" && key.Engine != options.Engine {
 			continue
 		}
 		if options.Profile != "" && key.Profile != strings.TrimSpace(options.Profile) {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -26,6 +27,7 @@ type rootFlags struct {
 	Verbose       bool
 
 	browserEngineSelected bool
+	daemonBrowserEngine   string
 }
 
 // terminalFlags holds the global terminal interaction flags shared by every
@@ -186,6 +188,7 @@ func newRootFlags() *rootFlags {
 			BrowserIsolation: string(browser.IsolationContainer),
 			Limits:           limits.DefaultOptions(),
 		},
+		daemonBrowserEngine: string(browser.DefaultEngine),
 	}
 }
 
@@ -241,7 +244,20 @@ func loadConfigBeforeExecution(cmd *cobra.Command, options *rootFlags) error {
 	return nil
 }
 
+func (options *rootFlags) configuredBrowserEngine() string {
+	if options == nil {
+		return ""
+	}
+	if engine := strings.TrimSpace(options.daemonBrowserEngine); engine != "" {
+		return engine
+	}
+	return strings.TrimSpace(options.Runtime.BrowserEngine)
+}
+
 func applyConfigSettings(cmd *cobra.Command, options *rootFlags, fileConfig config.FileConfig) {
+	if fileConfig.Presence.BrowserEngine {
+		options.daemonBrowserEngine = fileConfig.Browser.Engine
+	}
 	merged, applied := config.MergeFileConfig(options.Runtime, fileConfig, changedConfigFields(cmd))
 	options.Runtime = merged
 	options.AppliedConfig = applied

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -33,6 +34,11 @@ func removeDownloadFiles(dir string) error {
 	return nil
 }
 
+func incompleteDownloadName(name string) bool {
+	lower := strings.ToLower(name)
+	return strings.HasSuffix(lower, ".crdownload") || strings.HasSuffix(lower, ".part")
+}
+
 func waitForDownloadFile(
 	ctx context.Context,
 	dir string,
@@ -45,7 +51,7 @@ func waitForDownloadFile(
 			return CapturedDownload{}, fmt.Errorf("list download directory: %w", err)
 		}
 		for _, entry := range entries {
-			if entry.IsDir() {
+			if entry.IsDir() || incompleteDownloadName(entry.Name()) {
 				continue
 			}
 			return readDownloadFile(filepath.Join(dir, entry.Name()))

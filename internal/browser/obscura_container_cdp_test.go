@@ -92,11 +92,7 @@ func TestObscuraContainerPoolDefaultConnectorUsesTokenAndPolicy(t *testing.T) {
 	authSeen := false
 	var authMu sync.Mutex
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		spec, found := runtime.browserSpec()
-		token := ""
-		if found {
-			token = spec.Env["OBSCURA_CDP_TOKEN"]
-		}
+		token := runtime.browserToken()
 		authOK := token != "" && request.Header.Get("Authorization") == "Bearer "+token
 		authMu.Lock()
 		if authOK {
@@ -167,8 +163,8 @@ func TestObscuraContainerPoolDefaultConnectorUsesTokenAndPolicy(t *testing.T) {
 		t.Fatalf("fetch policy events = %#v, want POST blocked and GET continued", seen)
 	}
 	spec, found := runtime.browserSpec()
-	if !found || len(spec.Env["OBSCURA_CDP_TOKEN"]) < 32 {
-		t.Fatalf("browser container spec = %#v", spec)
+	if !found || len(runtime.browserToken()) < 32 || spec.Env["OBSCURA_CDP_TOKEN"] != "" {
+		t.Fatalf("browser container spec = %#v, token = %q", spec, runtime.browserToken())
 	}
 	authMu.Lock()
 	seenAuth := authSeen
