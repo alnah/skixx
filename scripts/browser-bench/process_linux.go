@@ -35,7 +35,17 @@ func readProcessTable(context.Context) ([]processInfo, error) {
 }
 
 func readProcProcess(name string) (processInfo, error) {
-	statData, err := os.ReadFile(filepath.Join("/proc", name, "stat")) //nolint:gosec // PIDs come from /proc directory names.
+	info, err := readProcStat(name)
+	if err != nil {
+		return processInfo{}, err
+	}
+	populateProcMemory(name, &info)
+	return info, nil
+}
+
+func readProcStat(name string) (processInfo, error) {
+	statPath := filepath.Join("/proc", name, "stat")
+	statData, err := os.ReadFile(statPath) //nolint:gosec // PIDs come from /proc directory names.
 	if err != nil {
 		return processInfo{}, err
 	}
@@ -60,38 +70,46 @@ func readProcProcess(name string) (processInfo, error) {
 	if err != nil {
 		return processInfo{}, err
 	}
-	info := processInfo{
+	return processInfo{
 		PID: atoiOrZero(name), PPID: ppid,
 		CPUSeconds: (utime + stime) / 100,
-	}
-	if status, statusErr := os.ReadFile(filepath.Join("/proc", name, "status")); statusErr == nil { //nolint:gosec // /proc PID path.
-		for line := range strings.SplitSeq(string(status), "\n") {
-			if strings.HasPrefix(line, "VmRSS:") {
-				fields := strings.Fields(line)
-				if len(fields) >= 2 {
-					value, parseErr := strconv.ParseInt(fields[1], 10, 64)
-					if parseErr == nil {
-						info.RSSBytes = value * 1024
-					}
-				}
-			}
+	}, nil
+}
+
+func populateProcMemory(name string, info *processInfo) {
+	statusPath := filepath.Join("/proc", name, "status")
+	status, statusErr := os.ReadFile(statusPath) //nolint:gosec // /proc PID path.
+	if statusErr == nil {
+		if value, found := procMemoryValue(status, "VmRSS:"); found {
+			info.RSSBytes = value * 1024
 		}
 	}
-	if rollup, rollupErr := os.ReadFile(filepath.Join("/proc", name, "smaps_rollup")); rollupErr == nil { //nolint:gosec // /proc PID path.
-		for line := range strings.SplitSeq(string(rollup), "\n") {
-			if strings.HasPrefix(line, "Pss:") {
-				fields := strings.Fields(line)
-				if len(fields) >= 2 {
-					value, parseErr := strconv.ParseInt(fields[1], 10, 64)
-					if parseErr == nil {
-						pss := value * 1024
-						info.PSSBytes = &pss
-					}
-				}
-			}
+	rollupPath := filepath.Join("/proc", name, "smaps_rollup")
+	rollup, rollupErr := os.ReadFile(rollupPath) //nolint:gosec // /proc PID path.
+	if rollupErr == nil {
+		if value, found := procMemoryValue(rollup, "Pss:"); found {
+			pss := value * 1024
+			info.PSSBytes = &pss
 		}
 	}
-	return info, nil
+}
+
+func procMemoryValue(data []byte, prefix string) (int64, bool) {
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if !strings.HasPrefix(line, prefix) {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			return 0, false
+		}
+		value, err := strconv.ParseInt(fields[1], 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		return value, true
+	}
+	return 0, false
 }
 
 func atoiOrZero(raw string) int {

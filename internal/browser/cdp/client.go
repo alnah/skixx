@@ -17,7 +17,7 @@ import (
 
 const (
 	defaultMaxMessageBytes int64 = 16 << 20
-	defaultEventBuffer           = 64
+	defaultEventBuffer           = 1024
 )
 
 var (

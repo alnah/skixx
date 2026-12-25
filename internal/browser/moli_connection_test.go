@@ -438,7 +438,7 @@ func TestMoliConnectionHandlesFetchEventBurst(t *testing.T) {
 			"request":      map[string]any{"url": "https://example.test/", "method": "GET"},
 			"resourceType": "Document",
 		})
-		for index := range 256 {
+		for index := range 1500 {
 			_ = writeMoliEvent(ctx, conn, "", "Network.loadingFinished", map[string]any{
 				"requestId": fmt.Sprintf("burst-event-%d", index),
 			})
