@@ -2,9 +2,7 @@ package browser
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
@@ -45,58 +43,58 @@ type manualChallengeWorker interface {
 	DetectManualChallenge(context.Context, ManualChallengeRequest) (ManualChallengeResult, error)
 }
 
-func requirePersistentPageWorker(worker Worker) (persistentPageWorker, error) {
+func requirePersistentPageWorker(worker Worker, engine Engine) (persistentPageWorker, error) {
 	persistentWorker, ok := worker.(persistentPageWorker)
 	if !ok {
-		return nil, errors.New("browser worker does not support persistent pages")
+		return nil, workerCapabilityError(engine, CapabilityPersistentPages, "persistent pages")
 	}
 	return persistentWorker, nil
 }
 
-func requireInteractiveWorker(worker Worker) (interactiveWorker, error) {
+func requireInteractiveWorker(worker Worker, engine Engine) (interactiveWorker, error) {
 	interactive, ok := worker.(interactiveWorker)
 	if !ok {
-		return nil, errors.New("browser worker does not support interactions")
+		return nil, workerCapabilityError(engine, CapabilityInteraction, "interactions")
 	}
 	return interactive, nil
 }
 
-func requireAccessibleWorker(worker Worker) (accessibleWorker, error) {
+func requireAccessibleWorker(worker Worker, engine Engine) (accessibleWorker, error) {
 	accessible, ok := worker.(accessibleWorker)
 	if !ok {
-		return nil, errors.New("browser worker does not support accessibility")
+		return nil, workerCapabilityError(engine, CapabilityAccessibility, "accessibility")
 	}
 	return accessible, nil
 }
 
-func requireDownloadWorker(worker Worker) (downloadWorker, error) {
+func requireDownloadWorker(worker Worker, engine Engine) (downloadWorker, error) {
 	downloads, ok := worker.(downloadWorker)
 	if !ok {
-		return nil, errors.New("browser worker does not support downloads")
+		return nil, workerCapabilityError(engine, CapabilityDownload, "downloads")
 	}
 	return downloads, nil
 }
 
-func requireMetadataWorker(worker Worker) (metadataWorker, error) {
+func requireMetadataWorker(worker Worker, engine Engine) (metadataWorker, error) {
 	metadata, ok := worker.(metadataWorker)
 	if !ok {
-		return nil, errors.New("browser worker does not support response metadata")
+		return nil, workerCapabilityError(engine, CapabilityResponseMetadata, "response metadata")
 	}
 	return metadata, nil
 }
 
-func requirePDFWorker(worker Worker) (pdfWorker, error) {
+func requirePDFWorker(worker Worker, engine Engine) (pdfWorker, error) {
 	pdf, ok := worker.(pdfWorker)
 	if !ok {
-		return nil, errors.New("browser worker does not support pdf capture")
+		return nil, workerCapabilityError(engine, CapabilityPDF, "pdf capture")
 	}
 	return pdf, nil
 }
 
-func requireManualChallengeWorker(worker Worker) (manualChallengeWorker, error) {
+func requireManualChallengeWorker(worker Worker, engine Engine) (manualChallengeWorker, error) {
 	challenge, ok := worker.(manualChallengeWorker)
 	if !ok {
-		return nil, errors.New("browser worker does not support manual challenge detection")
+		return nil, workerCapabilityError(engine, CapabilityManualChallenge, "manual challenge detection")
 	}
 	return challenge, nil
 }
@@ -116,18 +114,6 @@ func writeBrowserCaptureFile(path string, data []byte, label string, maxBytes in
 		return err
 	}
 	return writeBrowserFile(path, data, label)
-}
-
-func readBrowserCapture(reader io.Reader, label string, maxBytes int64) ([]byte, error) {
-	maxBytes = browserCaptureMaxBytes(maxBytes)
-	data, err := io.ReadAll(io.LimitReader(reader, maxBytes+1))
-	if err != nil {
-		return nil, err
-	}
-	if err := rejectOversizedCapture(data, label, maxBytes); err != nil {
-		return nil, err
-	}
-	return data, nil
 }
 
 func rejectOversizedCapture(data []byte, label string, maxBytes int64) error {

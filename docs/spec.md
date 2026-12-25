@@ -55,9 +55,11 @@ stateless.
   stdout stays empty on failure.
 - `web fetch` accepts 1 to 20 URLs, preserves successful siblings on partial
   failure, and exits non-zero only when every URL fails.
-- Browser commands use container isolation by default and honor explicit mode,
-  scope, profile, approval, and page limits. Container browser traffic honors
-  egress policy; host mode is explicit and bypasses the egress proxy.
+- Browser commands use container isolation by default, select Moli (default),
+  Obscura, or Chrome explicitly, and honor mode, scope, profile, approval,
+  capabilities, and page limits. Container browser traffic honors egress
+  policy; host mode is explicit and bypasses the egress proxy. No command
+  silently falls back to another engine.
 - `--yes` records consent for one invocation; `--no-input` never grants
   approval.
 - Artifacts are written with owner-only permissions and reported through a
@@ -79,9 +81,11 @@ stateless.
 
 - Go 1.27.5, matching `go.mod`.
 - Local CLI or trusted job runner. The threat model covers one local user.
-- Chrome, Chromium, Podman, Docker, Python, Trafilatura, `yt-dlp`, `ffmpeg`,
-  `ffprobe`, `pdftotext`, `ocrmypdf`, and `tesseract` are optional external
-  dependencies. Missing tools produce explicit reports and warnings.
+- Moli, Obscura, Chrome, Chromium, Podman, Docker, Python, Trafilatura,
+  `yt-dlp`, `ffmpeg`, `ffprobe`, `pdftotext`, `ocrmypdf`, and `tesseract` are
+  optional external dependencies. Missing tools produce explicit reports and
+  warnings. The browser engine adapters use the shared internal CDP client;
+  Rod is not a dependency.
 - The v0 public interface is unstable until v1.0.0.
 - Browser container isolation needs Podman on Linux or Docker on macOS and
   Windows.

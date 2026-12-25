@@ -84,6 +84,7 @@ type ContainerSpec struct {
 	Image   string
 	Command []string
 	Env     map[string]string
+	EnvFile string
 	Labels  map[string]string
 
 	User          string
@@ -119,6 +120,12 @@ type ContainerState struct {
 	StartedAt time.Time
 	Labels    map[string]string
 	Ports     []PortBinding
+}
+
+// CleanupProvider reports the runtime CLI used by an external watchdog to
+// stop and remove tracked containers after the daemon exits abruptly.
+type CleanupProvider interface {
+	ContainerCleanupInfo() (path string, backend Backend, ok bool)
 }
 
 // Runtime is the container runtime surface used by the browser manager.

@@ -40,8 +40,8 @@ func nilWorkerFactory(context.Context) (Worker, error) {
 	return worker, nil
 }
 
-func TestDefaultRodFactoryReportsInvalidBrowserBinary(t *testing.T) {
-	pool := NewPool(1, WithBrowserBin(t.TempDir()))
+func TestDefaultChromeFactoryReportsInvalidBrowserBinary(t *testing.T) {
+	pool := NewPool(1, WithEngine(EngineChrome), WithBrowserBin(t.TempDir()))
 	defer func() { _ = pool.Close() }()
 
 	_, err := pool.Acquire(context.Background())

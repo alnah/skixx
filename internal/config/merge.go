@@ -5,6 +5,7 @@ import "github.com/alnah/skixx/internal/limits"
 // RuntimeConfig contains merged non-secret settings for one CLI execution.
 type RuntimeConfig struct {
 	BrowserBin             string
+	BrowserEngine          string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -20,6 +21,7 @@ type RuntimeConfig struct {
 // FieldSet selects non-secret config fields for precedence decisions.
 type FieldSet struct {
 	BrowserBin             bool
+	BrowserEngine          bool
 	BrowserBackend         bool
 	BrowserIsolation       bool
 	BrowserMode            bool
@@ -48,6 +50,10 @@ func MergeFileConfig(base RuntimeConfig, file FileConfig, flags FieldSet) (Runti
 	if file.Presence.BrowserBin && !flags.BrowserBin {
 		merged.BrowserBin = file.Browser.Bin
 		applied.BrowserBin = true
+	}
+	if file.Presence.BrowserEngine && !flags.BrowserEngine {
+		merged.BrowserEngine = file.Browser.Engine
+		applied.BrowserEngine = true
 	}
 	if file.Presence.BrowserBackend && !flags.BrowserBackend {
 		merged.BrowserBackend = file.Browser.Backend

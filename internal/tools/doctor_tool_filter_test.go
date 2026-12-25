@@ -55,7 +55,7 @@ func TestDoctorProbesOnlySelectedStandaloneTools(t *testing.T) {
 		t.Fatalf("run doctor with selected standalone tools: %v", err)
 	}
 
-	want := []string{"chromium", "trafilatura"}
+	want := []string{"browser", "trafilatura"}
 	if got := sortedReportToolNames(report.Tools); !slices.Equal(got, want) {
 		t.Fatalf("report tools = %v, want only %v", got, want)
 	}
@@ -85,7 +85,7 @@ func TestDoctorWithoutToolFilterProbesEveryTool(t *testing.T) {
 	}
 
 	want := []string{
-		"chromium",
+		"browser",
 		"ffmpeg",
 		"ffprobe",
 		"ocrmypdf",

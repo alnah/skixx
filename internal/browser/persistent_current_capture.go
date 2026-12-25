@@ -2,17 +2,7 @@ package browser
 
 import (
 	"context"
-	"errors"
 )
-
-// persistentCaptureConnection captures the selected live page without
-// navigating it again. It stays optional so non-capturing test doubles and
-// worker implementations remain valid BrowserConnection values.
-type persistentCaptureConnection interface {
-	CaptureCurrentScreenshot(context.Context, PageSelection, ScreenshotRequest) ([]byte, error)
-	CaptureCurrentPDF(context.Context, PageSelection, PDFRequest) ([]byte, error)
-	CurrentResponseMetadata(context.Context, PageSelection, ResponseMetadataRequest) (ResponseMetadata, error)
-}
 
 // resolveCapturePage connects to the stored browser, resolves the target page,
 // and returns its live URL. An empty PageID resolves and repairs the active
@@ -66,6 +56,9 @@ func (service *PersistentService) screenshotCurrent(
 	ctx context.Context,
 	request ScreenshotRequest,
 ) error {
+	if err := service.requireCapability(CapabilityCurrentCapture); err != nil {
+		return err
+	}
 	state, connection, selection, pageURL, err := service.resolveCapturePage(ctx, request.CaptureRequest)
 	if err != nil {
 		return err
@@ -73,13 +66,13 @@ func (service *PersistentService) screenshotCurrent(
 	if allowErr := service.allow(ctx, ActionScreenshot, policyHostFromURL(pageURL)); allowErr != nil {
 		return allowErr
 	}
-	capture, ok := connection.(persistentCaptureConnection)
-	if !ok {
-		return errors.New("persistent browser does not support current page screenshot")
-	}
-	image, err := capture.CaptureCurrentScreenshot(ctx, selection, request)
+	capture, err := requireCurrentCaptureConnection(connection, service.engine)
 	if err != nil {
 		return err
+	}
+	image, captureErr := capture.CaptureCurrentScreenshot(ctx, selection, request)
+	if captureErr != nil {
+		return captureErr
 	}
 	if err := writeBrowserCaptureFile(request.Path, image, "screenshot", request.MaxBytes); err != nil {
 		return err
@@ -88,6 +81,9 @@ func (service *PersistentService) screenshotCurrent(
 }
 
 func (service *PersistentService) pdfCurrent(ctx context.Context, request PDFRequest) error {
+	if err := service.requireCapability(CapabilityCurrentCapture); err != nil {
+		return err
+	}
 	state, connection, selection, pageURL, err := service.resolveCapturePage(ctx, request.CaptureRequest)
 	if err != nil {
 		return err
@@ -95,13 +91,13 @@ func (service *PersistentService) pdfCurrent(ctx context.Context, request PDFReq
 	if allowErr := service.allow(ctx, ActionPDF, policyHostFromURL(pageURL)); allowErr != nil {
 		return allowErr
 	}
-	capture, ok := connection.(persistentCaptureConnection)
-	if !ok {
-		return errors.New("persistent browser does not support current page pdf")
-	}
-	pdf, err := capture.CaptureCurrentPDF(ctx, selection, request)
+	capture, err := requireCurrentCaptureConnection(connection, service.engine)
 	if err != nil {
 		return err
+	}
+	pdf, captureErr := capture.CaptureCurrentPDF(ctx, selection, request)
+	if captureErr != nil {
+		return captureErr
 	}
 	if err := writeBrowserCaptureFile(request.Path, pdf, "pdf", request.MaxBytes); err != nil {
 		return err
@@ -113,17 +109,20 @@ func (service *PersistentService) metadataCurrent(
 	ctx context.Context,
 	request ResponseMetadataRequest,
 ) (ResponseMetadata, error) {
+	if err := service.requireCapability(CapabilityCurrentCapture); err != nil {
+		return ResponseMetadata{}, err
+	}
 	state, connection, selection, _, err := service.resolveCapturePage(ctx, request.CaptureRequest)
 	if err != nil {
 		return ResponseMetadata{}, err
 	}
-	capture, ok := connection.(persistentCaptureConnection)
-	if !ok {
-		return ResponseMetadata{}, errors.New("persistent browser does not support current page metadata")
-	}
-	metadata, err := capture.CurrentResponseMetadata(ctx, selection, request)
+	capture, err := requireCurrentCaptureConnection(connection, service.engine)
 	if err != nil {
 		return ResponseMetadata{}, err
+	}
+	metadata, captureErr := capture.CurrentResponseMetadata(ctx, selection, request)
+	if captureErr != nil {
+		return ResponseMetadata{}, captureErr
 	}
 	metadata = normalizeResponseMetadata(metadata, request)
 	if err := service.finishCurrentCapture(state, selection); err != nil {

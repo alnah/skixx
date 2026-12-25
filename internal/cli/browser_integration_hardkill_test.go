@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func TestFetchBrowserSurvivesCLIHardKill(t *testing.T) {
@@ -28,8 +30,8 @@ func TestFetchBrowserSurvivesCLIHardKill(t *testing.T) {
 	default:
 	}
 	tree := env.waitPoolTree(t, runtimeState.PID)
-	if !processAlive(tree.Chrome.PID) || !processAlive(tree.Guard.PID) {
-		t.Fatalf("pool tree is not alive: chrome=%d guard=%d", tree.Chrome.PID, tree.Guard.PID)
+	if !processAlive(tree.Chrome.PID) {
+		t.Fatalf("pool Chrome is not alive: chrome=%d", tree.Chrome.PID)
 	}
 
 	process.kill(t)
@@ -42,21 +44,18 @@ func TestFetchBrowserSurvivesCLIHardKill(t *testing.T) {
 	if !processAlive(tree.Chrome.PID) {
 		t.Fatal("pool Chrome died after CLI hard kill")
 	}
-	if !processAlive(tree.Guard.PID) {
-		t.Fatal("pool guard died after CLI hard kill")
-	}
 
 	stopDaemonAndWait(t, env, tree)
 }
 
-func TestDaemonHardKillGuardKillsOwnedChrome(t *testing.T) {
+func TestDaemonHardKillPreservesStateForRecovery(t *testing.T) {
 	env := newBrowserIntegrationEnv(t)
 	env.requireBrowser(t)
 	oldBrowser := startRealBrowser(t, env)
 
 	hardKillDaemon(t, oldBrowser.Runtime.PID)
 	waitProcessGone(t, oldBrowser.Tree.Chrome.PID)
-	waitProcessGone(t, oldBrowser.Tree.Guard.PID)
+	env.assertNoTestChrome(t)
 	if _, err := os.Stat(env.localStatePath()); err != nil {
 		t.Fatalf("state after daemon hard kill error = %v, want preserved", err)
 	}
@@ -69,20 +68,24 @@ func TestDaemonHardKillGuardKillsOwnedChrome(t *testing.T) {
 	}
 
 	restarted := startRealBrowser(t, env)
-	if restarted.Status.Status.ChromePID == oldBrowser.State.ChromePID {
+	if restarted.Status.Status.BrowserPID == oldBrowser.State.BrowserPID {
 		t.Fatalf("restarted browser = %#v, want new running Chrome", restarted.Status.Status)
 	}
-	if !strings.HasSuffix(restarted.State.DataDir, filepath.Join(".skixx", "browser", "chrome-data")) {
-		t.Fatalf("new data dir = %q, want test profile", restarted.State.DataDir)
+	wantDataSuffix := filepath.Join(
+		".skixx", "browser", "profiles", browser.ProfileHash("default"),
+		string(browser.EngineChrome), "chrome-data",
+	)
+	if !strings.HasSuffix(restarted.State.DataDir, wantDataSuffix) {
+		t.Fatalf("new data dir = %q, want suffix %q", restarted.State.DataDir, wantDataSuffix)
 	}
 
 	stopDaemonAndWait(t, env, restarted.Tree)
 }
 
-// TestDaemonHardKillReapsEightSessions opens eight logical sessions on one real
-// browser, hard-kills the daemon, and requires the leakless guard to remove the
-// owned Chrome tree.
-func TestDaemonHardKillReapsEightSessions(t *testing.T) {
+// TestDaemonHardKillKillsOwnedChromeAndStopClearsState opens eight logical
+// sessions on one real browser, hard-kills the daemon, and requires the guard
+// to kill the owned Chrome tree before the next stop clears stored state.
+func TestDaemonHardKillKillsOwnedChromeAndStopClearsState(t *testing.T) {
 	env := newBrowserIntegrationEnv(t)
 	env.requireBrowser(t)
 	browser := startRealBrowser(t, env)
@@ -103,6 +106,24 @@ func TestDaemonHardKillReapsEightSessions(t *testing.T) {
 
 	hardKillDaemon(t, browser.Runtime.PID)
 	waitProcessGone(t, browser.Tree.Chrome.PID)
-	waitProcessGone(t, browser.Tree.Guard.PID)
 	env.assertNoTestChrome(t)
+	stopped := env.run(t, "browser", "session", "stop", "--scope", "local", "--yes", "--pretty")
+	requireCommandSuccess(t, "browser stop after hard kill", stopped)
+	env.waitStateGone(t)
+}
+
+func TestDaemonHardKillKillsPoolChrome(t *testing.T) {
+	env := newBrowserIntegrationEnv(t)
+	env.requireBrowser(t)
+	server := newSlowPageServer(t)
+	t.Cleanup(server.close)
+
+	process := env.start(t, "web", "fetch", "--render", "--timeout", "30s", server.Server.URL+"/slow")
+	runtimeState := env.waitRuntime(t)
+	tree := env.waitPoolTree(t, runtimeState.PID)
+
+	hardKillDaemon(t, runtimeState.PID)
+	waitProcessGone(t, tree.Chrome.PID)
+	env.assertNoTestChrome(t)
+	_ = process.wait(t, browserIntegrationStop)
 }

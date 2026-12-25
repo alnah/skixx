@@ -12,7 +12,7 @@ import (
 	"github.com/alnah/skixx/internal/egress"
 )
 
-func TestRodWorkerResponseMetadataBlocksIPv4LoopbackWithoutRequest(t *testing.T) {
+func TestResponseMetadataProbeBlocksIPv4LoopbackWithoutRequest(t *testing.T) {
 	var hits atomic.Int64
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits.Add(1)
@@ -20,8 +20,7 @@ func TestRodWorkerResponseMetadataBlocksIPv4LoopbackWithoutRequest(t *testing.T)
 	}))
 	defer server.Close()
 
-	worker := &rodWorker{}
-	_, err := worker.ResponseMetadata(context.Background(), ResponseMetadataRequest{URL: server.URL})
+	_, err := probeResponseMetadata(context.Background(), server.URL, nil)
 	if !errors.Is(err, egress.ErrBlockedDestination) {
 		t.Fatalf("ResponseMetadata(IPv4 loopback) error = %v, want ErrBlockedDestination", err)
 	}
@@ -30,7 +29,7 @@ func TestRodWorkerResponseMetadataBlocksIPv4LoopbackWithoutRequest(t *testing.T)
 	}
 }
 
-func TestRodWorkerResponseMetadataBlocksIPv6LoopbackWithoutRequest(t *testing.T) {
+func TestResponseMetadataProbeBlocksIPv6LoopbackWithoutRequest(t *testing.T) {
 	var hits atomic.Int64
 	server := newBrowserIPv6LoopbackServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits.Add(1)
@@ -38,8 +37,7 @@ func TestRodWorkerResponseMetadataBlocksIPv6LoopbackWithoutRequest(t *testing.T)
 	}))
 	defer server.Close()
 
-	worker := &rodWorker{}
-	_, err := worker.ResponseMetadata(context.Background(), ResponseMetadataRequest{URL: server.URL})
+	_, err := probeResponseMetadata(context.Background(), server.URL, nil)
 	if !errors.Is(err, egress.ErrBlockedDestination) {
 		t.Fatalf("ResponseMetadata(IPv6 loopback) error = %v, want ErrBlockedDestination", err)
 	}
@@ -48,7 +46,7 @@ func TestRodWorkerResponseMetadataBlocksIPv6LoopbackWithoutRequest(t *testing.T)
 	}
 }
 
-func TestRodWorkerResponseMetadataLoopbackHonorsCanceledContext(t *testing.T) {
+func TestResponseMetadataProbeLoopbackHonorsCanceledContext(t *testing.T) {
 	var hits atomic.Int64
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits.Add(1)
@@ -59,8 +57,7 @@ func TestRodWorkerResponseMetadataLoopbackHonorsCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	worker := &rodWorker{}
-	_, err := worker.ResponseMetadata(ctx, ResponseMetadataRequest{URL: server.URL})
+	_, err := probeResponseMetadata(ctx, server.URL, nil)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("ResponseMetadata(canceled loopback) error = %v, want context.Canceled", err)
 	}
@@ -69,7 +66,7 @@ func TestRodWorkerResponseMetadataLoopbackHonorsCanceledContext(t *testing.T) {
 	}
 }
 
-func TestRodWorkerResponseMetadataTestPolicyAllowsLoopbackProbe(t *testing.T) {
+func TestResponseMetadataProbeTestPolicyAllowsLoopbackProbe(t *testing.T) {
 	var hits atomic.Int64
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits.Add(1)
@@ -77,8 +74,7 @@ func TestRodWorkerResponseMetadataTestPolicyAllowsLoopbackProbe(t *testing.T) {
 	}))
 	defer server.Close()
 
-	worker := &rodWorker{egressPolicy: egress.TestPolicy()}
-	metadata, err := worker.ResponseMetadata(context.Background(), ResponseMetadataRequest{URL: server.URL})
+	metadata, err := probeResponseMetadata(context.Background(), server.URL, egress.TestPolicy())
 	if err != nil {
 		t.Fatalf("ResponseMetadata(TestPolicy loopback) error = %v, want nil", err)
 	}

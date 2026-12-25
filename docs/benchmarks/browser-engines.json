@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-25T12:12:45Z",
+  "runs": 10,
+  "isolation": "host",
+  "mode": "interactive",
+  "host": {
+    "os": "darwin",
+    "arch": "arm64"
+  },
+  "fixture_host": "127.1",
+  "engines": [
+    {
+      "engine": "moli",
+      "version": "moli 1.1.35",
+      "binary_size_bytes": 107978416,
+      "image": "localhost/skixx/browser-moli:latest",
+      "image_size_bytes": null,
+      "image_size_note": "container runtime unavailable or image not built",
+      "isolation": "host",
+      "daemon_start_ms": 27.604916,
+      "cold_start_ms": 165.0985,
+      "warm_start_ms": 88.590083,
+      "profile_size_bytes": 8192,
+      "commands": [
+        {
+          "name": "web_fetch",
+          "expected": "egress_blocked",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.572333,
+          "p95_ms": 8.255417,
+          "peak_rss_bytes": 73908224,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 0.43691833333333324,
+          "error_codes": {
+            "egress_blocked": 10
+          },
+          "rss_delta_bytes": 0
+        },
+        {
+          "name": "web_fetch_render",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 61.660042,
+          "p95_ms": 160.822333,
+          "peak_rss_bytes": 130318336,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 1.1058176666666668,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 3670016
+        },
+        {
+          "name": "browser_page_open",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 47.797916,
+          "p95_ms": 64.514542,
+          "peak_rss_bytes": 147161088,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 2.4522259583333335,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 2932736
+        },
+        {
+          "name": "browser_screenshot",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 48.985708,
+          "p95_ms": 117.705125,
+          "peak_rss_bytes": 167608320,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 5.920572625,
+          "artifact_bytes": 32292,
+          "artifact_sha256": "b72f1a3b8dc91fb5768ba8c59fb5b8e4631fda2a9c7ecc9ec2c4a59cbe0ace77",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": -311296
+        },
+        {
+          "name": "browser_pdf",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 32.636708,
+          "p95_ms": 35.531125,
+          "peak_rss_bytes": 168787968,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 8.81189675,
+          "artifact_bytes": 21188,
+          "artifact_sha256": "7504392b0bc15595641b33133ec3648ca91f52238fe0a069f1a4d2aa13edc7c7",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 671744
+        },
+        {
+          "name": "browser_metadata",
+          "expected": "egress_blocked",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.625084,
+          "p95_ms": 8.047458,
+          "peak_rss_bytes": 168787968,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 9.819177791666666,
+          "error_codes": {
+            "egress_blocked": 10
+          },
+          "rss_delta_bytes": 0
+        },
+        {
+          "name": "browser_accessibility",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 17.742833,
+          "p95_ms": 43.182417,
+          "peak_rss_bytes": 180551680,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 10.269594583333333,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 81920
+        },
+        {
+          "name": "browser_interaction",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 16.5675,
+          "p95_ms": 46.431,
+          "peak_rss_bytes": 181338112,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 10.807923749999999,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 32768
+        },
+        {
+          "name": "browser_download",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 76.734917,
+          "p95_ms": 94.609375,
+          "peak_rss_bytes": 182222848,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 11.422668083333331,
+          "artifact_bytes": 49,
+          "artifact_sha256": "27245f356850e0d197ffd81ee87262347dcde736f2a26448d2e89c66c93c0245",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 0
+        }
+      ]
+    },
+    {
+      "engine": "obscura",
+      "version": "obscura 0.2.9",
+      "binary_size_bytes": 76308672,
+      "image": "localhost/skixx/browser-obscura:latest",
+      "image_size_bytes": null,
+      "image_size_note": "container runtime unavailable or image not built",
+      "isolation": "host",
+      "daemon_start_ms": 26.343709,
+      "cold_start_ms": 126.278292,
+      "warm_start_ms": 53.693667,
+      "profile_size_bytes": 0,
+      "commands": [
+        {
+          "name": "web_fetch",
+          "expected": "egress_blocked",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.062291,
+          "p95_ms": 8.166417,
+          "peak_rss_bytes": 70959104,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 0.8518045833333332,
+          "error_codes": {
+            "egress_blocked": 10
+          },
+          "rss_delta_bytes": 0
+        },
+        {
+          "name": "web_fetch_render",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 53.904417,
+          "p95_ms": 57.494792,
+          "peak_rss_bytes": 71352320,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 1.0936831666666669,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 344064
+        },
+        {
+          "name": "browser_page_open",
+          "expected": "browser_capability_unsupported",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.962083,
+          "p95_ms": 8.662541,
+          "peak_rss_bytes": 72335360,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 1.3322185,
+          "error_codes": {
+            "browser_capability_unsupported": 10
+          },
+          "rss_delta_bytes": 851968
+        },
+        {
+          "name": "browser_screenshot",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 24.422917,
+          "p95_ms": 33.740125,
+          "peak_rss_bytes": 87638016,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 2.32937725,
+          "artifact_bytes": 33075,
+          "artifact_sha256": "12ee4f0c1cb64684e86276fd81761f998220138e52a3db8dcb15c1ad30278b8e",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 1441792
+        },
+        {
+          "name": "browser_pdf",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 27.114834,
+          "p95_ms": 27.434458,
+          "peak_rss_bytes": 87982080,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 4.178699625,
+          "artifact_bytes": 39062,
+          "artifact_sha256": "edbbdf0cb2bddde6ffe4c582474d35d78db68a527e65f185706d1c520f288b38",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 49152
+        },
+        {
+          "name": "browser_metadata",
+          "expected": "browser_capability_unsupported",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.7005,
+          "p95_ms": 8.049208,
+          "peak_rss_bytes": 87982080,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 5.098339041666667,
+          "error_codes": {
+            "browser_capability_unsupported": 10
+          },
+          "rss_delta_bytes": 0
+        },
+        {
+          "name": "browser_accessibility",
+          "expected": "browser_capability_unsupported",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.598125,
+          "p95_ms": 8.005292,
+          "peak_rss_bytes": 88014848,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 5.145564041666666,
+          "error_codes": {
+            "browser_capability_unsupported": 10
+          },
+          "rss_delta_bytes": 16384
+        },
+        {
+          "name": "browser_interaction",
+          "expected": "browser_capability_unsupported",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.975292,
+          "p95_ms": 8.183209,
+          "peak_rss_bytes": 88014848,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 5.1950441666666665,
+          "error_codes": {
+            "browser_capability_unsupported": 10
+          },
+          "rss_delta_bytes": 0
+        },
+        {
+          "name": "browser_download",
+          "expected": "browser_capability_unsupported",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.992292,
+          "p95_ms": 8.209666,
+          "peak_rss_bytes": 88129536,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 5.260444208333333,
+          "error_codes": {
+            "browser_capability_unsupported": 10
+          },
+          "rss_delta_bytes": 65536
+        }
+      ]
+    },
+    {
+      "engine": "chrome",
+      "version": "Google Chrome 159.0.8154.113",
+      "binary_size_bytes": 349152,
+      "image": "localhost/skixx/browser-chrome:latest",
+      "image_size_bytes": null,
+      "image_size_note": "container runtime unavailable or image not built",
+      "isolation": "host",
+      "daemon_start_ms": 27.363708,
+      "cold_start_ms": 416.855292,
+      "warm_start_ms": 325.765917,
+      "profile_size_bytes": 7376932,
+      "commands": [
+        {
+          "name": "web_fetch",
+          "expected": "egress_blocked",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 7.484375,
+          "p95_ms": 16.721542,
+          "peak_rss_bytes": 1032355840,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 8.224701958333334,
+          "error_codes": {
+            "egress_blocked": 10
+          },
+          "rss_delta_bytes": 105037824
+        },
+        {
+          "name": "web_fetch_render",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 71.243792,
+          "p95_ms": 360.529625,
+          "peak_rss_bytes": 2144780288,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 21.605599,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 59867136
+        },
+        {
+          "name": "browser_page_open",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 45.381916,
+          "p95_ms": 77.163875,
+          "peak_rss_bytes": 2591866880,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 29.431035166666668,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 339181568
+        },
+        {
+          "name": "browser_screenshot",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 65.288917,
+          "p95_ms": 95.049542,
+          "peak_rss_bytes": 2598109184,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 41.82304070833333,
+          "artifact_bytes": 74267,
+          "artifact_sha256": "1da4312b5bea05f69905f31789e483b599363d81740f3b5ec02f219b6bcd4187",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 2621440
+        },
+        {
+          "name": "browser_pdf",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 46.084459,
+          "p95_ms": 50.26,
+          "peak_rss_bytes": 2506752000,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 46.384508499999995,
+          "artifact_bytes": 22439,
+          "artifact_sha256": "9943f5ea794ea12d9f77676b986a78242f4b37843140b48190ab191c11bfd068",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 8585216
+        },
+        {
+          "name": "browser_metadata",
+          "expected": "egress_blocked",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 8.31075,
+          "p95_ms": 9.637417,
+          "peak_rss_bytes": 2508128256,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 47.9981395,
+          "error_codes": {
+            "egress_blocked": 10
+          },
+          "rss_delta_bytes": 1671168
+        },
+        {
+          "name": "browser_accessibility",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 17.9985,
+          "p95_ms": 18.459292,
+          "peak_rss_bytes": 2612576256,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 49.35492937499999,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 573440
+        },
+        {
+          "name": "browser_interaction",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 16.988542,
+          "p95_ms": 19.823167,
+          "peak_rss_bytes": 2610167808,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 50.41709104166666,
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": 114688
+        },
+        {
+          "name": "browser_download",
+          "expected": "success",
+          "repetitions": 10,
+          "success_rate": 1,
+          "p50_ms": 72.319708,
+          "p95_ms": 74.618334,
+          "peak_rss_bytes": 2613460992,
+          "peak_pss_bytes": null,
+          "cpu_seconds": 51.869347375,
+          "artifact_bytes": 49,
+          "artifact_sha256": "27245f356850e0d197ffd81ee87262347dcde736f2a26448d2e89c66c93c0245",
+          "error_codes": {
+            "ok": 10
+          },
+          "rss_delta_bytes": -1490944
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "All commands run in host isolation against a local deterministic fixture server.",
+    "cold_start_ms measures the first browser start; warm_start_ms measures a warm profile restart for persistent engines and repeated rendered fetches for Obscura.",
+    "peak_pss_bytes is null when the platform process table does not expose PSS.",
+    "Obscura fixture access uses OBSCURA_ALLOW_PRIVATE_NETWORK=1 for the benchmark daemon only.",
+    "Direct HTTP web fetch and metadata reject the loopback fixture with egress_blocked by production policy; their expected error records that policy check."
+  ]
+}

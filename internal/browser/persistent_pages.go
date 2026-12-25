@@ -12,6 +12,9 @@ import (
 // switches to it unless it is already active. A new page is recorded in the
 // lifecycle before the active page is saved.
 func (service *PersistentService) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return PageInfo{}, err
+	}
 	if err := ValidateNavigationURL(request.URL); err != nil {
 		return PageInfo{}, err
 	}
@@ -19,6 +22,10 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 		return PageInfo{}, err
 	}
 	state, connection, err := service.connectFromState(ctx)
+	if err != nil {
+		return PageInfo{}, err
+	}
+	pageConn, err := requirePageConnection(connection, service.engine)
 	if err != nil {
 		return PageInfo{}, err
 	}
@@ -32,13 +39,13 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 	service.ensureSession(record, key, now)
 
 	if page, reused := findReusablePage(session, request.URL, state.ActivePageID); reused {
-		return service.activateReusedPage(ctx, state, connection, key, page, now)
+		return service.activateReusedPage(ctx, state, pageConn, key, page, now)
 	}
 	if limitErr := service.checkPageLimit(session); limitErr != nil {
 		return PageInfo{}, limitErr
 	}
 
-	page, err := connection.OpenPage(ctx, request)
+	page, err := pageConn.OpenPage(ctx, request)
 	if err != nil {
 		return PageInfo{}, err
 	}
@@ -79,7 +86,7 @@ func findReusablePage(session *sessionRecord, rawURL string, activePageID string
 func (service *PersistentService) activateReusedPage(
 	ctx context.Context,
 	state persistentBrowserState,
-	connection BrowserConnection,
+	connection pageConnection,
 	key persistentSessionKey,
 	page PageInfo,
 	now time.Time,
@@ -120,6 +127,9 @@ func (service *PersistentService) activatePage(
 // synchronizes the lifecycle, marks exactly one active page, and saves the
 // repaired active page id when the stored one was stale.
 func (service *PersistentService) ListPages(ctx context.Context, request SessionRequest) ([]PageInfo, error) {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return nil, err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return nil, err
@@ -153,7 +163,14 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 // SwitchPage activates request.PageID in the browser, records it in the
 // lifecycle, and saves it as the active page.
 func (service *PersistentService) SwitchPage(ctx context.Context, request PageSelection) (PageInfo, error) {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return PageInfo{}, err
+	}
 	state, connection, err := service.connectFromState(ctx)
+	if err != nil {
+		return PageInfo{}, err
+	}
+	pageConn, err := requirePageConnection(connection, service.engine)
 	if err != nil {
 		return PageInfo{}, err
 	}
@@ -166,7 +183,7 @@ func (service *PersistentService) SwitchPage(ctx context.Context, request PageSe
 	if rejectErr := service.rejectNonNavigablePage(ctx, connection, key, request.PageID); rejectErr != nil {
 		return PageInfo{}, rejectErr
 	}
-	page, err := connection.SwitchPage(ctx, request)
+	page, err := pageConn.SwitchPage(ctx, request)
 	if err != nil {
 		return PageInfo{}, err
 	}
@@ -177,7 +194,14 @@ func (service *PersistentService) SwitchPage(ctx context.Context, request PageSe
 // the page the browser reports active afterwards. An empty page id closes the
 // resolved active page.
 func (service *PersistentService) ClosePage(ctx context.Context, request PageSelection) error {
+	if err := service.requireCapability(CapabilityPersistentPages); err != nil {
+		return err
+	}
 	state, connection, err := service.connectFromState(ctx)
+	if err != nil {
+		return err
+	}
+	pageConn, err := requirePageConnection(connection, service.engine)
 	if err != nil {
 		return err
 	}
@@ -194,7 +218,7 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 	if rejectErr := service.rejectNonNavigablePage(ctx, connection, key, request.PageID); rejectErr != nil {
 		return rejectErr
 	}
-	if closeErr := connection.ClosePage(ctx, request); closeErr != nil {
+	if closeErr := pageConn.ClosePage(ctx, request); closeErr != nil {
 		return closeErr
 	}
 	service.removePage(state.Scope, key, request.PageID)
@@ -211,6 +235,9 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 
 // Click clicks a selector on the active or selected persistent page.
 func (service *PersistentService) Click(ctx context.Context, request InteractionRequest) error {
+	if err := service.requireCapability(CapabilityInteraction); err != nil {
+		return err
+	}
 	if err := service.allow(ctx, ActionClick, request.Host); err != nil {
 		return err
 	}
@@ -218,8 +245,12 @@ func (service *PersistentService) Click(ctx context.Context, request Interaction
 	if err != nil {
 		return err
 	}
+	interaction, err := requireInteractionConnection(connection, service.engine)
+	if err != nil {
+		return err
+	}
 	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	if err := connection.Click(ctx, request); err != nil {
+	if err := interaction.Click(ctx, request); err != nil {
 		return err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
@@ -229,6 +260,9 @@ func (service *PersistentService) Click(ctx context.Context, request Interaction
 
 // Input types text into a selector on the active or selected persistent page.
 func (service *PersistentService) Input(ctx context.Context, request InputRequest) error {
+	if err := service.requireCapability(CapabilityInteraction); err != nil {
+		return err
+	}
 	if err := service.allow(ctx, ActionInput, request.Host); err != nil {
 		return err
 	}
@@ -236,8 +270,12 @@ func (service *PersistentService) Input(ctx context.Context, request InputReques
 	if err != nil {
 		return err
 	}
+	interaction, err := requireInteractionConnection(connection, service.engine)
+	if err != nil {
+		return err
+	}
 	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	if err := connection.Input(ctx, request); err != nil {
+	if err := interaction.Input(ctx, request); err != nil {
 		return err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
@@ -247,12 +285,19 @@ func (service *PersistentService) Input(ctx context.Context, request InputReques
 
 // Wait waits for a selector on the active or selected persistent page.
 func (service *PersistentService) Wait(ctx context.Context, request WaitRequest) error {
+	if err := service.requireCapability(CapabilityInteraction); err != nil {
+		return err
+	}
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
 		return err
 	}
+	interaction, err := requireInteractionConnection(connection, service.engine)
+	if err != nil {
+		return err
+	}
 	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	if err := connection.Wait(ctx, request); err != nil {
+	if err := interaction.Wait(ctx, request); err != nil {
 		return err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
@@ -265,7 +310,14 @@ func (service *PersistentService) AccessibilityTree(
 	ctx context.Context,
 	request AccessibilityRequest,
 ) (AccessibilityTree, error) {
+	if err := service.requireCapability(CapabilityAccessibility); err != nil {
+		return AccessibilityTree{}, err
+	}
 	state, connection, err := service.connectFromState(ctx)
+	if err != nil {
+		return AccessibilityTree{}, err
+	}
+	accessible, err := requireAccessibilityConnection(connection, service.engine)
 	if err != nil {
 		return AccessibilityTree{}, err
 	}
@@ -275,7 +327,7 @@ func (service *PersistentService) AccessibilityTree(
 		return AccessibilityTree{}, err
 	}
 	request.PageID = pageID
-	tree, err := connection.AccessibilityTree(ctx, request)
+	tree, err := accessible.AccessibilityTree(ctx, request)
 	if err != nil {
 		return AccessibilityTree{}, err
 	}
@@ -292,7 +344,14 @@ func (service *PersistentService) DetectManualChallenge(
 	ctx context.Context,
 	request ManualChallengeRequest,
 ) (ManualChallengeResult, error) {
+	if err := service.requireCapability(CapabilityManualChallenge); err != nil {
+		return ManualChallengeResult{}, err
+	}
 	state, connection, err := service.connectFromState(ctx)
+	if err != nil {
+		return ManualChallengeResult{}, err
+	}
+	challenge, err := requireChallengeConnection(connection, service.engine)
 	if err != nil {
 		return ManualChallengeResult{}, err
 	}
@@ -302,7 +361,7 @@ func (service *PersistentService) DetectManualChallenge(
 		return ManualChallengeResult{}, err
 	}
 	request.PageID = pageID
-	result, err := connection.DetectManualChallenge(ctx, request)
+	result, err := challenge.DetectManualChallenge(ctx, request)
 	if err != nil {
 		return ManualChallengeResult{}, err
 	}
@@ -315,6 +374,9 @@ func (service *PersistentService) DetectManualChallenge(
 
 // Download captures a download from the active or selected persistent page.
 func (service *PersistentService) Download(ctx context.Context, request DownloadRequest) (CapturedDownload, error) {
+	if err := service.requireCapability(CapabilityDownload); err != nil {
+		return CapturedDownload{}, err
+	}
 	if err := service.allow(ctx, ActionDownload, request.Host); err != nil {
 		return CapturedDownload{}, err
 	}
@@ -322,9 +384,9 @@ func (service *PersistentService) Download(ctx context.Context, request Download
 	if err != nil {
 		return CapturedDownload{}, err
 	}
-	downloader, ok := connection.(persistentDownloadConnection)
-	if !ok {
-		return CapturedDownload{}, errors.New("persistent browser does not support downloads")
+	downloader, err := requireDownloadConnection(connection, service.engine)
+	if err != nil {
+		return CapturedDownload{}, err
 	}
 	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
 	captured, err := downloader.Download(ctx, request)

@@ -243,7 +243,7 @@ func TestServerBrowserScreenshotWithoutURLUsesActivePage(t *testing.T) {
 	connection := newCurrentCaptureConnection()
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: newCurrentCaptureFactory(
-			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}},
+			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}},
 			connection,
 		),
 	})
@@ -277,7 +277,7 @@ func TestServerBrowserPDFWithoutURLUsesActivePage(t *testing.T) {
 	connection := newCurrentCaptureConnection()
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: newCurrentCaptureFactory(
-			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}},
+			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}},
 			connection,
 		),
 	})
@@ -311,7 +311,7 @@ func TestServerBrowserMetadataWithoutURLUsesActivePage(t *testing.T) {
 	connection := newCurrentCaptureConnection()
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: newCurrentCaptureFactory(
-			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}},
+			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}},
 			connection,
 		),
 	})
@@ -342,7 +342,7 @@ func TestBrowserCurrentCaptureRoundTrip(t *testing.T) {
 	connection := newCurrentCaptureConnection()
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: newCurrentCaptureFactory(
-			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}},
+			&browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}},
 			connection,
 		),
 	})

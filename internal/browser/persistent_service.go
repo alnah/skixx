@@ -40,28 +40,6 @@ type PersistentConnector interface {
 	ConnectBrowser(context.Context, string) (BrowserConnection, error)
 }
 
-// BrowserConnection exposes persistent browser page operations without Rod details.
-//
-//nolint:revive // BrowserConnection is the explicit test and seam name for this API.
-type BrowserConnection interface {
-	OpenPage(context.Context, OpenPageRequest) (PageInfo, error)
-	ListPages(context.Context, SessionRequest) ([]PageInfo, error)
-	SwitchPage(context.Context, PageSelection) (PageInfo, error)
-	ClosePage(context.Context, PageSelection) error
-	Click(context.Context, InteractionRequest) error
-	Input(context.Context, InputRequest) error
-	Wait(context.Context, WaitRequest) error
-	AccessibilityTree(context.Context, AccessibilityRequest) (AccessibilityTree, error)
-	DetectManualChallenge(context.Context, ManualChallengeRequest) (ManualChallengeResult, error)
-	Ping(context.Context) error
-	Close(context.Context) error
-	Disconnect(context.Context) error
-}
-
-type persistentDownloadConnection interface {
-	Download(context.Context, DownloadRequest) (CapturedDownload, error)
-}
-
 // StatelessBrowserService runs URL-scoped browser operations.
 type StatelessBrowserService interface {
 	ResponseMetadata(context.Context, ResponseMetadataRequest) (ResponseMetadata, error)
@@ -71,6 +49,7 @@ type StatelessBrowserService interface {
 
 // PersistentServiceOptions configures the persistent browser service.
 type PersistentServiceOptions struct {
+	Engine               Engine
 	StateDirs            StateDirs
 	Launcher             PersistentLauncher
 	Connector            PersistentConnector
@@ -86,11 +65,13 @@ type PersistentServiceOptions struct {
 	Isolation            Isolation
 	Policy               RequestPolicy
 	ContainerStopTimeout time.Duration
+	ProcessGuard         ProcessGuard
 	Logger               *slog.Logger
 }
 
 // PersistentService stores short-lived CLI browser state and reconnects per command.
 type PersistentService struct {
+	engine               Engine
 	stateDirs            StateDirs
 	launcher             PersistentLauncher
 	connector            PersistentConnector
@@ -110,6 +91,7 @@ type PersistentService struct {
 	browsers             map[string]*browserRecord
 	connections          map[string]cachedBrowserConnection
 	restored             map[string]string
+	diagnostics          map[string]*processOutputTail
 }
 
 // NewPersistentService creates a service for cross-process browser commands.
@@ -119,6 +101,7 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		stateDirs = defaultStateDirs()
 	}
 	service := &PersistentService{
+		engine:               normalizedProfileEngine(options.Engine),
 		stateDirs:            stateDirs,
 		launcher:             options.Launcher,
 		connector:            options.Connector,
@@ -138,15 +121,16 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		browsers:             make(map[string]*browserRecord),
 		connections:          make(map[string]cachedBrowserConnection),
 		restored:             make(map[string]string),
+		diagnostics:          make(map[string]*processOutputTail),
 	}
 	if service.inspectProcess == nil {
 		service.inspectProcess = defaultInspectProcess
 	}
 	if service.launcher == nil {
-		service.launcher = rodPersistentLauncher{}
+		service.launcher = defaultPersistentLauncher(service.engine, options.ProcessGuard)
 	}
 	if service.connector == nil {
-		service.connector = rodPersistentConnector{RequestPolicy: service.policy}
+		service.connector = defaultPersistentConnector(service.engine, service.policy)
 	}
 	if service.httpClient == nil {
 		service.httpClient = &http.Client{Timeout: defaultVersionTimeout}
@@ -166,6 +150,32 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 	return service
 }
 
+func defaultPersistentLauncher(engine Engine, guard ProcessGuard) PersistentLauncher {
+	switch normalizedProfileEngine(engine) {
+	case EngineMoli:
+		return moliLauncher{guard: guard}
+	case EngineObscura:
+		return obscuraUnsupportedLauncher{}
+	default:
+		return chromeLauncher{guard: guard}
+	}
+}
+
+func defaultPersistentConnector(engine Engine, policy RequestPolicy) PersistentConnector {
+	switch normalizedProfileEngine(engine) {
+	case EngineMoli:
+		return moliPersistentConnector{RequestPolicy: policy}
+	case EngineObscura:
+		return obscuraUnsupportedConnector{}
+	default:
+		return chromePersistentConnector{RequestPolicy: policy}
+	}
+}
+
+func (service *PersistentService) requireCapability(capability Capability) error {
+	return requireEngineCapability(service.engine, capability)
+}
+
 // ResponseMetadata captures network response metadata for one URL, or for the
 // selected persistent page when request.URL is empty.
 func (service *PersistentService) ResponseMetadata(
@@ -175,8 +185,14 @@ func (service *PersistentService) ResponseMetadata(
 	if request.URL == "" {
 		return service.metadataCurrent(ctx, request)
 	}
+	if err := service.requireCapability(CapabilityResponseMetadata); err != nil {
+		return ResponseMetadata{}, err
+	}
 	if service.stateless == nil {
-		return ResponseMetadata{}, errors.New("browser response metadata unavailable")
+		return ResponseMetadata{}, fmt.Errorf(
+			"browser response metadata unavailable: %w",
+			capabilityUnsupportedError(service.engine, CapabilityResponseMetadata),
+		)
 	}
 	return service.stateless.ResponseMetadata(ctx, request)
 }
@@ -187,11 +203,17 @@ func (service *PersistentService) Screenshot(ctx context.Context, request Screen
 	if request.URL == "" {
 		return service.screenshotCurrent(ctx, request)
 	}
+	if err := service.requireCapability(CapabilityScreenshot); err != nil {
+		return err
+	}
 	if err := service.allow(ctx, ActionScreenshot, policyHostFromURL(request.URL)); err != nil {
 		return err
 	}
 	if service.stateless == nil {
-		return errors.New("browser screenshot unavailable")
+		return fmt.Errorf(
+			"browser screenshot unavailable: %w",
+			capabilityUnsupportedError(service.engine, CapabilityScreenshot),
+		)
 	}
 	return service.stateless.Screenshot(ctx, request)
 }
@@ -202,11 +224,17 @@ func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) e
 	if request.URL == "" {
 		return service.pdfCurrent(ctx, request)
 	}
+	if err := service.requireCapability(CapabilityPDF); err != nil {
+		return err
+	}
 	if err := service.allow(ctx, ActionPDF, policyHostFromURL(request.URL)); err != nil {
 		return err
 	}
 	if service.stateless == nil {
-		return errors.New("browser pdf unavailable")
+		return fmt.Errorf(
+			"browser pdf unavailable: %w",
+			capabilityUnsupportedError(service.engine, CapabilityPDF),
+		)
 	}
 	return service.stateless.PDF(ctx, request)
 }
@@ -224,7 +252,13 @@ func (service *PersistentService) connectFromState(
 	}
 	connection, err := service.connectionFor(ctx, state.Scope, state.DebugURL)
 	if err != nil {
-		return persistentBrowserState{}, nil, fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
+		connectErr := fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
+		if service.engine == EngineChrome {
+			connectErr = appendChromeDiagnostics(
+				connectErr, service.scopeDiagnosticsOutput(state.Scope), true,
+			)
+		}
+		return persistentBrowserState{}, nil, connectErr
 	}
 	service.configureConnectionDownloads(connection, state.DataDir)
 	if err := service.ensureInstanceState(&state); err != nil {
@@ -282,7 +316,9 @@ func (service *PersistentService) markActivePage(pages []PageInfo, activeID stri
 	}
 }
 
-// resolveScope maps auto to local when a local state file exists, otherwise global.
+// resolveScope maps auto to local state when it exists, then global state when
+// it exists, and otherwise to local state so a fresh session never writes into
+// the user home directory by default.
 func (service *PersistentService) resolveScope(scope string) string {
 	scope = normalizedScope(scope)
 	if scope != "auto" {
@@ -291,7 +327,10 @@ func (service *PersistentService) resolveScope(scope string) string {
 	if stateFileExists(service.stateDir("local")) {
 		return "local"
 	}
-	return "global"
+	if stateFileExists(service.stateDir("global")) {
+		return "global"
+	}
+	return "local"
 }
 
 func (service *PersistentService) stateDir(scope string) string {
@@ -312,6 +351,26 @@ func (service *PersistentService) loadState(scope string) (persistentBrowserStat
 	if err := json.Unmarshal(data, &state); err != nil {
 		return persistentBrowserState{}, fmt.Errorf("%w: %w", ErrBrowserStateCorrupt, err)
 	}
+	var legacy struct {
+		BrowserPID int `json:"chrome_pid"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return persistentBrowserState{}, fmt.Errorf("%w: %w", ErrBrowserStateCorrupt, err)
+	}
+	if state.BrowserPID == 0 && legacy.BrowserPID != 0 {
+		state.BrowserPID = legacy.BrowserPID
+	}
+	if state.Engine == "" {
+		state.Engine = service.engine
+	}
+	if state.Engine != service.engine {
+		return persistentBrowserState{}, fmt.Errorf(
+			"load browser state for engine %q: state belongs to engine %q: %w",
+			service.engine,
+			state.Engine,
+			ErrEngineProfileMismatch,
+		)
+	}
 	if strings.TrimSpace(state.DebugURL) == "" {
 		return persistentBrowserState{}, fmt.Errorf("%w: missing debug URL", ErrBrowserStateCorrupt)
 	}
@@ -324,6 +383,9 @@ func (service *PersistentService) loadState(scope string) (persistentBrowserStat
 }
 
 func (service *PersistentService) saveState(state persistentBrowserState) error {
+	if state.Engine == "" {
+		state.Engine = service.engine
+	}
 	state.Scope = normalizedScope(state.Scope)
 	state.UpdatedAt = service.clock().UTC()
 	data, err := json.MarshalIndent(state, "", "  ")
@@ -352,12 +414,13 @@ func (service *PersistentService) removeState(scope string) error {
 }
 
 type persistentBrowserState struct {
+	Engine           Engine    `json:"engine"`
 	Scope            string    `json:"-"`
 	Profile          string    `json:"profile,omitempty"`
 	Isolation        Isolation `json:"isolation,omitempty"`
 	ContainerID      string    `json:"container_id,omitempty"`
 	DebugURL         string    `json:"debug_url"`
-	ChromePID        int       `json:"chrome_pid,omitempty"`
+	BrowserPID       int       `json:"browser_pid,omitempty"`
 	Owned            bool      `json:"owned"`
 	DataDir          string    `json:"data_dir,omitempty"`
 	ActivePageID     string    `json:"active_page_id,omitempty"`
@@ -370,12 +433,13 @@ type persistentBrowserState struct {
 func (state persistentBrowserState) status(status string) BrowserStatus {
 	return BrowserStatus{
 		Status:       status,
+		Engine:       normalizedProfileEngine(state.Engine),
 		Scope:        state.Scope,
 		Profile:      state.Profile,
 		Isolation:    state.Isolation,
 		ContainerID:  state.ContainerID,
 		DebugURL:     state.DebugURL,
-		ChromePID:    state.ChromePID,
+		BrowserPID:   state.BrowserPID,
 		Owned:        state.Owned,
 		DataDir:      state.DataDir,
 		ActivePageID: state.ActivePageID,

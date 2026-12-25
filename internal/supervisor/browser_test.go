@@ -15,7 +15,7 @@ import (
 )
 
 func TestServerBrowserStartRequiresMetadata(t *testing.T) {
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	server, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -32,7 +32,7 @@ func TestServerBrowserStartRequiresMetadata(t *testing.T) {
 }
 
 func TestServerBrowserStartRejectsRelativeStateDirs(t *testing.T) {
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -51,7 +51,7 @@ func TestServerBrowserStartRejectsRelativeStateDirs(t *testing.T) {
 func TestServerBrowserStartCreatesServiceAndReportsRunning(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	var gotOptions browser.PersistentServiceOptions
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	factory := func(options browser.PersistentServiceOptions) *browser.PersistentService {
@@ -69,19 +69,23 @@ func TestServerBrowserStartCreatesServiceAndReportsRunning(t *testing.T) {
 		Scope: "local",
 	}, browserRequestMetadata(t, cwd, dirs.Local, dirs.Global))
 	result := decodeBrowserResult[supervisor.BrowserStatusResult](t, reply)
-	if result.Status != "running" || !result.Owned || result.ChromePID != 4242 {
+	if result.Status != "running" || !result.Owned || result.BrowserPID != 4242 {
 		t.Fatalf("browser.start = %#v, want running owned browser", result)
 	}
-	if result.DataDir != filepath.Join(dirs.Local, "chrome-data") {
-		t.Fatalf("browser.start data dir = %q, want local chrome-data", result.DataDir)
+	profileDirs, profileErr := browser.ProfileStateDirs(dirs, "default", browser.DefaultEngine)
+	if profileErr != nil {
+		t.Fatalf("ProfileStateDirs(default) error = %v", profileErr)
+	}
+	if result.DataDir != filepath.Join(profileDirs.Local, "profile") {
+		t.Fatalf("browser.start data dir = %q, want local Moli profile", result.DataDir)
 	}
 	if gotOptions.BrowserBin != "/opt/chrome" {
 		t.Fatalf("factory BrowserBin = %q, want /opt/chrome", gotOptions.BrowserBin)
 	}
-	if gotOptions.StateDirs != dirs {
-		t.Fatalf("factory StateDirs = %#v, want %#v", gotOptions.StateDirs, dirs)
+	if gotOptions.StateDirs != profileDirs {
+		t.Fatalf("factory StateDirs = %#v, want %#v", gotOptions.StateDirs, profileDirs)
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(profileDirs.Local, "state.json")); err != nil {
 		t.Fatalf("state after browser.start error = %v, want file", err)
 	}
 
@@ -94,7 +98,7 @@ func TestServerBrowserStartCreatesServiceAndReportsRunning(t *testing.T) {
 
 func TestServerBrowserOpenPagesAndDownloadRoundTrip(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -167,7 +171,7 @@ func TestServerBrowserMapsStateErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cwd, dirs := browserTestStateDirs(t)
 			if tt.setup != nil {
-				tt.setup(t, dirs.Local)
+				tt.setup(t, hostProfileStateDir(t, dirs, "default", browser.DefaultEngine))
 			}
 			_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 				PersistentServiceFactory: newBrowserTestFactory(
@@ -245,7 +249,7 @@ func TestServerBrowserMetadataDoesNotRequireHeaders(t *testing.T) {
 func TestServerBrowserReapClosesIdleService(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	now := time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	server, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -275,7 +279,8 @@ func TestServerBrowserReapClosesIdleService(t *testing.T) {
 	if !connection.closed {
 		t.Fatal("Reap() did not close idle browser")
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); !os.IsNotExist(err) {
+	stateDir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
+	if _, err := os.Stat(filepath.Join(stateDir, "state.json")); !os.IsNotExist(err) {
 		t.Fatalf("state after Reap error = %v, want removed", err)
 	}
 
@@ -288,7 +293,7 @@ func TestServerBrowserReapClosesIdleService(t *testing.T) {
 
 func TestServerCloseShutsDownPersistentServicesAndIsIdempotent(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	server, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -306,7 +311,8 @@ func TestServerCloseShutsDownPersistentServicesAndIsIdempotent(t *testing.T) {
 	if !connection.closed {
 		t.Fatal("Server.Close() did not close persistent browser")
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); !os.IsNotExist(err) {
+	stateDir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
+	if _, err := os.Stat(filepath.Join(stateDir, "state.json")); !os.IsNotExist(err) {
 		t.Fatalf("state after Server.Close error = %v, want removed", err)
 	}
 	if err := server.Close(); err != nil {
@@ -324,7 +330,7 @@ func TestServerCloseShutsDownPersistentServicesAndIsIdempotent(t *testing.T) {
 func TestServerBrowserPagesResultIsArray(t *testing.T) {
 	connection := newBrowserTestConnection()
 	connection.pages = []browser.PageInfo{{ID: "page-1", URL: "https://example.test", Active: true}}
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	cwd, dirs := browserTestStateDirs(t)
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{

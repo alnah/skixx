@@ -6,7 +6,6 @@ import (
 	"context"
 	"os"
 	"strings"
-	"testing"
 )
 
 var browserIntegrationCommands = map[string]struct{}{
@@ -16,22 +15,24 @@ var browserIntegrationCommands = map[string]struct{}{
 	"version": {},
 }
 
-// TestMain lets the test binary act as the CLI for integration subprocesses.
-func TestMain(m *testing.M) {
-	if browserIntegrationCommand(os.Args) {
+func init() {
+	runIntegrationSubprocess = func(args []string) bool {
+		if !browserIntegrationCommand(args) {
+			return false
+		}
 		code := 0
-		if err := Execute(context.Background(), os.Args[1:], os.Stdout, os.Stderr); err != nil {
+		if err := Execute(context.Background(), args, os.Stdout, os.Stderr); err != nil {
 			code = 1
 		}
 		os.Exit(code)
+		return true
 	}
-	os.Exit(m.Run())
 }
 
 func browserIntegrationCommand(args []string) bool {
-	if len(args) < 2 || strings.HasPrefix(args[1], "-") {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
 		return false
 	}
-	_, ok := browserIntegrationCommands[args[1]]
+	_, ok := browserIntegrationCommands[args[0]]
 	return ok
 }

@@ -1,0 +1,113 @@
+name: Browser engine release watch
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - docker/moli.Containerfile
+      - docker/obscura.Containerfile
+
+permissions: {}
+
+concurrency:
+  group: browser-engine-releases
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
+        with:
+          go-version-file: go.mod
+
+      - name: Test release watch
+        run: go test ./scripts/refresh-browser-images ./internal/browser
+
+      - name: Check documentation
+        run: make docs-check
+
+  watch:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
+        with:
+          go-version-file: go.mod
+
+      - name: Refresh browser engine pins
+        id: refresh
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          branch="chore/browser-engine-images"
+          gh auth setup-git
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            git fetch origin "$branch"
+            git checkout -B "$branch" FETCH_HEAD
+          else
+            git checkout -B "$branch"
+          fi
+          output="$(go run ./scripts/refresh-browser-images)"
+          printf '%s\n' "$output"
+          printf '%s\n' "$output" > "$RUNNER_TEMP/browser-engine-update.txt"
+          if git diff --quiet -- docker/moli.Containerfile docker/obscura.Containerfile docker/THIRD_PARTY_NOTICES.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check documentation
+        run: make docs-check
+
+      - name: Commit and open pull request
+        if: steps.refresh.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          branch="chore/browser-engine-images"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docker/moli.Containerfile docker/obscura.Containerfile docker/THIRD_PARTY_NOTICES.md
+          git commit -m "build: bump browser engine images"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          body_file="$RUNNER_TEMP/browser-engine-pr.md"
+          {
+            printf 'Automated browser engine image update.\n\n'
+            printf '```text\n'
+            cat "$RUNNER_TEMP/browser-engine-update.txt"
+            printf '```\n\n'
+            printf 'Pull requests opened with GITHUB_TOKEN may not trigger other workflows. A maintainer must re-run CI or configure a GitHub App token before merging.\n'
+          } > "$body_file"
+          number="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "build: bump browser engine images" --body-file "$body_file"
+          else
+            gh pr create --base main --head "$branch" --title "build: bump browser engine images" --body-file "$body_file"
+          fi

@@ -20,8 +20,8 @@ func TestBrowserCLIRealLifecycle(t *testing.T) {
 	current := env.run(t, "browser", "session", "status", "--scope", "local", "--pretty")
 	requireCommandSuccess(t, "browser status", current)
 	currentStatus := decodeJSON[browserStatusEnvelope](t, current.Stdout)
-	if currentStatus.Status.Status != "running" || currentStatus.Status.ChromePID != browser.State.ChromePID {
-		t.Fatalf("browser status = %#v, want running Chrome %d", currentStatus.Status, browser.State.ChromePID)
+	if currentStatus.Status.Status != "running" || currentStatus.Status.BrowserPID != browser.State.BrowserPID {
+		t.Fatalf("browser status = %#v, want running Chrome %d", currentStatus.Status, browser.State.BrowserPID)
 	}
 
 	health := env.run(t, "daemon", "status", "--pretty")
@@ -86,7 +86,6 @@ func TestBrowserStopClosesOwnedChrome(t *testing.T) {
 
 	env.waitStateGone(t)
 	waitProcessGone(t, browser.Tree.Chrome.PID)
-	waitProcessGone(t, browser.Tree.Guard.PID)
 	env.assertNoTestChrome(t)
 
 	current := env.waitRuntime(t)

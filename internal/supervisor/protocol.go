@@ -63,6 +63,9 @@ var (
 	ErrDaemonUnavailable = errors.New("daemon unavailable")
 	// ErrDaemonVersion reports a client/daemon version mismatch.
 	ErrDaemonVersion = errors.New("daemon version mismatch")
+	// ErrDaemonConfig reports that the running daemon uses a different
+	// browser.mode than the client configuration.
+	ErrDaemonConfig = errors.New("daemon config mismatch")
 	// ErrDaemonAuth reports a missing or invalid daemon token.
 	ErrDaemonAuth = errors.New("daemon unauthorized")
 	// ErrDaemonAlreadyRunning reports an existing daemon for the runtime directory.
@@ -102,6 +105,7 @@ type Health struct {
 	StartedAt      time.Time              `json:"started_at"`
 	ActiveBrowsers int                    `json:"active_browsers"`
 	Metrics        SessionMetricsSnapshot `json:"metrics"`
+	BrowserMode    string                 `json:"browser_mode,omitempty"`
 	Browser        *BrowserReadiness      `json:"browser,omitempty"`
 }
 
@@ -118,10 +122,14 @@ type Reply struct {
 	Error  *CallError      `json:"error,omitempty"`
 }
 
-// CallError is a structured daemon error.
+// CallError is a structured daemon error. Engine and Capability carry the
+// structured capability detail so clients keep capability-specific guidance.
 type CallError struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code       string `json:"code"`
+	Message    string `json:"message"`
+	Hint       string `json:"hint,omitempty"`
+	Engine     string `json:"engine,omitempty"`
+	Capability string `json:"capability,omitempty"`
 }
 
 // FetchRenderedParams describes one rendered-page request.
@@ -130,6 +138,7 @@ type FetchRenderedParams struct {
 	MaxBytes  int64             `json:"max_bytes,omitempty"`
 	Headers   map[string]string `json:"headers,omitempty"`
 	UserAgent string            `json:"user_agent,omitempty"`
+	Engine    string            `json:"engine,omitempty"`
 }
 
 // FetchRenderedResult contains one rendered page with its navigation status and
@@ -153,6 +162,7 @@ type DaemonSpec struct {
 	RuntimeDir             string   `json:"runtime_dir,omitempty"`
 	Version                string   `json:"version,omitempty"`
 	BrowserBin             string   `json:"browser_bin,omitempty"`
+	BrowserEngine          string   `json:"browser_engine,omitempty"`
 	BrowserBackend         string   `json:"browser_backend,omitempty"`
 	BrowserIsolation       string   `json:"browser_isolation,omitempty"`
 	BrowserMode            string   `json:"browser_mode,omitempty"`
@@ -169,6 +179,7 @@ type ClientOptions struct {
 	RuntimeDir             string
 	Version                string
 	BrowserBin             string
+	BrowserEngine          string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -184,6 +195,9 @@ type ClientOptions struct {
 	Approver               audit.Approver
 	HTTPClient             *http.Client
 	CommandFunc            func(context.Context, DaemonSpec) error
+	// IgnoreDaemonConfig skips the browser.mode compatibility check, so status
+	// probes can report a live daemon regardless of its startup configuration.
+	IgnoreDaemonConfig bool
 }
 
 // RunOptions configures a daemon process.
@@ -191,6 +205,7 @@ type RunOptions struct {
 	RuntimeDir             string
 	Version                string
 	BrowserBin             string
+	BrowserEngine          string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -208,12 +223,16 @@ type RunOptions struct {
 	LogPath                string
 	LogMaxBytes            int64
 	Pool                   *browser.Pool
+	Pools                  map[browser.Engine]*browser.Pool
 	Audit                  audit.Recorder
 	// OCIRuntime bypasses container runtime selection when set.
 	OCIRuntime oci.Runtime
 	// OCISelect resolves the container runtime on the first browser command and
 	// defaults to oci.Select.
 	OCISelect func(context.Context, oci.Config) (oci.Runtime, oci.Info, error)
+	// ProcessGuard starts the orphan cleanup guard for browser processes and
+	// containers.
+	ProcessGuard bool
 }
 
 // BrowserServiceFactory creates one persistent browser service.
@@ -228,7 +247,9 @@ type ServerOptions struct {
 	Lifecycle                browser.LifecycleOptions
 	Logger                   *slog.Logger
 	Pool                     *browser.Pool
+	Pools                    map[browser.Engine]*browser.Pool
 	BrowserBin               string
+	BrowserEngine            string
 	BrowserBackend           string
 	BrowserIsolation         browser.Isolation
 	BrowserMode              string
@@ -242,6 +263,7 @@ type ServerOptions struct {
 	Policy                   browser.RequestPolicy
 	Audit                    audit.Recorder
 	Runtime                  oci.Runtime // manages containers; *lazyOCIRuntime defers selection
+	ProcessGuard             browser.ProcessGuard
 	PersistentServiceFactory BrowserServiceFactory
 	ManagerFactory           func(browser.ManagerOptions) *browser.ProfileManager
 }

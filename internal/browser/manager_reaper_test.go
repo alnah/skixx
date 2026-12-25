@@ -269,7 +269,8 @@ func managedBrowserContainer(id, profile string, running bool, started time.Time
 		ID: id, Running: running, StartedAt: started,
 		Labels: map[string]string{
 			"skixx.managed": "true", "skixx.role": "browser", "skixx.network": defaultContainerNetwork,
-			"skixx.scope": "local", "skixx.profile": profile, "skixx.isolation": string(IsolationContainer),
+			"skixx.scope": "local", "skixx.profile": profile, "skixx.engine": string(EngineChrome),
+			"skixx.isolation": string(IsolationContainer),
 		},
 	}
 }
@@ -279,14 +280,15 @@ func managedProxyContainer(id, profile string) oci.ContainerState {
 		ID: id, Running: true,
 		Labels: map[string]string{
 			"skixx.managed": "true", "skixx.role": "egress-proxy", "skixx.network": defaultContainerNetwork,
-			"skixx.scope": "local", "skixx.profile": profile, "skixx.isolation": string(IsolationContainer),
+			"skixx.scope": "local", "skixx.profile": profile, "skixx.engine": string(EngineChrome),
+			"skixx.isolation": string(IsolationContainer),
 		},
 	}
 }
 
 func writeManagerState(t *testing.T, dirs StateDirs, profile, scope, containerID string) {
 	t.Helper()
-	profileDirs := ProfileStateDirs(dirs, profile)
+	profileDirs := chromeProfileDirs(dirs, profile)
 	dir := profileDirs.Local
 	if scope == "global" {
 		dir = profileDirs.Global
@@ -313,7 +315,7 @@ func countDecisionReason(report ReapReport, reason string) int {
 
 func TestManagerReapDiscoversProfileOutsideStateFile(t *testing.T) {
 	dirs := newTestStateDirs(t)
-	if err := os.MkdirAll(ProfileStateDirs(dirs, "research").Local, 0o700); err != nil {
+	if err := os.MkdirAll(chromeProfileDirs(dirs, "research").Local, 0o700); err != nil {
 		t.Fatalf("create profile dir: %v", err)
 	}
 	runtime := &fakeOCIRuntime{listStates: []oci.ContainerState{
@@ -351,7 +353,7 @@ func TestManagerReapRemovesStoppedProxyAndStateBackedBrowser(t *testing.T) {
 	if len(runtime.stopped) != 0 {
 		t.Fatalf("stopped = %#v, want none for stopped containers", runtime.stopped)
 	}
-	statePath := filepath.Join(ProfileStateDirs(dirs, "research").Local, persistentStateFileName)
+	statePath := filepath.Join(chromeProfileDirs(dirs, "research").Local, persistentStateFileName)
 	if _, err := os.Stat(statePath); !os.IsNotExist(err) {
 		t.Fatalf("state after reap error = %v, want removed", err)
 	}
@@ -405,7 +407,7 @@ func TestManagerReapContainerFailurePaths(t *testing.T) {
 }
 func TestManagerReapSkipsUnreadableOrMismatchedStateAndUnknownAge(t *testing.T) {
 	dirs := newTestStateDirs(t)
-	profileDir := ProfileStateDirs(dirs, "research").Local
+	profileDir := chromeProfileDirs(dirs, "research").Local
 	if err := os.MkdirAll(profileDir, 0o700); err != nil {
 		t.Fatalf("create profile dir: %v", err)
 	}
@@ -468,5 +470,35 @@ func TestManagerReapWithoutAllKeepsStaleRunningOrphan(t *testing.T) {
 	}
 	if countDecisionReason(report, "not_allowed") == 0 {
 		t.Fatalf("decisions = %#v, want not_allowed", report.Decisions)
+	}
+}
+
+func TestManagerReapFiltersContainersByEngine(t *testing.T) {
+	dirs := newTestStateDirs(t)
+	moliBrowser := managedBrowserContainer("moli-browser", "research", false, time.Time{})
+	moliBrowser.Labels["skixx.engine"] = string(EngineMoli)
+	chromeBrowser := managedBrowserContainer("chrome-browser", "research", false, time.Time{})
+	moliProxy := managedProxyContainer("moli-proxy", "research")
+	moliProxy.Labels["skixx.engine"] = string(EngineMoli)
+	chromeProxy := managedProxyContainer("chrome-proxy", "research")
+	runtime := &fakeOCIRuntime{listStates: []oci.ContainerState{
+		moliBrowser, chromeBrowser, moliProxy, chromeProxy,
+	}}
+	manager := newReapingManager(dirs, runtime)
+	report, err := manager.ReapWithOptions(context.Background(), fixedPersistentClock(), ReapOptions{
+		Profile: "research",
+		Engine:  EngineMoli,
+	})
+	if err != nil {
+		t.Fatalf("ReapWithOptions(engine) error = %v", err)
+	}
+	if !containsString(runtime.removed, "moli-browser") || !containsString(runtime.removed, "moli-proxy") {
+		t.Fatalf("removed = %#v, want Moli browser and proxy", runtime.removed)
+	}
+	if containsString(runtime.removed, "chrome-browser") || containsString(runtime.removed, "chrome-proxy") {
+		t.Fatalf("removed = %#v, must keep Chrome containers", runtime.removed)
+	}
+	if report.ClosedBrowsers != 1 || report.RemovedProxies != 1 {
+		t.Fatalf("report = %#v, want one Moli browser and proxy", report)
 	}
 }

@@ -35,7 +35,7 @@ type browserMaintenanceResult struct {
 
 func TestServerBrowserPruneRemovesDeadStateAndReturnsDecisions(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	writeBrowserMaintenanceState(t, dirs.Local, map[string]any{
+	writeBrowserMaintenanceState(t, dirs, map[string]any{
 		"debug_url":   "ws://dead",
 		"chrome_pid":  0,
 		"owned":       true,
@@ -63,14 +63,15 @@ func TestServerBrowserPruneRemovesDeadStateAndReturnsDecisions(t *testing.T) {
 		result.Decisions[0].Reason != "process_dead" {
 		t.Fatalf("browser.prune decisions = %#v, want remove_state/process_dead", result.Decisions)
 	}
-	if _, err := os.Stat(filepath.Join(dirs.Local, "state.json")); !os.IsNotExist(err) {
+	stateDir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
+	if _, err := os.Stat(filepath.Join(stateDir, "state.json")); !os.IsNotExist(err) {
 		t.Fatalf("state after browser.prune error = %v, want removed", err)
 	}
 }
 
 func TestServerBrowserPruneLogsDecisionsWithoutSecrets(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	writeBrowserMaintenanceState(t, dirs.Local, map[string]any{
+	writeBrowserMaintenanceState(t, dirs, map[string]any{
 		"debug_url":   "ws://secret-debug-url",
 		"chrome_pid":  0,
 		"owned":       true,
@@ -123,7 +124,7 @@ func TestServerBrowserPruneLogsDecisionsWithoutSecrets(t *testing.T) {
 func TestServerFirstUseReapHonorsCooldown(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	now := time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC)
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
@@ -162,8 +163,9 @@ func TestServerFirstUseReapHonorsCooldown(t *testing.T) {
 	}
 }
 
-func writeBrowserMaintenanceState(t *testing.T, dir string, state map[string]any) {
+func writeBrowserMaintenanceState(t *testing.T, dirs browser.StateDirs, state map[string]any) {
 	t.Helper()
+	dir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatalf("create state dir: %v", err)
 	}
@@ -178,7 +180,7 @@ func writeBrowserMaintenanceState(t *testing.T, dir string, state map[string]any
 
 func TestServerBrowserReapRemovesDeadStateAndReturnsDecisions(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	writeBrowserMaintenanceState(t, dirs.Local, map[string]any{
+	writeBrowserMaintenanceState(t, dirs, map[string]any{
 		"debug_url":   "ws://dead",
 		"chrome_pid":  0,
 		"owned":       true,
@@ -209,19 +211,20 @@ func TestServerBrowserReapRemovesDeadStateAndReturnsDecisions(t *testing.T) {
 
 func TestServerBrowserOpenMapsLifecycleCorruption(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
-	writeBrowserMaintenanceState(t, dirs.Local, map[string]any{
+	writeBrowserMaintenanceState(t, dirs, map[string]any{
 		"debug_url":   "ws://owned",
 		"chrome_pid":  4242,
 		"owned":       true,
 		"instance_id": "owned-instance",
 	})
-	if err := os.MkdirAll(dirs.Local, 0o750); err != nil {
+	stateDir := hostProfileStateDir(t, dirs, "default", browser.DefaultEngine)
+	if err := os.MkdirAll(stateDir, 0o750); err != nil {
 		t.Fatalf("create state dir: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), []byte("{"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(stateDir, "lifecycle.json"), []byte("{"), 0o600); err != nil {
 		t.Fatalf("write corrupt lifecycle: %v", err)
 	}
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	connection := newBrowserTestConnection()
 	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{

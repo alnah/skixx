@@ -10,6 +10,7 @@ const (
 	youTubeAPIKeyEnv         = "YOUTUBE_API_KEY"         //nolint:gosec // Environment variable name, not credential value.
 	podcastIndexAPIKeyEnv    = "PODCASTINDEX_API_KEY"    //nolint:gosec // Environment variable name, not credential value.
 	podcastIndexAPISecretEnv = "PODCASTINDEX_API_SECRET" //nolint:gosec // Environment variable name, not credential value.
+	skixxBrowserBinEnv       = "SKIXX_BROWSER_BIN"
 	rodBrowserBinEnv         = "ROD_BROWSER_BIN"
 	trafilaturaPythonEnv     = "SKIXX_TRAFILATURA_PYTHON"
 
@@ -31,6 +32,7 @@ func LoadFromEnv(logger *slog.Logger) (Credentials, EnvironmentSettings, error) 
 		AssemblyAIAPIKey:      os.Getenv(AssemblyAIAPIKeyEnv),
 	}
 	settings := EnvironmentSettings{
+		SkixxBrowserBin:   os.Getenv(skixxBrowserBinEnv),
 		RodBrowserBin:     os.Getenv(rodBrowserBinEnv),
 		TrafilaturaPython: os.Getenv(trafilaturaPythonEnv),
 	}
@@ -49,6 +51,7 @@ func logEnvironmentPresence(logger *slog.Logger, credentials Credentials, settin
 			"podcastindex_api_secret_set", credentials.PodcastIndexAPISecret != "",
 			"openai_api_key_set", credentials.OpenAIAPIKey != "",
 			"assemblyai_api_key_set", credentials.AssemblyAIAPIKey != "",
+			"skixx_browser_bin_set", settings.SkixxBrowserBin != "",
 			"rod_browser_bin_set", settings.RodBrowserBin != "",
 			"trafilatura_python_set", settings.TrafilaturaPython != "",
 		)

@@ -21,6 +21,7 @@ func (client *Client) Start(
 		Scope:   request.Scope,
 		Profile: request.Profile,
 		Show:    request.Show,
+		Engine:  string(request.Engine),
 	}, &result); err != nil {
 		return browser.BrowserStatus{}, err
 	}
@@ -36,6 +37,7 @@ func (client *Client) Stop(
 	if err := client.callBrowser(ctx, MethodBrowserStop, BrowserStopParams{
 		Scope:   request.Scope,
 		Profile: request.Profile,
+		Engine:  string(request.Engine),
 	}, &result); err != nil {
 		return browser.BrowserStatus{}, err
 	}
@@ -51,6 +53,7 @@ func (client *Client) Status(
 	if err := client.callBrowser(ctx, MethodBrowserStatus, BrowserStatusParams{
 		Scope:   request.Scope,
 		Profile: request.Profile,
+		Engine:  string(request.Engine),
 	}, &result); err != nil {
 		return browser.BrowserStatus{}, err
 	}
@@ -66,6 +69,7 @@ func (client *Client) Connect(
 	if err := client.callBrowser(ctx, MethodBrowserConnect, BrowserConnectParams{
 		Scope:    request.Scope,
 		HostPort: request.HostPort,
+		Engine:   string(request.Engine),
 	}, &result); err != nil {
 		return browser.BrowserStatus{}, err
 	}
@@ -84,6 +88,7 @@ func (client *Client) OpenPage(
 		URL:         request.URL,
 		Headers:     request.Headers,
 		UserAgent:   request.UserAgent,
+		Engine:      string(request.Engine),
 	}, &result); err != nil {
 		return browser.PageInfo{}, err
 	}
@@ -99,6 +104,7 @@ func (client *Client) ListPages(
 	if err := client.callBrowser(ctx, MethodBrowserPages, BrowserSessionParams{
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
+		Engine:      string(request.Engine),
 	}, &result); err != nil {
 		return nil, err
 	}
@@ -119,6 +125,7 @@ func (client *Client) SwitchPage(
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
+		Engine:      string(request.Engine),
 	}, &result); err != nil {
 		return browser.PageInfo{}, err
 	}
@@ -131,6 +138,7 @@ func (client *Client) ClosePage(ctx context.Context, request browser.PageSelecti
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
+		Engine:      string(request.Engine),
 	}, nil)
 }
 
@@ -143,6 +151,7 @@ func (client *Client) Click(ctx context.Context, request browser.InteractionRequ
 		Selector:    request.Selector,
 		A11yID:      request.A11yID,
 		Host:        request.Host,
+		Engine:      string(request.Engine),
 	}, nil)
 }
 
@@ -156,6 +165,7 @@ func (client *Client) Input(ctx context.Context, request browser.InputRequest) e
 		A11yID:      request.A11yID,
 		Text:        request.Text,
 		Host:        request.Host,
+		Engine:      string(request.Engine),
 	}, nil)
 }
 
@@ -167,6 +177,7 @@ func (client *Client) Wait(ctx context.Context, request browser.WaitRequest) err
 		PageID:      request.PageID,
 		Selector:    request.Selector,
 		State:       string(request.State),
+		Engine:      string(request.Engine),
 	}, nil)
 }
 
@@ -181,6 +192,7 @@ func (client *Client) AccessibilityTree(
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
 		MaxDepth:    request.MaxDepth,
+		Engine:      string(request.Engine),
 	}, &result); err != nil {
 		return browser.AccessibilityTree{}, err
 	}
@@ -197,6 +209,7 @@ func (client *Client) DetectManualChallenge(
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
+		Engine:      string(request.Engine),
 	}, &result); err != nil {
 		return browser.ManualChallengeResult{}, err
 	}
@@ -217,6 +230,7 @@ func (client *Client) Screenshot(ctx context.Context, request browser.Screenshot
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
+		Engine:      string(request.Engine),
 	}
 	if request.URL == "" {
 		return client.callBrowser(ctx, MethodBrowserScreenshot, params, nil)
@@ -234,6 +248,7 @@ func (client *Client) PDF(ctx context.Context, request browser.PDFRequest) error
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
+		Engine:      string(request.Engine),
 	}
 	if request.URL == "" {
 		return client.callBrowser(ctx, MethodBrowserPDF, params, nil)
@@ -254,6 +269,7 @@ func (client *Client) Download(
 		Selector:    request.Selector,
 		Path:        request.Path,
 		Host:        request.Host,
+		Engine:      string(request.Engine),
 	}, &result); err != nil {
 		return browser.CapturedDownload{}, err
 	}
@@ -277,6 +293,7 @@ func (client *Client) ResponseMetadata(
 		ProfileName:    request.ProfileName,
 		SessionName:    request.SessionName,
 		PageID:         request.PageID,
+		Engine:         string(request.Engine),
 	}
 	call := client.callBrowserWithoutHeaders
 	if request.URL == "" {
@@ -408,12 +425,13 @@ func absoluteBrowserPath(workingDir string, path string) (string, error) {
 func (value BrowserStatusResult) browserStatus() browser.BrowserStatus {
 	return browser.BrowserStatus{
 		Status:       value.Status,
+		Engine:       browser.Engine(value.Engine),
 		Scope:        value.Scope,
 		Profile:      value.Profile,
 		Isolation:    browser.Isolation(value.Isolation),
 		ContainerID:  value.ContainerID,
 		DebugURL:     value.DebugURL,
-		ChromePID:    value.ChromePID,
+		BrowserPID:   value.BrowserPID,
 		Owned:        value.Owned,
 		DataDir:      value.DataDir,
 		ActivePageID: value.ActivePageID,
@@ -455,6 +473,7 @@ func (client *Client) Prune(
 	var result BrowserMaintenanceResult
 	if err := client.callBrowser(ctx, MethodBrowserPrune, BrowserMaintenanceParams{
 		DryRun: options.DryRun,
+		Engine: string(options.Engine),
 	}, &result); err != nil {
 		return browser.ReapReport{}, err
 	}
@@ -470,6 +489,7 @@ func (client *Client) ReapAll(
 	if err := client.callBrowser(ctx, MethodBrowserReap, BrowserMaintenanceParams{
 		All:    options.All,
 		DryRun: options.DryRun,
+		Engine: string(options.Engine),
 	}, &result); err != nil {
 		return browser.ReapReport{}, err
 	}

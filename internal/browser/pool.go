@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"strconv"
 	"sync"
@@ -70,7 +71,7 @@ func NewPool(size int, opts ...Option) *Pool {
 			if config.containerPool != nil {
 				return newContainerPoolWorker(ctx, config)
 			}
-			return newRodWorker(ctx, config)
+			return newPoolWorker(ctx, config)
 		}
 	}
 
@@ -84,6 +85,19 @@ func NewPool(size int, opts ...Option) *Pool {
 		closedCh:  make(chan struct{}),
 		waitCh:    make(chan struct{}),
 		sessions:  make(map[string]*poolSession),
+	}
+}
+
+func newPoolWorker(ctx context.Context, config poolConfig) (Worker, error) {
+	switch normalizedProfileEngine(config.engine) {
+	case EngineMoli:
+		return newMoliWorker(ctx, config)
+	case EngineObscura:
+		return newObscuraWorker(ctx, config)
+	case EngineChrome:
+		return newChromeWorker(ctx, config)
+	default:
+		return nil, fmt.Errorf("%w: engine %q worker unavailable", ErrEngineUnavailable, config.engine)
 	}
 }
 
@@ -149,6 +163,9 @@ func (pool *Pool) Close() error {
 
 // FetchRenderedPage serializes work by registrable domain and returns bounded rendered HTML.
 func (pool *Pool) FetchRenderedPage(ctx context.Context, request PageRequest) (LoadedPage, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityStatelessPage); err != nil {
+		return LoadedPage{}, err
+	}
 	var loadedPage LoadedPage
 	err := pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
 		var err error
@@ -172,6 +189,9 @@ func (pool *Pool) FetchPage(ctx context.Context, request PageRequest) (content.I
 
 // Screenshot serializes work by registrable domain and writes a rendered screenshot.
 func (pool *Pool) Screenshot(ctx context.Context, request ScreenshotRequest) error {
+	if err := requireEngineCapability(pool.config.engine, CapabilityScreenshot); err != nil {
+		return err
+	}
 	return pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
 		image, err := worker.CaptureScreenshot(ctx, request)
 		if err != nil {
@@ -183,6 +203,9 @@ func (pool *Pool) Screenshot(ctx context.Context, request ScreenshotRequest) err
 
 // OpenPage opens a persistent browser page and makes it active for its session.
 func (pool *Pool) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityPersistentPages); err != nil {
+		return PageInfo{}, err
+	}
 	releaseDomain, err := pool.acquireNavigationDomain(ctx, request.URL)
 	if err != nil {
 		return PageInfo{}, err
@@ -203,6 +226,9 @@ func (pool *Pool) OpenPage(ctx context.Context, request OpenPageRequest) (PageIn
 
 // ListPages lists persistent pages for a named session.
 func (pool *Pool) ListPages(ctx context.Context, request SessionRequest) ([]PageInfo, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityPersistentPages); err != nil {
+		return nil, err
+	}
 	if _, ok := pool.existingSession(sessionKey(request.ProfileName, request.SessionName)); !ok {
 		return []PageInfo{}, nil
 	}
@@ -218,6 +244,9 @@ func (pool *Pool) ListPages(ctx context.Context, request SessionRequest) ([]Page
 
 // SwitchPage selects the active persistent page for a named session.
 func (pool *Pool) SwitchPage(ctx context.Context, request PageSelection) (PageInfo, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityPersistentPages); err != nil {
+		return PageInfo{}, err
+	}
 	var page PageInfo
 	err := pool.withPersistentSessionWorker(
 		ctx,
@@ -234,6 +263,9 @@ func (pool *Pool) SwitchPage(ctx context.Context, request PageSelection) (PageIn
 
 // ClosePage closes a persistent page and updates session active-page state.
 func (pool *Pool) ClosePage(ctx context.Context, request PageSelection) error {
+	if err := requireEngineCapability(pool.config.engine, CapabilityPersistentPages); err != nil {
+		return err
+	}
 	key := sessionKey(request.ProfileName, request.SessionName)
 	return pool.withPersistentSessionWorker(
 		ctx,
@@ -254,6 +286,9 @@ func (pool *Pool) ClosePage(ctx context.Context, request PageSelection) error {
 
 // Input types text into a selected or active persistent page element.
 func (pool *Pool) Input(ctx context.Context, request InputRequest) error {
+	if err := requireEngineCapability(pool.config.engine, CapabilityInteraction); err != nil {
+		return err
+	}
 	return pool.withInteractiveSessionWorker(ctx, inputSession(request), func(worker interactiveWorker) error {
 		return worker.Input(ctx, request)
 	})
@@ -261,6 +296,9 @@ func (pool *Pool) Input(ctx context.Context, request InputRequest) error {
 
 // Click clicks a selected or active persistent page element.
 func (pool *Pool) Click(ctx context.Context, request InteractionRequest) error {
+	if err := requireEngineCapability(pool.config.engine, CapabilityInteraction); err != nil {
+		return err
+	}
 	return pool.withInteractiveSessionWorker(ctx, interactionSession(request), func(worker interactiveWorker) error {
 		return worker.Click(ctx, request)
 	})
@@ -268,6 +306,9 @@ func (pool *Pool) Click(ctx context.Context, request InteractionRequest) error {
 
 // Wait waits for a condition on a selected or active persistent page element.
 func (pool *Pool) Wait(ctx context.Context, request WaitRequest) error {
+	if err := requireEngineCapability(pool.config.engine, CapabilityInteraction); err != nil {
+		return err
+	}
 	return pool.withInteractiveSessionWorker(ctx, waitSession(request), func(worker interactiveWorker) error {
 		return worker.Wait(ctx, request)
 	})
@@ -275,6 +316,9 @@ func (pool *Pool) Wait(ctx context.Context, request WaitRequest) error {
 
 // AccessibilityTree extracts stable accessibility nodes from a persistent page.
 func (pool *Pool) AccessibilityTree(ctx context.Context, request AccessibilityRequest) (AccessibilityTree, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityAccessibility); err != nil {
+		return AccessibilityTree{}, err
+	}
 	var tree AccessibilityTree
 	err := pool.withAccessibleSessionWorker(ctx, accessibilitySession(request), func(worker accessibleWorker) error {
 		var err error
@@ -286,6 +330,9 @@ func (pool *Pool) AccessibilityTree(ctx context.Context, request AccessibilityRe
 
 // Download captures browser-triggered download bytes to caller path.
 func (pool *Pool) Download(ctx context.Context, request DownloadRequest) (CapturedDownload, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityDownload); err != nil {
+		return CapturedDownload{}, err
+	}
 	var result CapturedDownload
 	err := pool.withDownloadSessionWorker(ctx, downloadSession(request), func(worker downloadWorker) error {
 		captured, err := worker.CaptureDownload(ctx, request)
@@ -307,9 +354,12 @@ func (pool *Pool) Download(ctx context.Context, request DownloadRequest) (Captur
 
 // ResponseMetadata captures bounded network response metadata.
 func (pool *Pool) ResponseMetadata(ctx context.Context, request ResponseMetadataRequest) (ResponseMetadata, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityResponseMetadata); err != nil {
+		return ResponseMetadata{}, err
+	}
 	var metadata ResponseMetadata
 	err := pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
-		metadataConn, err := requireMetadataWorker(worker)
+		metadataConn, err := requireMetadataWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -325,8 +375,11 @@ func (pool *Pool) ResponseMetadata(ctx context.Context, request ResponseMetadata
 
 // PDF captures a rendered page as PDF bytes to caller path.
 func (pool *Pool) PDF(ctx context.Context, request PDFRequest) error {
+	if err := requireEngineCapability(pool.config.engine, CapabilityPDF); err != nil {
+		return err
+	}
 	return pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
-		pdfConn, err := requirePDFWorker(worker)
+		pdfConn, err := requirePDFWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -343,6 +396,9 @@ func (pool *Pool) DetectManualChallenge(
 	ctx context.Context,
 	request ManualChallengeRequest,
 ) (ManualChallengeResult, error) {
+	if err := requireEngineCapability(pool.config.engine, CapabilityManualChallenge); err != nil {
+		return ManualChallengeResult{}, err
+	}
 	var result ManualChallengeResult
 	err := pool.withManualChallengeSessionWorker(ctx, challengeSession(request), func(worker manualChallengeWorker) error {
 		var err error

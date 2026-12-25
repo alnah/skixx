@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -31,20 +32,6 @@ func (server *Server) ReapWithOptions(
 	}
 	var errs []error
 	now := server.clock()
-	for _, key := range sortedBrowserServiceKeys(server.browsers) {
-		service := server.browsers[key]
-		var value browser.ReapReport
-		var err error
-		if options.DryRun {
-			value, err = service.ReapAll(ctx, browser.ReapOptions{DryRun: true})
-		} else {
-			value, err = service.Reap(ctx, now)
-		}
-		report.Add(value)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("reap browser %s/%s: %w", key.Local, key.Global, err))
-		}
-	}
 	for _, key := range sortedManagerKeys(server.managers) {
 		value, err := server.managers[key].ReapWithOptions(ctx, now, options)
 		report.Add(value)
@@ -60,13 +47,14 @@ func (server *Server) reapContainerProfile(
 	ctx context.Context,
 	metadata requestMetadata,
 	profile string,
+	engine browser.Engine,
 	options browser.ReapOptions,
 ) (browser.ReapReport, error) {
 	dirs, err := resolveStateDirs(metadata)
 	if err != nil {
 		return browser.ReapReport{}, err
 	}
-	key := browserServiceKey{Local: dirs.Local, Global: dirs.Global}
+	key := browserServiceKey{Local: dirs.Local, Global: dirs.Global, Engine: engine}
 
 	server.browserMu.Lock()
 	defer server.browserMu.Unlock()
@@ -177,12 +165,6 @@ func (server *Server) Close() error {
 		ctx, cancel := context.WithTimeout(context.Background(), defaultServerTimeout)
 		defer cancel()
 		var errs []error
-		for _, key := range sortedBrowserServiceKeys(server.browsers) {
-			if err := server.browsers[key].Shutdown(ctx); err != nil {
-				errs = append(errs, fmt.Errorf("close browser %s/%s: %w", key.Local, key.Global, err))
-			}
-		}
-		clear(server.browsers)
 		managers := make([]*browser.ProfileManager, 0, len(server.managers))
 		for _, key := range sortedManagerKeys(server.managers) {
 			manager := server.managers[key]
@@ -193,8 +175,10 @@ func (server *Server) Close() error {
 		}
 		clear(server.managers)
 		server.browserMu.Unlock()
-		if server.pool != nil {
-			errs = append(errs, server.pool.Close())
+		for _, engine := range sortedEngineKeys(server.pools) {
+			if pool := server.pools[engine]; pool != nil {
+				errs = append(errs, pool.Close())
+			}
 		}
 		for _, manager := range managers {
 			if err := manager.RemoveUnusedNetworks(ctx); err != nil {
@@ -240,13 +224,19 @@ func (server *Server) activeBrowsers() int {
 	server.browserMu.Lock()
 	defer server.browserMu.Unlock()
 	active := 0
-	for _, service := range server.browsers {
-		active += service.ActiveBrowsers()
-	}
 	for _, manager := range server.managers {
 		active += manager.ActiveBrowsers()
 	}
 	return active
+}
+
+func sortedEngineKeys(pools map[browser.Engine]*browser.Pool) []browser.Engine {
+	engines := make([]browser.Engine, 0, len(pools))
+	for engine := range pools {
+		engines = append(engines, engine)
+	}
+	slices.Sort(engines)
+	return engines
 }
 
 func sortedManagerKeys(managers map[browserServiceKey]*browser.ProfileManager) []browserServiceKey {

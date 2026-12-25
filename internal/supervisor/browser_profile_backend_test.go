@@ -67,7 +67,7 @@ func (launcher *profileBrowserTestLauncher) LaunchBrowser(
 	launcher.requests = append(launcher.requests, request)
 	return browser.LaunchResult{
 		DebugURL:      "ws://" + request.Profile,
-		ChromePID:     1000 + len(launcher.requests),
+		BrowserPID:    1000 + len(launcher.requests),
 		ContainerID:   "container-" + request.Profile,
 		Isolation:     browser.IsolationContainer,
 		ContainerName: "container-" + request.Profile,
@@ -98,7 +98,9 @@ func TestServerContainerProfilesAndHandlers(t *testing.T) {
 	if started.Profile != "research" {
 		t.Fatalf("browser.start profile = %q, want research", started.Profile)
 	}
-	researchState := filepath.Join(dirs.Local, "profiles", browser.ProfileHash("research"), "state.json")
+	researchState := filepath.Join(
+		dirs.Local, "profiles", browser.ProfileHash("research"), string(browser.DefaultEngine), "state.json",
+	)
 	if _, err := os.Stat(researchState); err != nil {
 		t.Fatalf("research profile state missing: %v", err)
 	}
@@ -231,6 +233,7 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 	client := supervisor.NewClient(supervisor.ClientOptions{
 		RuntimeDir:            runtimeDir,
 		Version:               testVersion,
+		BrowserEngine:         "moli",
 		BrowserBackend:        "docker",
 		BrowserIsolation:      "container",
 		BrowserAllowHosts:     []string{"example.org"},
@@ -254,6 +257,7 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 		t.Fatalf("Health() error = %v", err)
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
+		got.BrowserEngine != "moli" ||
 		got.BrowserImage != "skixx/browser:test" || got.BrowserSeccompProfile != "/etc/skixx/seccomp.json" ||
 		!slices.Equal(got.BrowserAllowHosts, []string{"example.org"}) ||
 		!slices.Equal(got.BrowserAllowPorts, []int{443, 8443}) {
@@ -349,7 +353,10 @@ func TestServerReapRunsGlobalContainerReaper(t *testing.T) {
 		t, httpServer, supervisor.MethodBrowserStart,
 		supervisor.BrowserStartParams{Scope: "local", Profile: "research"}, headers,
 	))
-	if err := os.Remove(filepath.Join(dirs.Local, "profiles", browser.ProfileHash("research"), "state.json")); err != nil {
+	researchState := filepath.Join(
+		dirs.Local, "profiles", browser.ProfileHash("research"), string(browser.DefaultEngine), "state.json",
+	)
+	if err := os.Remove(researchState); err != nil {
 		t.Fatalf("remove research state: %v", err)
 	}
 	runtime.listStates = []oci.ContainerState{{
@@ -491,5 +498,37 @@ func TestServerContainerMaintenanceDryRunAndProfileFilter(t *testing.T) {
 	}
 	if !containsRemoved(runtime.removed, "research-browser") || containsRemoved(runtime.removed, "other-browser") {
 		t.Fatalf("removed = %#v, want only research", runtime.removed)
+	}
+}
+
+func TestServerContainerMaintenanceFiltersExplicitEngine(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	runtime := &profileTestRuntime{listStates: []oci.ContainerState{
+		{ID: "moli-browser", Running: false, Labels: map[string]string{
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.engine": string(browser.EngineMoli),
+			"skixx.isolation": "container",
+		}},
+		{ID: "chrome-browser", Running: false, Labels: map[string]string{
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.engine": string(browser.EngineChrome),
+			"skixx.isolation": "container",
+		}},
+	}}
+	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		BrowserIsolation:      browser.IsolationContainer,
+		BrowserImage:          "skixx/browser:test",
+		BrowserSeccompProfile: "/tmp/seccomp.json",
+		Runtime:               runtime,
+	})
+	headers := browserRequestMetadata(t, cwd, dirs.Local, dirs.Global)
+	reply := callBrowserServer(t, httpServer, supervisor.MethodBrowserReap, map[string]any{
+		"all": true, "dry_run": false, "profile": "research", "engine": string(browser.EngineMoli),
+	}, headers)
+	if reply.Error != nil {
+		t.Fatalf("browser.reap(engine) error = %#v", reply.Error)
+	}
+	if !containsRemoved(runtime.removed, "moli-browser") || containsRemoved(runtime.removed, "chrome-browser") {
+		t.Fatalf("removed = %#v, want only Moli browser", runtime.removed)
 	}
 }

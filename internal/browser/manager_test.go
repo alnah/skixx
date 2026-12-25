@@ -25,7 +25,7 @@ func (launcher *profileLauncher) LaunchBrowser(ctx context.Context, request Laun
 	}
 	launcher.calls++
 	launcher.requests = append(launcher.requests, request)
-	return LaunchResult{DebugURL: "ws://" + request.Profile, ChromePID: 1000 + launcher.calls}, nil
+	return LaunchResult{DebugURL: "ws://" + request.Profile, BrowserPID: 1000 + launcher.calls}, nil
 }
 
 //nolint:gocyclo // Test keeps profile, migration, list and shutdown assertions explicit.
@@ -58,7 +58,9 @@ func TestManagerIsolatesProfilesAndMigratesState(t *testing.T) {
 		},
 	})
 
-	instance, err := manager.Ensure(ctx, InstanceKey{Scope: "local", Profile: "default"})
+	instance, err := manager.Ensure(ctx, InstanceKey{
+		Scope: "local", Profile: "default", Engine: EngineChrome,
+	})
 	if err != nil {
 		t.Fatalf("Ensure(default) error = %v", err)
 	}
@@ -69,7 +71,7 @@ func TestManagerIsolatesProfilesAndMigratesState(t *testing.T) {
 		t.Fatalf("launcher requests = %#v", launcher.requests)
 	}
 
-	defaultState := filepath.Join(dirs.Local, profileRootName, ProfileHash("default"), persistentStateFileName)
+	defaultState := filepath.Join(chromeProfileDirs(dirs, "default").Local, persistentStateFileName)
 	if _, statErr := os.Stat(defaultState); statErr != nil {
 		t.Fatalf("default profile state missing: %v", statErr)
 	}
@@ -78,18 +80,20 @@ func TestManagerIsolatesProfilesAndMigratesState(t *testing.T) {
 	if err != nil || string(legacyData) == "" {
 		t.Fatalf("legacy state removed or unreadable: %v", err)
 	}
-	migratedLifecycle := filepath.Join(dirs.Local, profileRootName, ProfileHash("default"), persistentLifecycleFileName)
+	migratedLifecycle := filepath.Join(chromeProfileDirs(dirs, "default").Local, persistentLifecycleFileName)
 	if _, statErr := os.Stat(migratedLifecycle); statErr != nil {
 		t.Fatalf("default profile lifecycle missing: %v", statErr)
 	}
 
-	if _, err = manager.Ensure(ctx, InstanceKey{Scope: "local", Profile: "research"}); err != nil {
+	if _, err = manager.Ensure(ctx, InstanceKey{
+		Scope: "local", Profile: "research", Engine: EngineChrome,
+	}); err != nil {
 		t.Fatalf("Ensure(research) error = %v", err)
 	}
 	if launcher.calls != 2 || launcher.requests[1].Profile != "research" {
 		t.Fatalf("launcher requests after research = %#v", launcher.requests)
 	}
-	researchState := filepath.Join(dirs.Local, profileRootName, ProfileHash("research"), persistentStateFileName)
+	researchState := filepath.Join(chromeProfileDirs(dirs, "research").Local, persistentStateFileName)
 	if _, statErr := os.Stat(researchState); statErr != nil {
 		t.Fatalf("research profile state missing: %v", statErr)
 	}
@@ -112,28 +116,32 @@ func TestManagerIsolatesProfilesAndMigratesState(t *testing.T) {
 
 func TestProfileStateDirsAndLegacyMigration(t *testing.T) {
 	base := newTestStateDirs(t)
-	dirs := ProfileStateDirs(base, "research")
+	dirs, err := ProfileStateDirs(base, "research", EngineChrome)
+	if err != nil {
+		t.Fatalf("ProfileStateDirs() error = %v", err)
+	}
 	if dirs.Local == base.Local || dirs.Global == base.Global {
 		t.Fatalf("ProfileStateDirs() did not isolate roots: %#v", dirs)
 	}
-	if filepath.Base(dirs.Local) != ProfileHash("research") {
-		t.Fatalf("profile hash dir = %q", dirs.Local)
+	if filepath.Base(dirs.Local) != string(EngineChrome) ||
+		filepath.Base(filepath.Dir(dirs.Local)) != ProfileHash("research") {
+		t.Fatalf("profile engine dir = %q", dirs.Local)
 	}
 
 	statePath := filepath.Join(base.Local, persistentStateFileName)
-	if err := writeFileAtomic(statePath, []byte(`{"debug_url":"ws://legacy"}`), 0o600); err != nil {
-		t.Fatalf("write legacy state: %v", err)
+	if writeErr := writeFileAtomic(statePath, []byte(`{"debug_url":"ws://legacy"}`), 0o600); writeErr != nil {
+		t.Fatalf("write legacy state: %v", writeErr)
 	}
-	if err := MigrateLegacyProfile(base); err != nil {
-		t.Fatalf("MigrateLegacyProfile() error = %v", err)
+	if migrateErr := MigrateLegacyProfile(base); migrateErr != nil {
+		t.Fatalf("MigrateLegacyProfile() error = %v", migrateErr)
 	}
-	target := filepath.Join(base.Local, profileRootName, ProfileHash("default"), persistentStateFileName)
+	target := filepath.Join(chromeProfileDirs(base, "default").Local, persistentStateFileName)
 	data, err := os.ReadFile(target) //nolint:gosec // Test path is controlled.
 	if err != nil || string(data) != `{"debug_url":"ws://legacy"}` {
 		t.Fatalf("migrated state = %q, %v", data, err)
 	}
-	if err := MigrateLegacyProfile(base); err != nil {
-		t.Fatalf("MigrateLegacyProfile(idempotent) error = %v", err)
+	if migrateErr := MigrateLegacyProfile(base); migrateErr != nil {
+		t.Fatalf("MigrateLegacyProfile(idempotent) error = %v", migrateErr)
 	}
 }
 
@@ -303,6 +311,44 @@ func TestProfileManagersCloseOnlyOwnProxy(t *testing.T) {
 	}
 }
 
+func TestManagerPropagatesProcessGuard(t *testing.T) {
+	guard := &containerGuardRecorder{}
+	containerManager := NewManager(ManagerOptions{
+		StateDirs: newTestStateDirs(t), Isolation: IsolationContainer, ProcessGuard: guard,
+		ServiceFactory: func(options PersistentServiceOptions) *PersistentService {
+			if options.ProcessGuard != guard {
+				t.Fatal("container service options missing process guard")
+			}
+			launcher, ok := options.Launcher.(*ContainerLauncher)
+			if !ok || launcher.guard != guard {
+				t.Fatalf("container launcher guard = %T, want propagated guard", options.Launcher)
+			}
+			return NewPersistentService(options)
+		},
+	})
+	if containerManager.ServiceForProfile("default") == nil {
+		t.Fatal("container ServiceForProfile() = nil")
+	}
+
+	hostManager := NewManager(ManagerOptions{
+		StateDirs: newTestStateDirs(t), Isolation: IsolationHost, ProcessGuard: guard,
+		ServiceFactory: func(options PersistentServiceOptions) *PersistentService {
+			if options.ProcessGuard != guard {
+				t.Fatal("host service options missing process guard")
+			}
+			service := NewPersistentService(options)
+			launcher, ok := service.launcher.(chromeLauncher)
+			if !ok || launcher.guard != guard {
+				t.Fatalf("host launcher guard = %T, want propagated guard", service.launcher)
+			}
+			return service
+		},
+	})
+	if hostManager.ServiceForProfile("default", EngineChrome) == nil {
+		t.Fatal("host ServiceForProfile() = nil")
+	}
+}
+
 func TestManagerDefaultsContainerImage(t *testing.T) {
 	dirs := StateDirs{Local: t.TempDir(), Global: t.TempDir()}
 	var got string
@@ -321,7 +367,15 @@ func TestManagerDefaultsContainerImage(t *testing.T) {
 	if service := manager.ServiceForProfile("default"); service == nil {
 		t.Fatal("ServiceForProfile() = nil")
 	}
-	if got != DefaultBrowserImage {
-		t.Fatalf("default image = %q, want %q", got, DefaultBrowserImage)
+	if got != "" {
+		t.Fatalf("default image override = %q, want engine-resolved default", got)
 	}
+}
+
+func chromeProfileDirs(base StateDirs, profile string) StateDirs {
+	dirs, err := ProfileStateDirs(base, profile, EngineChrome)
+	if err != nil {
+		panic(err)
+	}
+	return dirs
 }

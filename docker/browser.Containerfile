@@ -1,4 +1,4 @@
-# Browser image for Skixx profile containers.
+# Chrome compatibility image for Skixx profile containers.
 #
 # Runtime invariants are applied by internal/browser/ContainerLauncher:
 #   --read-only --pids-limit 512 --cap-drop ALL
@@ -37,6 +37,7 @@ RUN groupadd --gid 1000 skixx \
     && chown -R 1000:1000 /home/skixx
 
 COPY docker/browser-entrypoint.sh /usr/local/bin/skixx-browser
+COPY docker/THIRD_PARTY_NOTICES.md /usr/share/doc/skixx/THIRD_PARTY_NOTICES.md
 RUN chmod 0755 /usr/local/bin/skixx-browser
 
 USER 1000:1000

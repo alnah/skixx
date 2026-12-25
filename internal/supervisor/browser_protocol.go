@@ -66,6 +66,16 @@ const (
 	// CodePageLimit reports a session that already holds the maximum number of
 	// navigable pages.
 	CodePageLimit = "page_limit_reached"
+	// CodeBrowserEngineUnknown reports an engine name outside the supported set.
+	CodeBrowserEngineUnknown = "browser_engine_unknown"
+	// CodeBrowserEngineNotInstalled reports a missing engine executable.
+	CodeBrowserEngineNotInstalled = "browser_engine_not_installed"
+	// CodeBrowserEngineUnavailable reports an engine that failed to start.
+	CodeBrowserEngineUnavailable = "browser_engine_unavailable"
+	// CodeBrowserCapabilityUnsupported reports a capability absent from the engine.
+	CodeBrowserCapabilityUnsupported = "browser_capability_unsupported"
+	// CodeBrowserEngineProfileMismatch reports state owned by another engine.
+	CodeBrowserEngineProfileMismatch = "browser_engine_profile_mismatch"
 
 	// BrowserIsolationHint names the explicit host escape hatch for machines
 	// without a container runtime. It is shared by daemon health, daemon status,
@@ -90,24 +100,28 @@ type BrowserStartParams struct {
 	Scope   string `json:"scope,omitempty"`
 	Profile string `json:"profile,omitempty"`
 	Show    bool   `json:"show,omitempty"`
+	Engine  string `json:"engine,omitempty"`
 }
 
 // BrowserStopParams describes a persistent browser stop.
 type BrowserStopParams struct {
 	Scope   string `json:"scope,omitempty"`
 	Profile string `json:"profile,omitempty"`
+	Engine  string `json:"engine,omitempty"`
 }
 
 // BrowserStatusParams describes a persistent browser status request.
 type BrowserStatusParams struct {
 	Scope   string `json:"scope,omitempty"`
 	Profile string `json:"profile,omitempty"`
+	Engine  string `json:"engine,omitempty"`
 }
 
 // BrowserConnectParams describes an external browser connection.
 type BrowserConnectParams struct {
 	Scope    string `json:"scope,omitempty"`
 	HostPort string `json:"host_port"`
+	Engine   string `json:"engine,omitempty"`
 }
 
 // BrowserOpenParams describes a persistent page open.
@@ -117,12 +131,14 @@ type BrowserOpenParams struct {
 	URL         string            `json:"url"`
 	Headers     map[string]string `json:"headers,omitempty"`
 	UserAgent   string            `json:"user_agent,omitempty"`
+	Engine      string            `json:"engine,omitempty"`
 }
 
 // BrowserSessionParams selects a persistent browser session.
 type BrowserSessionParams struct {
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserSelectionParams selects a persistent browser page.
@@ -130,6 +146,7 @@ type BrowserSelectionParams struct {
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`
 	PageID      string `json:"page_id,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserInteractionParams describes a persistent element action. A11yID
@@ -141,6 +158,7 @@ type BrowserInteractionParams struct {
 	Selector    string `json:"selector"`
 	A11yID      string `json:"a11y_id,omitempty"`
 	Host        string `json:"host,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserInputParams describes a persistent text input. A11yID replaces
@@ -153,6 +171,7 @@ type BrowserInputParams struct {
 	A11yID      string `json:"a11y_id,omitempty"`
 	Text        string `json:"text"`
 	Host        string `json:"host,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserWaitParams describes a persistent selector wait.
@@ -162,6 +181,7 @@ type BrowserWaitParams struct {
 	PageID      string `json:"page_id,omitempty"`
 	Selector    string `json:"selector"`
 	State       string `json:"state"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserAccessibilityParams describes accessibility extraction.
@@ -170,6 +190,7 @@ type BrowserAccessibilityParams struct {
 	SessionName string `json:"session_name,omitempty"`
 	PageID      string `json:"page_id,omitempty"`
 	MaxDepth    int    `json:"max_depth,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserChallengeParams describes manual challenge detection.
@@ -177,6 +198,7 @@ type BrowserChallengeParams struct {
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`
 	PageID      string `json:"page_id,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserDownloadParams describes a persistent download capture.
@@ -187,6 +209,7 @@ type BrowserDownloadParams struct {
 	Selector    string `json:"selector"`
 	Path        string `json:"path"`
 	Host        string `json:"host,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserScreenshotParams describes a screenshot. An empty URL captures the
@@ -202,6 +225,7 @@ type BrowserScreenshotParams struct {
 	ProfileName string            `json:"profile_name,omitempty"`
 	SessionName string            `json:"session_name,omitempty"`
 	PageID      string            `json:"page_id,omitempty"`
+	Engine      string            `json:"engine,omitempty"`
 }
 
 // BrowserPDFParams describes a PDF capture. An empty URL prints the selected
@@ -213,6 +237,7 @@ type BrowserPDFParams struct {
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`
 	PageID      string `json:"page_id,omitempty"`
+	Engine      string `json:"engine,omitempty"`
 }
 
 // BrowserMetadataParams describes response metadata capture. An empty URL
@@ -223,6 +248,7 @@ type BrowserMetadataParams struct {
 	ProfileName    string `json:"profile_name,omitempty"`
 	SessionName    string `json:"session_name,omitempty"`
 	PageID         string `json:"page_id,omitempty"`
+	Engine         string `json:"engine,omitempty"`
 }
 
 // BrowserMaintenanceParams describes one maintenance request. All is required
@@ -231,6 +257,7 @@ type BrowserMaintenanceParams struct {
 	Profile string `json:"profile,omitempty"`
 	All     bool   `json:"all,omitempty"`
 	DryRun  bool   `json:"dry_run,omitempty"`
+	Engine  string `json:"engine,omitempty"`
 }
 
 // BrowserMaintenanceReport contains maintenance counters.
@@ -272,12 +299,13 @@ type BrowserMaintenanceResult struct {
 // BrowserStatusResult describes persistent browser state.
 type BrowserStatusResult struct {
 	Status       string `json:"status"`
+	Engine       string `json:"engine,omitempty"`
 	Scope        string `json:"scope"`
 	Profile      string `json:"profile,omitempty"`
 	Isolation    string `json:"isolation,omitempty"`
 	ContainerID  string `json:"container_id,omitempty"`
 	DebugURL     string `json:"debug_url,omitempty"`
-	ChromePID    int    `json:"chrome_pid,omitempty"`
+	BrowserPID   int    `json:"browser_pid,omitempty"`
 	Owned        bool   `json:"owned"`
 	DataDir      string `json:"data_dir,omitempty"`
 	ActivePageID string `json:"active_page_id,omitempty"`

@@ -35,7 +35,7 @@ func newBrowserTestServer(t *testing.T, handler http.HandlerFunc) *httptest.Serv
 func newBrowserPool(t *testing.T, options ...Option) *Pool {
 	t.Helper()
 	browserBin := resolveBrowserBin(t)
-	options = append([]Option{WithBrowserBin(browserBin)}, options...)
+	options = append([]Option{WithBrowserBin(browserBin), WithEngine(EngineChrome)}, options...)
 	pool := NewPool(1, options...)
 	t.Cleanup(func() { _ = pool.Close() })
 	return pool
@@ -43,6 +43,9 @@ func newBrowserPool(t *testing.T, options ...Option) *Pool {
 
 func resolveBrowserBin(t *testing.T) string {
 	t.Helper()
+	if browserBin := os.Getenv("SKIXX_BROWSER_BIN"); browserBin != "" {
+		return browserBin
+	}
 	if browserBin := os.Getenv("ROD_BROWSER_BIN"); browserBin != "" {
 		return browserBin
 	}

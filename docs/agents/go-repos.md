@@ -1,6 +1,6 @@
-# Go repositories
+# Reference repositories
 
-Clone-first reading map for Go work. Keep reference repositories outside the Skixx checkout.
+Clone-first reading map for Go, external tools, and browser engines. Keep reference repositories outside the Skixx checkout.
 
 ## Clone protocol
 
@@ -14,11 +14,27 @@ git clone https://github.com/golang/go.wiki.git "$repo_root/golang.go.wiki"
 git clone https://github.com/golang/website.git "$repo_root/golang.website"
 git clone https://github.com/golang/tour.git "$repo_root/golang.tour"
 git clone https://github.com/golang/pkgsite.git "$repo_root/golang.pkgsite"
+
+# External tools used by Skixx.
+git clone https://github.com/adbar/trafilatura.git "$repo_root/adbar.trafilatura"
+git clone https://github.com/FFmpeg/FFmpeg.git "$repo_root/FFmpeg.FFmpeg"
+git clone https://github.com/yt-dlp/yt-dlp.git "$repo_root/yt-dlp.yt-dlp"
+git clone https://github.com/ocrmypdf/OCRmyPDF.git "$repo_root/ocrmypdf.OCRmyPDF"
+git clone https://github.com/tesseract-ocr/tesseract.git "$repo_root/tesseract-ocr.tesseract"
+git clone https://github.com/containers/podman.git "$repo_root/containers.podman"
+git clone https://github.com/docker/cli.git "$repo_root/docker.cli"
+git clone https://github.com/moby/moby.git "$repo_root/moby.moby"
+git clone https://github.com/go-rod/rod.git "$repo_root/go-rod.rod"
+
+# Browser engine candidates and protocol references.
+git clone https://github.com/h4ckf0r0day/obscura.git "$repo_root/h4ckf0r0day.obscura"
+git clone https://github.com/lexmount/moli.git "$repo_root/lexmount.moli"
+git clone https://github.com/ChromeDevTools/devtools-frontend.git "$repo_root/ChromeDevTools.devtools-frontend"
 ```
 
 Reuse the temp clones when they exist. Remove them when the task ends. Clone a third-party dependency into the same temp root at the exact version used by `go.mod` when its behavior matters.
 
-## Roles
+## Go roles
 
 | Directory | Remote | Primary use |
 | --- | --- | --- |
@@ -28,11 +44,33 @@ Reuse the temp clones when they exist. Remove them when the task ends. Clone a t
 | `golang.tour` | `https://github.com/golang/tour` | Tour only |
 | `golang.pkgsite` | `https://github.com/golang/pkgsite` | pkg.go.dev implementation only |
 
+## Tool and browser roles
+
+| Directory | Remote | Primary use |
+| --- | --- | --- |
+| `adbar.trafilatura` | `https://github.com/adbar/trafilatura` | text extraction behavior and tests |
+| `FFmpeg.FFmpeg` | `https://github.com/FFmpeg/FFmpeg` | `ffmpeg` and `ffprobe` behavior |
+| `yt-dlp.yt-dlp` | `https://github.com/yt-dlp/yt-dlp` | YouTube metadata, subtitles, and media acquisition |
+| `ocrmypdf.OCRmyPDF` | `https://github.com/ocrmypdf/OCRmyPDF` | PDF OCR behavior |
+| `tesseract-ocr.tesseract` | `https://github.com/tesseract-ocr/tesseract` | OCR engine and language packs |
+| `containers.podman` | `https://github.com/containers/podman` | rootless Podman behavior and flags |
+| `docker.cli` | `https://github.com/docker/cli` | Docker client commands and flags |
+| `moby.moby` | `https://github.com/moby/moby` | Docker Engine behavior |
+| `go-rod.rod` | `https://github.com/go-rod/rod` | historical reference for removed CDP client and launcher behavior |
+| `ChromeDevTools.devtools-frontend` | `https://github.com/ChromeDevTools/devtools-frontend` | CDP protocol definitions and DevTools behavior |
+| `h4ckf0r0day.obscura` | `https://github.com/h4ckf0r0day/obscura` | Obscura engine behavior, CLI, and CDP support |
+| `lexmount.moli` | `https://github.com/lexmount/moli` | Moli engine behavior, CLI, and CDP support |
+
+Browser candidates are reference sources, not product choices. Verify their
+behavior against the pinned release and the current Skixx capability contract
+before relying on a feature.
+
 ## Truth order
 
-1. Exact project version and dependencies in `go.mod`, `go.sum`, and the current checkout.
+1. Exact project version and dependencies in `go.mod`, `go.sum`, the pinned
+   tool release, and the current checkout.
 2. Source, tests, examples, release notes, and API diffs in the matching repository.
-3. Official prose in `golang.website/_content`.
+3. Official prose in `golang.website/_content` or the tool repository documentation.
 4. Wiki review, test, and concurrency comments from pinned history.
 5. Web search last.
 
@@ -47,6 +85,8 @@ Reuse the temp clones when they exist. Remove them when the task ends. Clone a t
 - Tool behavior: `go doc cmd/<tool>` first, then `golang.go/src/cmd/<tool>`.
 - Read only task-relevant sources. Read the spec for language questions, the memory model for concurrency, release and API diffs for version behavior, and stdlib docs, source, and tests for touched packages.
 - Do not treat `Effective Go` as sufficient or current on its own.
+- External tool or browser behavior: read the matching repository source, tests, and documentation; confirm the installed or pinned binary version with the tool or project itself.
+- Browser protocol behavior: check the matching engine source and `ChromeDevTools.devtools-frontend` before assuming Chrome semantics.
 
 ## Useful commands
 

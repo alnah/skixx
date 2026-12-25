@@ -44,8 +44,8 @@ own terms and rights.
 - Extracts PDF text with optional OCR fallback.
 - Transcribes local audio and podcast episodes through AssemblyAI or OpenAI,
   with optional diarization and speaker names.
-- Starts and controls a persistent Chrome/Chromium browser, container-isolated
-  by default.
+- Starts and controls a persistent browser with Moli (default), Obscura, or
+  Chrome, container-isolated by default.
 - Captures browser screenshots, PDFs, downloads, response metadata,
   accessibility trees, and manual challenge state.
 - Reports external tool availability and publishes a machine-readable command
@@ -129,7 +129,7 @@ available, or `skixx tools check --tool ffmpeg --tool tesseract`.
 | Tool | Used by |
 | --- | --- |
 | Python 3 + Trafilatura | `web fetch` text extraction |
-| Chrome/Chromium | browser commands, browser-backed fetch |
+| Moli, Obscura, or Chrome/Chromium | browser commands, browser-backed fetch |
 | `yt-dlp` | YouTube metadata, subtitles, audio |
 | `ffmpeg` | media conversion, mono downmix for transcription |
 | `ffprobe` | media metadata probing |
@@ -291,7 +291,9 @@ browser commands honor `--yes`; without it, a non-TTY run fails with
 
 `browser.mode` accepts `readonly`, `interactive`, and `approval`. `readonly`
 denies mutating actions, `interactive` allows local mutation, and `approval`
-prompts for configured hosts and critical actions.
+prompts for configured hosts and critical actions. A running daemon captures
+`browser.mode` at startup; change the mode and run `skixx daemon stop --yes` to
+reload it.
 
 ## Credentials
 
@@ -316,7 +318,8 @@ fail.
 {
   "browser": {
     "isolation": "container",
-    "image": "localhost/skixx/browser:latest"
+    "engine": "moli",
+    "image": "localhost/skixx/browser-moli:latest"
   },
   "limits": {
     "timeout": "30s",
@@ -341,14 +344,18 @@ defaults to 65536 bytes (64 KiB). Run `skixx help config` for the full key list.
 ## Browser
 
 Skixx runs browser commands in a container by default and never falls back to
-the host. Set `browser.isolation=host` when no container runtime exists.
-`browser.bin` and `ROD_BROWSER_BIN` set an explicit host browser path; without
-them, Skixx checks common install paths. Host mode does not use the egress
+the host. The default engine is Moli; select Obscura for stateless stealth work
+or Chrome for compatibility and headful `--show` with `browser.engine` or
+`--engine`. Run `skixx browser engines` to inspect capabilities and limits.
+Set `browser.isolation=host` when no container runtime exists. `browser.bin`
+and `SKIXX_BROWSER_BIN` set an explicit host browser path; legacy
+`ROD_BROWSER_BIN` applies to Chrome only. Host mode does not use the egress
 proxy. Without a runtime, browser commands fail with
 `browser_isolation_unavailable`, while non-browser commands keep working.
 
 Skixx keeps up to 8 navigable pages per session under `--scope auto|local|global`.
-Commands that omit `--page` act on the active page.
+`session start` defaults to local scope. Commands that omit `--page` act on the
+active page.
 
 Build instructions, egress policy, state scopes, maintenance, and troubleshooting
 live in [`docs/browser.md`](docs/browser.md).
@@ -392,6 +399,21 @@ The transcription benchmark compares AssemblyAI and OpenAI on three French
 podcast episodes with publisher SRT references. It needs network access and both
 provider keys; no CI job calls these paid APIs. Treat both benchmarks as smoke
 checks, not general rankings.
+
+The browser benchmark runs the same local fixture workload across Moli, Obscura,
+and Chrome with process metrics and artifact hashes:
+
+```sh
+go build -o /tmp/skixx ./cmd/skixx
+go run ./scripts/browser-bench --skixx /tmp/skixx --runs 10 \
+  --moli-bin /path/to/moli --obscura-bin /path/to/obscura \
+  --chrome-bin "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --output /tmp/browser-bench.json
+```
+
+The recorded baseline is in
+[`docs/benchmarks/browser-engines.json`](docs/benchmarks/browser-engines.json)
+and the method and limits are in the ADR 0018 appendix.
 
 ## Documentation
 

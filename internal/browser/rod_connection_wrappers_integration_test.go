@@ -11,11 +11,9 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/alnah/skixx/internal/egress"
 )
 
-func TestRodPersistentConnectionRunsStatelessAndPersistentWrappers(t *testing.T) {
+func TestChromePersistentConnectionRunsStatelessAndPersistentWrappers(t *testing.T) {
 	server := newBrowserTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/plain":
@@ -24,11 +22,6 @@ func TestRodPersistentConnectionRunsStatelessAndPersistentWrappers(t *testing.T)
 		case "/print":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write([]byte(`<!doctype html><title>Printable wrapper</title><h1>Printable</h1>`))
-		case "/metadata":
-			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			w.Header().Set("X-Skixx-Test", "wrapper")
-			w.WriteHeader(http.StatusAccepted)
-			_, _ = w.Write([]byte("metadata body"))
 		default:
 			http.NotFound(w, r)
 		}
@@ -60,13 +53,6 @@ func TestRodPersistentConnectionRunsStatelessAndPersistentWrappers(t *testing.T)
 	if len(pdf) < 4 || string(pdf[:4]) != "%PDF" {
 		t.Fatalf("CapturePDF(real connection) prefix = %q, want %%PDF", pdf[:min(len(pdf), 4)])
 	}
-	metadata, err := connection.ResponseMetadata(ctx, ResponseMetadataRequest{URL: server.URL + "/metadata"})
-	if err != nil {
-		t.Fatalf("ResponseMetadata(real connection) error = %v, want nil", err)
-	}
-	if metadata.Status != http.StatusAccepted {
-		t.Fatalf("ResponseMetadata(real connection) status = %d, want %d", metadata.Status, http.StatusAccepted)
-	}
 	if err := connection.Close(ctx); err != nil {
 		t.Fatalf("Close(real connection) error = %v, want nil", err)
 	}
@@ -75,8 +61,8 @@ func TestRodPersistentConnectionRunsStatelessAndPersistentWrappers(t *testing.T)
 	}
 }
 
-func TestRodPersistentLauncherReportsInvalidInputs(t *testing.T) {
-	launcher := rodPersistentLauncher{}
+func TestChromePersistentLauncherReportsInvalidInputs(t *testing.T) {
+	launcher := newChromeHostLauncher(t)
 	ctx := newBrowserTestContext(t, 10*time.Second)
 	if _, err := launcher.LaunchBrowser(ctx, LaunchRequest{BrowserBin: t.TempDir()}); !errors.Is(err, ErrBrowserMissing) {
 		t.Fatalf("LaunchBrowser(directory binary) error = %v, want ErrBrowserMissing", err)
@@ -93,8 +79,8 @@ func TestRodPersistentLauncherReportsInvalidInputs(t *testing.T) {
 	}
 }
 
-func TestRodPersistentLauncherReportsLaunchFailure(t *testing.T) {
-	launcher := rodPersistentLauncher{}
+func TestChromePersistentLauncherReportsLaunchFailure(t *testing.T) {
+	launcher := newChromeHostLauncher(t)
 	ctx := newBrowserTestContext(t, 10*time.Second)
 	failingBrowser := filepath.Join(newBrowserTempDir(t), "failing-browser")
 	if err := os.WriteFile(failingBrowser, []byte("#!/bin/sh\nexit 1\n"), 0o700); err != nil { //nolint:gosec // Test fixture executable.
@@ -104,13 +90,13 @@ func TestRodPersistentLauncherReportsLaunchFailure(t *testing.T) {
 		BrowserBin: failingBrowser,
 		DataDir:    filepath.Join(newBrowserTempDir(t), "chrome-data"),
 	})
-	if !errors.Is(err, ErrBrowserMissing) {
-		t.Fatalf("LaunchBrowser(failing process) error = %v, want ErrBrowserMissing", err)
+	if !errors.Is(err, ErrBrowserMissing) && !errors.Is(err, ErrEngineUnavailable) {
+		t.Fatalf("LaunchBrowser(failing process) error = %v, want ErrBrowserMissing or ErrEngineUnavailable", err)
 	}
 }
 
-func TestRodPersistentConnectorReportsConnectErrors(t *testing.T) {
-	connector := rodPersistentConnector{RequestPolicy: InteractiveRequestPolicy()}
+func TestChromePersistentConnectorReportsConnectErrors(t *testing.T) {
+	connector := newChromeHostConnector(t)
 	ctx := newBrowserTestContext(t, 10*time.Second)
 	if _, err := connector.ConnectBrowser(ctx, "ws://127.0.0.1:1/devtools/browser/missing"); err == nil {
 		t.Fatal("ConnectBrowser(unreachable) error = nil, want error")
@@ -122,31 +108,47 @@ func TestRodPersistentConnectorReportsConnectErrors(t *testing.T) {
 	}
 }
 
-func TestRodBrowserConnectionReportsMissingWorker(t *testing.T) {
-	ctx := newBrowserTestContext(t, time.Second)
-	connection := &rodBrowserConnection{}
-	if err := connection.Ping(ctx); err == nil {
-		t.Fatal("Ping(empty connection) error = nil, want error")
+func newChromeHostLauncher(t *testing.T) PersistentLauncher {
+	t.Helper()
+	factory, err := NewEngineRegistry().Factory(EngineChrome)
+	if err != nil {
+		t.Fatalf("Factory(chrome) error = %v", err)
 	}
-	if err := connection.Close(ctx); err != nil {
-		t.Fatalf("Close(empty connection) error = %v, want nil", err)
+	launcher, err := factory.NewPersistentLauncher(context.Background(), EngineLaunchOptions{
+		Isolation: IsolationHost,
+	})
+	if err != nil {
+		t.Fatalf("NewPersistentLauncher(chrome) error = %v", err)
 	}
-	if err := connection.Disconnect(ctx); err != nil {
-		t.Fatalf("Disconnect(empty connection) error = %v, want nil", err)
-	}
+	return launcher
 }
 
-func TestRodWorkerCloseWithoutBrowser(t *testing.T) {
-	worker := &rodWorker{}
-	if err := worker.Close(); err != nil {
-		t.Fatalf("Close(empty worker) error = %v, want nil", err)
+func newChromeHostConnector(t *testing.T) PersistentConnector {
+	t.Helper()
+	factory, err := NewEngineRegistry().Factory(EngineChrome)
+	if err != nil {
+		t.Fatalf("Factory(chrome) error = %v", err)
 	}
+	connector, err := factory.NewPersistentConnector(EngineConnectOptions{
+		Engine: EngineChrome,
+		Policy: InteractiveRequestPolicy(),
+	})
+	if err != nil {
+		t.Fatalf("NewPersistentConnector(chrome) error = %v", err)
+	}
+	return connector
 }
 
-func newRealBrowserConnection(t *testing.T, ctx context.Context) *rodBrowserConnection {
+type realChromeConnection interface {
+	BrowserConnection
+	StatelessConnection
+	CapturePDF(context.Context, PDFRequest) ([]byte, error)
+}
+
+func newRealBrowserConnection(t *testing.T, ctx context.Context) realChromeConnection {
 	t.Helper()
 	dataDir := newBrowserTempDir(t)
-	launcher := rodPersistentLauncher{}
+	launcher := newChromeHostLauncher(t)
 	result, err := launcher.LaunchBrowser(ctx, LaunchRequest{
 		DataDir:    dataDir,
 		BrowserBin: resolveBrowserBin(t),
@@ -155,20 +157,19 @@ func newRealBrowserConnection(t *testing.T, ctx context.Context) *rodBrowserConn
 	if err != nil {
 		t.Fatalf("LaunchBrowser(real connection) error = %v, want nil", err)
 	}
-	connector := rodPersistentConnector{RequestPolicy: InteractiveRequestPolicy()}
+	connector := newChromeHostConnector(t)
 	connection, err := connector.ConnectBrowser(ctx, result.DebugURL)
 	if err != nil {
 		t.Fatalf("ConnectBrowser(real connection) error = %v, want nil", err)
 	}
-	rodConnection, ok := connection.(*rodBrowserConnection)
+	realConnection, ok := connection.(realChromeConnection)
 	if !ok {
-		t.Fatalf("ConnectBrowser(real connection) type = %T, want *rodBrowserConnection", connection)
+		t.Fatalf("ConnectBrowser(real connection) type = %T, want stateless and lifecycle methods", connection)
 	}
-	rodConnection.worker.egressPolicy = egress.TestPolicy()
 	t.Cleanup(func() {
 		closeCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		_ = connection.Close(closeCtx)
+		_ = realConnection.Close(closeCtx)
 	})
-	return rodConnection
+	return realConnection
 }

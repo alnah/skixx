@@ -138,9 +138,8 @@ func terminateProcess(pid int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Do not use /T: the leakless guard must observe the daemon socket close and kill Chrome itself.
 	//nolint:gosec // The command is fixed and the PID is supplied by the test state.
-	output, err := exec.CommandContext(ctx, "taskkill", "/F", "/PID", strconv.Itoa(pid)).CombinedOutput()
+	output, err := exec.CommandContext(ctx, "taskkill", "/T", "/F", "/PID", strconv.Itoa(pid)).CombinedOutput()
 	if err == nil || !processAlive(pid) {
 		return nil
 	}

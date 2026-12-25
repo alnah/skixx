@@ -103,6 +103,7 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 					Extractor:   extractorMode,
 					MaxBytes:    rootOptions.Runtime.Limits.MaxBytes,
 					Timeout:     requestTimeout(cmd, rootOptions),
+					Engine:      selectedRequestEngine(rootOptions),
 				}
 			}
 			pack, err := fetchPacks(ctx, deps.WebFetch, requests)
@@ -112,7 +113,7 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 			return renderResult(cmd, rootOptions.Output, pack)
 		},
 	}
-	registerFetchFlags(command, &options)
+	registerFetchFlags(command, &options, rootOptions)
 	attachCommandSpec(catalog, command, newFetchCommandSpec())
 	webCmd.AddCommand(command)
 }
@@ -146,6 +147,7 @@ func newFetchCommandSpec() CommandSpec {
 		),
 		Flags: []FlagSpec{
 			{Name: "render", Type: "bool", Description: fetchRenderFlagDescription},
+			{Name: browserEngineFlagName, Type: "string", Description: browserEngineFlagUsage},
 			{
 				Name:        "text",
 				Type:        "bool",
@@ -260,8 +262,14 @@ func parseFetchExtractor(raw string) (extract.Mode, error) {
 // registerFetchFlags binds the fetch acquisition flags to options. --text stays
 // off at the flag level because extraction is the default for normalized
 // fetches; callers use fetchIncludesText to resolve the effective value.
-func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
+func registerFetchFlags(cmd *cobra.Command, options *fetchFlags, rootOptions *rootFlags) {
 	cmd.Flags().BoolVar(&options.Render, "render", false, fetchRenderFlagDescription)
+	cmd.Flags().StringVar(
+		&rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagName,
+		rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagUsage,
+	)
 	cmd.Flags().BoolVar(&options.IncludeText, "text", false, "include extracted text (default true)")
 	cmd.Flags().StringVar(
 		&options.Extractor,

@@ -201,7 +201,7 @@ func defaultTrafilaturaOptions(pythonPath string) extract.TrafilaturaOptions {
 	return extract.TrafilaturaOptions{
 		PythonPath:     pythonPath,
 		MaxOutputBytes: 1 << 20,
-		Timeout:        2 * time.Second,
+		Timeout:        10 * time.Second,
 		Logger:         slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 }

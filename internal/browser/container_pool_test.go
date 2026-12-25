@@ -3,9 +3,12 @@ package browser
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
+	"sync"
 	"testing"
 
 	"github.com/alnah/skixx/internal/oci"
@@ -70,8 +73,8 @@ func TestContainerPoolWorkerLaunchesUsesAndClosesContainer(t *testing.T) {
 	if runtime.containerSpecs[1].Labels["skixx.role"] != "browser" {
 		t.Fatalf("browser labels = %#v", runtime.containerSpecs[1].Labels)
 	}
-	if runtime.containerSpecs[1].Image != DefaultBrowserImage {
-		t.Fatalf("browser image = %q, want default", runtime.containerSpecs[1].Image)
+	if runtime.containerSpecs[1].Image != "localhost/skixx/browser-moli:latest" {
+		t.Fatalf("browser image = %q, want Moli default", runtime.containerSpecs[1].Image)
 	}
 	if !hasSecurityOptPrefix(runtime.containerSpecs[1].SecurityOpts, "seccomp=") {
 		t.Fatalf("browser security opts = %#v", runtime.containerSpecs[1].SecurityOpts)
@@ -100,6 +103,88 @@ func TestContainerPoolDoesNotFallbackToHostWithoutRuntime(t *testing.T) {
 	_, err := pool.Acquire(context.Background())
 	if !errors.Is(err, ErrContainerLaunch) {
 		t.Fatalf("Acquire(no runtime) error = %v, want ErrContainerLaunch", err)
+	}
+}
+
+type containerGuardRecorder struct {
+	mu                 sync.Mutex
+	trackedPIDs        []int
+	untrackedPIDs      []int
+	trackedContainers  map[string]string
+	untrackedContainer []string
+}
+
+func (guard *containerGuardRecorder) TrackProcess(pid int) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	guard.trackedPIDs = append(guard.trackedPIDs, pid)
+}
+
+func (guard *containerGuardRecorder) UntrackProcess(pid int) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	guard.untrackedPIDs = append(guard.untrackedPIDs, pid)
+}
+
+func (guard *containerGuardRecorder) TrackContainer(id, runtimePath string, backend oci.Backend) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	if guard.trackedContainers == nil {
+		guard.trackedContainers = make(map[string]string)
+	}
+	guard.trackedContainers[id] = runtimePath + ":" + string(backend)
+}
+
+func (guard *containerGuardRecorder) UntrackContainer(id string) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	guard.untrackedContainer = append(guard.untrackedContainer, id)
+}
+
+func TestContainerPoolTracksAndUntracksContainersWithGuard(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	guard := &containerGuardRecorder{}
+	pool := NewPool(1,
+		WithProcessGuard(guard),
+		WithContainerPool(ContainerPoolOptions{
+			Runtime:    runtime,
+			DataRoot:   t.TempDir(),
+			Connector:  &fakeContainerConnector{connection: &fakeContainerBrowserConnection{}},
+			ProxyProbe: func(context.Context, string, int) error { return nil },
+		}),
+	)
+	worker, err := pool.Acquire(context.Background())
+	if err != nil {
+		t.Fatalf("Acquire() error = %v", err)
+	}
+	if worker == nil {
+		t.Fatal("Acquire() worker = nil")
+	}
+	guard.mu.Lock()
+	tracked := make(map[string]string, len(guard.trackedContainers))
+	maps.Copy(tracked, guard.trackedContainers)
+	guard.mu.Unlock()
+	for _, id := range []string{"container-id", "proxy-id"} {
+		if tracked[id] != "/usr/bin/podman:podman" {
+			t.Fatalf("tracked container %q = %q, want runtime path and backend", id, tracked[id])
+		}
+	}
+	if err := pool.Close(); err != nil {
+		t.Fatalf("Pool.Close() error = %v", err)
+	}
+	guard.mu.Lock()
+	untracked := append([]string(nil), guard.untrackedContainer...)
+	guard.mu.Unlock()
+	for _, id := range []string{"container-id", "proxy-id"} {
+		if !containsString(untracked, id) {
+			t.Fatalf("untracked containers = %#v, missing %q", untracked, id)
+		}
 	}
 }
 
@@ -276,14 +361,108 @@ func hasSecurityOptPrefix(options []string, prefix string) bool {
 
 var _ containerBrowserConnection = (*fakeContainerBrowserConnection)(nil)
 
-func TestContainerPoolConnectorCarriesReadOnlyPolicy(t *testing.T) {
-	connector := containerPoolConnector(poolConfig{requestPolicy: ReadOnlyRequestPolicy()})
-	rodConnector, ok := connector.(rodPersistentConnector)
-	if !ok {
-		t.Fatalf("connector = %T, want rodPersistentConnector", connector)
+type statelessOnlyContainerConnection struct {
+	closes int
+}
+
+func (connection *statelessOnlyContainerConnection) Ping(context.Context) error { return nil }
+func (connection *statelessOnlyContainerConnection) Disconnect(context.Context) error {
+	return nil
+}
+func (connection *statelessOnlyContainerConnection) Close(context.Context) error {
+	connection.closes++
+	return nil
+}
+func (connection *statelessOnlyContainerConnection) OpenStatelessPage(
+	context.Context, PageRequest,
+) (LoadedPage, error) {
+	return LoadedPage{URL: "https://example.test", HTML: "<html></html>", Status: 200}, nil
+}
+func (connection *statelessOnlyContainerConnection) CaptureScreenshot(
+	context.Context, ScreenshotRequest,
+) ([]byte, error) {
+	return []byte("PNG"), nil
+}
+
+type statelessOnlyConnector struct {
+	connection BrowserConnection
+}
+
+func (connector statelessOnlyConnector) ConnectBrowser(context.Context, string) (BrowserConnection, error) {
+	return connector.connection, nil
+}
+
+func TestContainerPoolAcceptsStatelessOnlyConnection(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
 	}
-	if rodConnector.RequestPolicy.Mode != ModeReadOnly {
-		t.Fatalf("policy mode = %q, want readonly", rodConnector.RequestPolicy.Mode)
+	connection := &statelessOnlyContainerConnection{}
+	pool := NewPool(1, WithContainerPool(ContainerPoolOptions{
+		Runtime:    runtime,
+		DataRoot:   t.TempDir(),
+		Connector:  statelessOnlyConnector{connection: connection},
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	}))
+	t.Cleanup(func() { _ = pool.Close() })
+
+	worker, err := pool.Acquire(context.Background())
+	if err != nil {
+		t.Fatalf("Acquire() error = %v, want stateless connection accepted", err)
+	}
+	if _, err := worker.OpenPage(context.Background(), PageRequest{URL: "https://example.test"}); err != nil {
+		t.Fatalf("OpenPage() error = %v", err)
+	}
+	if _, err := worker.CaptureScreenshot(
+		context.Background(), ScreenshotRequest{URL: "https://example.test"},
+	); err != nil {
+		t.Fatalf("CaptureScreenshot() error = %v", err)
+	}
+	metadata, ok := worker.(metadataWorker)
+	if !ok {
+		t.Fatal("worker does not implement metadataWorker")
+	}
+	if _, err := metadata.ResponseMetadata(
+		context.Background(), ResponseMetadataRequest{URL: "https://example.test"},
+	); !errors.Is(err, ErrCapabilityUnsupported) {
+		t.Fatalf("ResponseMetadata(unsupported) error = %v, want ErrCapabilityUnsupported", err)
+	}
+	pdf, ok := worker.(pdfWorker)
+	if !ok {
+		t.Fatal("worker does not implement pdfWorker")
+	}
+	if _, err := pdf.CapturePDF(
+		context.Background(), PDFRequest{URL: "https://example.test"},
+	); !errors.Is(err, ErrCapabilityUnsupported) {
+		t.Fatalf("CapturePDF(unsupported) error = %v, want ErrCapabilityUnsupported", err)
+	}
+	if err := pool.Close(); err != nil {
+		t.Fatalf("Pool.Close() error = %v", err)
+	}
+	if connection.closes != 1 {
+		t.Fatalf("connection closes = %d, want 1", connection.closes)
+	}
+}
+
+func TestContainerPoolConnectorCarriesReadOnlyPolicy(t *testing.T) {
+	connector := containerPoolConnector(poolConfig{
+		engine:        EngineChrome,
+		requestPolicy: ReadOnlyRequestPolicy(),
+	})
+	value := reflect.ValueOf(connector)
+	if value.Kind() == reflect.Pointer {
+		value = value.Elem()
+	}
+	policyField := value.FieldByName("RequestPolicy")
+	if !policyField.IsValid() || !policyField.CanInterface() {
+		t.Fatalf("connector = %T, missing readable RequestPolicy", connector)
+	}
+	policy, ok := policyField.Interface().(RequestPolicy)
+	if !ok || policy.Mode != ModeReadOnly {
+		t.Fatalf("connector policy = %v, want readonly", policyField.Interface())
 	}
 }
 
@@ -316,8 +495,8 @@ func TestContainerPoolIncompatibleConnectorCleansUp(t *testing.T) {
 		ProxyProbe: func(context.Context, string, int) error { return nil },
 	}))
 	t.Cleanup(func() { _ = pool.Close() })
-	if _, err := pool.Acquire(context.Background()); !errors.Is(err, ErrContainerLaunch) {
-		t.Fatalf("Acquire(incompatible connector) error = %v, want ErrContainerLaunch", err)
+	if _, err := pool.Acquire(context.Background()); !errors.Is(err, ErrCapabilityUnsupported) {
+		t.Fatalf("Acquire(incompatible connector) error = %v, want ErrCapabilityUnsupported", err)
 	}
 	if !containsString(runtime.removed, "container-id") || !containsString(runtime.removed, "proxy-id") {
 		t.Fatalf("removed = %#v, want cleanup", runtime.removed)

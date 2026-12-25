@@ -68,6 +68,7 @@ func TestReaperStopsOnlyVerifiedContainer(t *testing.T) {
 			"skixx.managed":     "true",
 			"skixx.scope":       "local",
 			"skixx.profile":     "research",
+			"skixx.engine":      string(EngineMoli),
 			"skixx.instance_id": "instance-id",
 		},
 	}}
@@ -126,6 +127,7 @@ func TestReaperNeverStopsUnlabeledContainer(t *testing.T) {
 func writeContainerState(t *testing.T, dir string) {
 	t.Helper()
 	writeTestState(t, dir, map[string]any{
+		"engine":       string(EngineMoli),
 		"profile":      "research",
 		"isolation":    string(IsolationContainer),
 		"container_id": "container-id",
@@ -194,6 +196,50 @@ func verifiedContainerLabels() map[string]string {
 		"skixx.managed":     "true",
 		"skixx.scope":       "local",
 		"skixx.profile":     "research",
+		"skixx.engine":      string(EngineMoli),
 		"skixx.instance_id": "instance-id",
+	}
+}
+
+func TestReaperSkipsContainerWithWrongOrMissingEngineLabel(t *testing.T) {
+	for _, testCase := range []struct {
+		name   string
+		engine string
+		want   string
+	}{
+		{name: "mismatched engine", engine: string(EngineChrome)},
+		{name: "missing engine", engine: ""},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			dirs := newTestStateDirs(t)
+			writeContainerState(t, dirs.Local)
+			labels := verifiedContainerLabels()
+			if testCase.engine == "" {
+				delete(labels, "skixx.engine")
+			} else {
+				labels["skixx.engine"] = testCase.engine
+			}
+			runtime := &fakeOCIRuntime{containerState: oci.ContainerState{
+				ID: "container-id", Running: true, Labels: labels,
+			}}
+			service := NewPersistentService(PersistentServiceOptions{
+				StateDirs:            dirs,
+				Runtime:              runtime,
+				Isolation:            IsolationContainer,
+				ContainerStopTimeout: time.Second,
+				Connector:            newFakePersistentConnector(nil),
+			})
+			report, err := service.ReapAll(context.Background(), ReapOptions{All: true})
+			if err != nil {
+				t.Fatalf("ReapAll() error = %v", err)
+			}
+			if len(runtime.stopped) != 0 || len(runtime.removed) != 0 {
+				t.Fatalf("engine-mismatched container touched: stopped=%#v removed=%#v", runtime.stopped, runtime.removed)
+			}
+			if report.Skipped != 1 || len(report.Decisions) == 0 ||
+				report.Decisions[0].Reason != "identity_mismatch" {
+				t.Fatalf("ReapAll() report = %#v, want identity_mismatch skip", report)
+			}
+		})
 	}
 }

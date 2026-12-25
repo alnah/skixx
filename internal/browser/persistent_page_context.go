@@ -28,7 +28,11 @@ func (service *PersistentService) listPagesForOperation(
 	connection BrowserConnection,
 	request SessionRequest,
 ) ([]PageInfo, error) {
-	pages, err := connection.ListPages(ctx, request)
+	pageConn, err := requirePageConnection(connection, service.engine)
+	if err != nil {
+		return nil, err
+	}
+	pages, err := pageConn.ListPages(ctx, request)
 	if err == nil {
 		return pages, nil
 	}
@@ -36,7 +40,7 @@ func (service *PersistentService) listPagesForOperation(
 		return nil, ctxErr
 	}
 	service.rehydratePageContexts(ctx, connection)
-	pages, err = connection.ListPages(ctx, request)
+	pages, err = pageConn.ListPages(ctx, request)
 	if err == nil {
 		return pages, nil
 	}

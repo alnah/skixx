@@ -2,6 +2,7 @@ package config
 
 // EnvironmentSettings contains non-secret settings loaded from environment variables.
 type EnvironmentSettings struct {
+	SkixxBrowserBin   string
 	RodBrowserBin     string
 	TrafilaturaPython string
 }

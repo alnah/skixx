@@ -45,6 +45,11 @@ var (
 		Type:        "string",
 		Description: browserProfileFlagUsage,
 	}
+	browserEngineFlag = FlagSpec{
+		Name:        browserEngineFlagName,
+		Type:        "string",
+		Description: browserEngineFlagUsage,
+	}
 	browserSessionFlag = FlagSpec{Name: "session", Type: "string", Description: "browser session"}
 	browserPageFlag    = FlagSpec{Name: "page", Type: "string", Description: "browser page ID"}
 	browserHostFlag    = FlagSpec{Name: "host", Type: "string", Description: "browser host:port"}
@@ -99,6 +104,19 @@ var browserA11yIDFlag = FlagSpec{
 var browserPageElementFlags = []FlagSpec{browserPageFlag, browserHostFlag, browserA11yIDFlag}
 
 var browserSpecsByID = map[CommandID]browserSpecData{
+	"browser.engines": {
+		Summary:     "List supported browser engines",
+		Description: "Report supported engines, the default engine, capabilities, limitations, and resolved host binaries.",
+		Usage:       "skixx browser engines",
+		Examples: []string{
+			"skixx browser engines",
+			"skixx browser engines --pretty",
+		},
+		Effects:      []Effect{EffectReadOnly},
+		Idempotent:   true,
+		OutputSchema: "browser_engines",
+		InputSchema:  browserInputSchema(),
+	},
 	"browser.session.start": {
 		Summary:     "Start a persistent browser",
 		Description: "Launch or reuse the persistent browser for one profile and state scope.",
@@ -508,7 +526,7 @@ func newBrowserCommandSpec(id CommandID) CommandSpec {
 		OutputKind:       OutputJSON,
 		OutputSchema:     data.OutputSchema,
 		InputSchema:      data.InputSchema,
-		Flags:            data.Flags,
+		Flags:            append(slices.Clone(data.Flags), browserEngineFlag),
 		ExitCodes:        standardExitCodes(),
 	}
 }

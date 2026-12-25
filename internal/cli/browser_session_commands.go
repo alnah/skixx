@@ -37,7 +37,7 @@ func newBrowserSessionStartCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	var profile string
-	scope := browserScopeAuto
+	scope := browserScopeLocal
 	var show bool
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:      browserSessionStartID,
@@ -46,12 +46,12 @@ func newBrowserSessionStartCommand(
 		profile: &profile,
 		scope:   func() string { return scope },
 		flags: func(cmd *cobra.Command) {
-			addBrowserScopeFlag(cmd, &scope)
+			addBrowserScopeFlagDefault(cmd, &scope, browserScopeLocal)
 			cmd.Flags().BoolVar(&show, "show", false, "show browser window")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
 			status, err := resolve().Start(ctx, browser.StartRequest{
-				Scope: scope, Profile: profile, Show: show,
+				Scope: scope, Profile: profile, Show: show, Engine: selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err
@@ -83,7 +83,9 @@ func newBrowserSessionStopCommand(
 			if interaction.DryRun {
 				return browserStatusDryRunResult(scope, profile), nil
 			}
-			status, err := resolve().Stop(ctx, browser.StopRequest{Scope: scope, Profile: profile})
+			status, err := resolve().Stop(ctx, browser.StopRequest{
+				Scope: scope, Profile: profile, Engine: selectedRequestEngine(rootOptions),
+			})
 			if err != nil {
 				return nil, err
 			}
@@ -109,7 +111,9 @@ func newBrowserSessionStatusCommand(
 			addBrowserScopeFlag(cmd, &scope)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			status, err := resolve().Status(ctx, browser.StatusRequest{Scope: scope, Profile: profile})
+			status, err := resolve().Status(ctx, browser.StatusRequest{
+				Scope: scope, Profile: profile, Engine: selectedRequestEngine(rootOptions),
+			})
 			if err != nil {
 				return nil, err
 			}
@@ -136,7 +140,7 @@ func newBrowserSessionConnectCommand(
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
 			status, err := resolve().Connect(ctx, browser.ConnectRequest{
-				Scope: scope, HostPort: args[0],
+				Scope: scope, HostPort: args[0], Engine: selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err

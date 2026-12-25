@@ -15,14 +15,23 @@ func (pool *Pool) withDomainWorker(ctx context.Context, rawURL string, use func(
 	if err != nil {
 		return err
 	}
-	defer pool.Release(worker)
-	return use(worker)
+	operationErr := use(worker)
+	if isFatalWorkerError(operationErr) {
+		pool.Discard(worker)
+		return operationErr
+	}
+	pool.Release(worker)
+	return operationErr
 }
 
 // acquireNavigationDomain validates a navigation target and reserves its domain
 // slot for the duration of one navigation-scoped operation.
 func (pool *Pool) acquireNavigationDomain(ctx context.Context, rawURL string) (func(), error) {
-	if err := ValidateNavigationURL(rawURL); err != nil {
+	if pool.config.engine == EngineObscura {
+		if err := validateObscuraNavigation(ctx, rawURL, pool.config.egressPolicy); err != nil {
+			return nil, err
+		}
+	} else if err := ValidateNavigationURL(rawURL); err != nil {
 		return nil, err
 	}
 	return pool.domains.acquire(ctx, rawURL)
@@ -35,7 +44,7 @@ func (pool *Pool) withPersistentSessionWorker(
 	use func(persistentPageWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, create, func(worker Worker) error {
-		persistentWorker, err := requirePersistentPageWorker(worker)
+		persistentWorker, err := requirePersistentPageWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -49,7 +58,7 @@ func (pool *Pool) withInteractiveSessionWorker(
 	use func(interactiveWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		interactive, err := requireInteractiveWorker(worker)
+		interactive, err := requireInteractiveWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -63,7 +72,7 @@ func (pool *Pool) withAccessibleSessionWorker(
 	use func(accessibleWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		accessible, err := requireAccessibleWorker(worker)
+		accessible, err := requireAccessibleWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -77,7 +86,7 @@ func (pool *Pool) withDownloadSessionWorker(
 	use func(downloadWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		downloads, err := requireDownloadWorker(worker)
+		downloads, err := requireDownloadWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}
@@ -91,7 +100,7 @@ func (pool *Pool) withManualChallengeSessionWorker(
 	use func(manualChallengeWorker) error,
 ) error {
 	return pool.withSessionWorker(ctx, request, false, func(worker Worker) error {
-		challenge, err := requireManualChallengeWorker(worker)
+		challenge, err := requireManualChallengeWorker(worker, pool.config.engine)
 		if err != nil {
 			return err
 		}

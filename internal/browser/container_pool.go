@@ -15,15 +15,13 @@ const containerPoolCloseTimeout = 30 * time.Second
 
 type containerBrowserConnection interface {
 	BrowserConnection
-	OpenStatelessPage(context.Context, PageRequest) (LoadedPage, error)
-	CaptureScreenshot(context.Context, ScreenshotRequest) ([]byte, error)
-	CapturePDF(context.Context, PDFRequest) ([]byte, error)
-	ResponseMetadata(context.Context, ResponseMetadataRequest) (ResponseMetadata, error)
+	StatelessConnection
 }
 
 type containerPoolWorker struct {
 	launcher    *ContainerLauncher
 	connection  containerBrowserConnection
+	engine      Engine
 	containerID string
 	stateDir    string
 
@@ -49,7 +47,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 	if err != nil {
 		return nil, err
 	}
-	dataDir := filepath.Join(stateDir, persistentChromeDirName)
+	dataDir := filepath.Join(stateDir, profileDataDirName(config.engine))
 	if mkdirErr := os.MkdirAll(dataDir, 0o700); mkdirErr != nil {
 		return nil, fmt.Errorf("create container pool data dir: %w", mkdirErr)
 	}
@@ -64,13 +62,11 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 		ProxySeccompProfile: options.ProxySeccompProfile,
 		ProxyEnv:            options.ProxyEnv,
 		ProxyProbe:          options.ProxyProbe,
+		ProcessGuard:        config.processGuard,
 	})
-	launch, err := launcher.LaunchBrowser(ctx, LaunchRequest{
-		Scope:      "local",
-		Profile:    profile,
-		InstanceID: instanceID,
-		DataDir:    dataDir,
-	})
+	launch, err := launcher.LaunchBrowser(ctx, containerPoolLaunchRequest(
+		config, profile, instanceID, dataDir,
+	))
 	if err != nil {
 		return nil, errors.Join(err, closeContainerPoolLaunch(launcher, "", stateDir))
 	}
@@ -80,10 +76,21 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 			closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir),
 		)
 	}
-	connector := containerPoolConnector(config)
+	connector := containerPoolConnector(config, launcher.takeCDPToken(launch.ContainerID))
 	connection, err := connector.ConnectBrowser(ctx, launch.DebugURL)
 	if err != nil {
 		return nil, errors.Join(err, closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir))
+	}
+	if _, capabilityErr := requireStatelessConnection(connection, config.engine); capabilityErr != nil {
+		var disconnectErr error
+		if connection != nil {
+			disconnectErr = connection.Disconnect(context.Background())
+		}
+		return nil, errors.Join(
+			capabilityErr,
+			disconnectErr,
+			closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir),
+		)
 	}
 	containerConnection, ok := connection.(containerBrowserConnection)
 	if !ok {
@@ -92,7 +99,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 			disconnectErr = connection.Disconnect(context.Background())
 		}
 		return nil, errors.Join(
-			fmt.Errorf("%w: connector returned incompatible connection", ErrContainerLaunch),
+			connectionCapabilityError(config.engine, CapabilityStatelessPage, "stateless pages"),
 			disconnectErr,
 			closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir),
 		)
@@ -103,16 +110,57 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 	return &containerPoolWorker{
 		launcher:    launcher,
 		connection:  containerConnection,
+		engine:      config.engine,
 		containerID: launch.ContainerID,
 		stateDir:    stateDir,
 	}, nil
 }
 
-func containerPoolConnector(config poolConfig) PersistentConnector {
+func containerPoolLaunchRequest(
+	config poolConfig,
+	profile string,
+	instanceID string,
+	dataDir string,
+) LaunchRequest {
+	return LaunchRequest{
+		Scope:               "local",
+		Profile:             profile,
+		Engine:              normalizedProfileEngine(config.engine),
+		InstanceID:          instanceID,
+		DataDir:             dataDir,
+		AllowPrivateNetwork: config.egressPolicy != nil && config.egressPolicy.AllowsPrivateNetwork(),
+	}
+}
+
+func containerPoolConnector(config poolConfig, tokens ...string) PersistentConnector {
 	if config.containerPool != nil && config.containerPool.Connector != nil {
 		return config.containerPool.Connector
 	}
-	return rodPersistentConnector{RequestPolicy: config.requestPolicy}
+	switch normalizedProfileEngine(config.engine) {
+	case EngineMoli:
+		return moliPersistentConnector{
+			RequestPolicy: config.requestPolicy,
+			EgressPolicy:  config.egressPolicy,
+			Blocked:       config.blockedResources,
+		}
+	case EngineObscura:
+		token := ""
+		if len(tokens) > 0 {
+			token = tokens[0]
+		}
+		return obscuraWorkerConnector{
+			RequestPolicy: config.requestPolicy,
+			EgressPolicy:  config.egressPolicy,
+			Blocked:       config.blockedResources,
+			AuthToken:     token,
+		}
+	default:
+		return chromePersistentConnector{
+			RequestPolicy: config.requestPolicy,
+			EgressPolicy:  config.egressPolicy,
+			Blocked:       config.blockedResources,
+		}
+	}
 }
 
 func containerPoolStateDir(root string, profile string) (string, error) {
@@ -157,14 +205,22 @@ func (worker *containerPoolWorker) CaptureScreenshot(ctx context.Context, reques
 }
 
 func (worker *containerPoolWorker) CapturePDF(ctx context.Context, request PDFRequest) ([]byte, error) {
-	return worker.connection.CapturePDF(ctx, request)
+	pdf, err := requirePDFConnection(worker.connection, worker.engine)
+	if err != nil {
+		return nil, err
+	}
+	return pdf.CapturePDF(ctx, request)
 }
 
 func (worker *containerPoolWorker) ResponseMetadata(
 	ctx context.Context,
 	request ResponseMetadataRequest,
 ) (ResponseMetadata, error) {
-	return worker.connection.ResponseMetadata(ctx, request)
+	metadata, err := requireMetadataConnection(worker.connection, worker.engine)
+	if err != nil {
+		return ResponseMetadata{}, err
+	}
+	return metadata.ResponseMetadata(ctx, request)
 }
 
 func (worker *containerPoolWorker) Close() error {

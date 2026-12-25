@@ -189,8 +189,8 @@ func TestReapClosesIdleOwnedBrowser(t *testing.T) {
 	browser := newLifecycleBrowser()
 	stateDirs := newTestStateDirs(t)
 	launcher := &fakePersistentLauncher{result: LaunchResult{
-		DebugURL:  "ws://lifecycle",
-		ChromePID: 4242,
+		DebugURL:   "ws://lifecycle",
+		BrowserPID: 4242,
 	}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{
 		"ws://lifecycle": browser.fakePersistentBrowser,
@@ -309,8 +309,8 @@ func TestActiveBrowsersTracksStartedAndStoppedScopes(t *testing.T) {
 	browser := newLifecycleBrowser()
 	stateDirs := newTestStateDirs(t)
 	launcher := &fakePersistentLauncher{result: LaunchResult{
-		DebugURL:  "ws://lifecycle",
-		ChromePID: 4242,
+		DebugURL:   "ws://lifecycle",
+		BrowserPID: 4242,
 	}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{
 		"ws://lifecycle": browser.fakePersistentBrowser,

@@ -27,8 +27,8 @@ func TestManagerDefaultsAndNormalization(t *testing.T) {
 	if manager.options.Isolation != IsolationContainer {
 		t.Fatalf("NewManager(default) isolation = %q, want container", manager.options.Isolation)
 	}
-	if manager.options.Image != DefaultBrowserImage {
-		t.Fatalf("NewManager(default) image = %q, want %q", manager.options.Image, DefaultBrowserImage)
+	if manager.options.Image != "" {
+		t.Fatalf("NewManager(default) image = %q, want engine-resolved default", manager.options.Image)
 	}
 	if key := normalizeInstanceKey(InstanceKey{Scope: "auto"}); key.Scope != "local" || key.Profile != "default" {
 		t.Fatalf("normalizeInstanceKey(auto) = %#v, want local/default", key)
@@ -79,7 +79,9 @@ func TestManagerReportsMigrationLaunchAndListErrors(t *testing.T) {
 				Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://research": browser}),
 			},
 		})
-		if _, err := manager.Ensure(ctx, InstanceKey{Scope: "local", Profile: "research"}); err != nil {
+		if _, err := manager.Ensure(ctx, InstanceKey{
+			Scope: "local", Profile: "research", Engine: EngineChrome,
+		}); err != nil {
 			t.Fatalf("Ensure(list error fixture) error = %v", err)
 		}
 		instances, err := manager.List(ctx, "auto")
@@ -89,7 +91,8 @@ func TestManagerReportsMigrationLaunchAndListErrors(t *testing.T) {
 		if manager.ActiveBrowsers() != 1 {
 			t.Fatalf("ActiveBrowsers() = %d, want 1", manager.ActiveBrowsers())
 		}
-		profileState := filepath.Join(dirs.Local, profileRootName, ProfileHash("research"), persistentStateFileName)
+		profileDir := filepath.Join(dirs.Local, profileRootName, ProfileHash("research"), string(EngineChrome))
+		profileState := filepath.Join(profileDir, persistentStateFileName)
 		if err := os.WriteFile(profileState, []byte("{"), 0o600); err != nil {
 			t.Fatalf("corrupt profile state: %v", err)
 		}
@@ -110,7 +113,10 @@ func TestManagerReusesAndLocatesProfileServices(t *testing.T) {
 	if err := manager.Stop(context.Background(), InstanceKey{Scope: "local", Profile: "missing"}); err != nil {
 		t.Fatalf("Stop(untracked) error = %v, want nil", err)
 	}
-	globalDirs := ProfileStateDirs(dirs, "global-profile")
+	globalDirs, err := ProfileStateDirs(dirs, "global-profile", EngineMoli)
+	if err != nil {
+		t.Fatalf("ProfileStateDirs(global-profile) error = %v", err)
+	}
 	writeTestState(t, globalDirs.Global, map[string]any{"debug_url": "ws://global"})
 	service := manager.ServiceForProfile("global-profile")
 	if service == nil {

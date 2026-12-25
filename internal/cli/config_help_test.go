@@ -21,6 +21,10 @@ func TestHelpConfigDocumentsConfigFileFormat(t *testing.T) {
 	for _, want := range []string{
 		"--config",
 		"json",
+		"browser.engine",
+		"moli",
+		"obscura",
+		"chrome",
 		"browser.mode",
 		"readonly",
 		"interactive",

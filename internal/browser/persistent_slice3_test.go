@@ -22,7 +22,7 @@ func TestPersistentServiceStatusUsesCachedConnectionAndPings(t *testing.T) {
 	})
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
-		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}},
+		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}},
 		Connector: connector,
 	})
 
@@ -38,8 +38,8 @@ func TestPersistentServiceStatusUsesCachedConnectionAndPings(t *testing.T) {
 	if status.Status != "running" {
 		t.Fatalf("Status() = %#v, want running", status)
 	}
-	if persistentBrowser.pings != 1 {
-		t.Fatalf("Ping calls = %d, want 1", persistentBrowser.pings)
+	if persistentBrowser.pings != 2 {
+		t.Fatalf("Ping calls = %d, want 2", persistentBrowser.pings)
 	}
 	if len(connector.connected) != connected {
 		t.Fatalf("connector calls = %d, want %d cached calls", len(connector.connected), connected)
@@ -175,8 +175,9 @@ func TestPersistentServiceStartTerminatesStaleOwnedBeforeLaunch(t *testing.T) {
 	connector.failures["ws://old"] = errors.New("connection refused")
 	terminatedPID := 0
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
-		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", ChromePID: 5252}},
+		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", BrowserPID: 5252}},
 		Connector: connector,
 		TerminateProcess: func(pid int) error {
 			terminatedPID = pid
@@ -214,8 +215,9 @@ func TestPersistentServiceStartClosesNewBrowserOnStateSaveFailure(t *testing.T) 
 
 	newBrowser := newFakePersistentBrowser()
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
-		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", ChromePID: 5252}},
+		Launcher:  &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://new", BrowserPID: 5252}},
 		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{
 			"ws://new": newBrowser,
 		}),
@@ -354,5 +356,63 @@ func TestDefaultStateDirsExposesUsableRoots(t *testing.T) {
 	dirs := DefaultStateDirs()
 	if dirs.Local == "" || dirs.Global == "" {
 		t.Fatalf("DefaultStateDirs() = %#v, want local and global roots", dirs)
+	}
+}
+
+func TestPersistentServiceStopTerminatesOwnedAfterCloseSuccess(t *testing.T) {
+	ctx := context.Background()
+	stateDirs := newTestStateDirs(t)
+	persistentBrowser := newFakePersistentBrowser()
+	terminated := 0
+	service := NewPersistentService(PersistentServiceOptions{
+		StateDirs: stateDirs,
+		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{
+			"ws://owned": persistentBrowser,
+		}),
+		TerminateProcess: func(pid int) error {
+			terminated = pid
+			return nil
+		},
+	})
+	writeTestState(t, stateDirs.Local, map[string]any{
+		"debug_url":   "ws://owned",
+		"browser_pid": 4242,
+		"owned":       true,
+	})
+	service.cacheConnection("local", "ws://owned", persistentBrowser)
+	if _, err := service.Stop(ctx, StopRequest{Scope: "local"}); err != nil {
+		t.Fatalf("Stop() error = %v", err)
+	}
+	if terminated != 4242 {
+		t.Fatalf("terminate pid = %d, want 4242 after successful CDP close", terminated)
+	}
+}
+
+func TestPersistentServiceShutdownTerminatesOwnedAfterCloseSuccess(t *testing.T) {
+	ctx := context.Background()
+	stateDirs := newTestStateDirs(t)
+	persistentBrowser := newFakePersistentBrowser()
+	terminated := 0
+	service := NewPersistentService(PersistentServiceOptions{
+		StateDirs: stateDirs,
+		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{
+			"ws://owned": persistentBrowser,
+		}),
+		TerminateProcess: func(pid int) error {
+			terminated = pid
+			return nil
+		},
+	})
+	writeTestState(t, stateDirs.Local, map[string]any{
+		"debug_url":   "ws://owned",
+		"browser_pid": 4242,
+		"owned":       true,
+	})
+	service.cacheConnection("local", "ws://owned", persistentBrowser)
+	if err := service.Shutdown(ctx); err != nil {
+		t.Fatalf("Shutdown() error = %v", err)
+	}
+	if terminated != 4242 {
+		t.Fatalf("terminate pid = %d, want 4242", terminated)
 	}
 }

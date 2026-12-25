@@ -41,12 +41,18 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
+			explicitPath := ""
+			if strings.TrimSpace(rootOptions.Runtime.BrowserEngine) == rootOptions.configuredBrowserEngine() {
+				explicitPath = rootOptions.Runtime.BrowserBin
+			}
 			doctorOptions := tools.DoctorOptions{
 				ToolsDir:                   options.ToolsDir,
 				RequiredTesseractLanguages: []string{"eng", "fra"},
 				OnlyTools:                  selectedTools,
 				Platform:                   tools.Platform{OS: runtime.GOOS},
 				Browser: tools.BrowserDoctorOptions{
+					Engine:                   rootOptions.Runtime.BrowserEngine,
+					ExplicitPath:             explicitPath,
 					SearchCommonInstallPaths: true,
 				},
 			}
@@ -67,6 +73,12 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 	}
 	checkCmd.Flags().StringVar(&options.ToolsDir, "tools-dir", "", "directory containing user-local tool binaries")
 	checkCmd.Flags().StringArrayVar(&options.Tools, "tool", nil, "external tool to check; repeat for several tools")
+	checkCmd.Flags().StringVar(
+		&rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagName,
+		rootOptions.Runtime.BrowserEngine,
+		browserEngineFlagUsage,
+	)
 	attachCommandSpec(catalog, checkCmd, newToolsCheckCommandSpec())
 
 	toolsCmd.AddCommand(checkCmd)
@@ -143,6 +155,7 @@ func newToolsCheckCommandSpec() CommandSpec {
 		Flags: []FlagSpec{
 			{Name: "tools-dir", Type: "string", Description: "directory containing user-local tool binaries"},
 			{Name: "tool", Type: "stringArray", Description: "external tool to check; repeat for several tools"},
+			{Name: browserEngineFlagName, Type: "string", Description: browserEngineFlagUsage},
 		},
 		ExitCodes: standardExitCodes(),
 	}

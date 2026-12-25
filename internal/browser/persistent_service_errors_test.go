@@ -240,10 +240,8 @@ func TestPersistentServiceDownloadReportsUnsupportedAndWriteErrors(t *testing.T)
 	}
 
 	service.cacheConnection("local", "ws://fake", browserConnectionWithoutDownload{BrowserConnection: browser})
-	if _, err := service.Download(ctx, request); err == nil ||
-		err.Error() != "persistent browser does not support downloads" {
-		t.Fatalf("Download(unsupported connection) error = %v, want unsupported download", err)
-	}
+	_, unsupportedErr := service.Download(ctx, request)
+	assertCapabilityError(t, unsupportedErr, EngineChrome, CapabilityDownload)
 	service.cacheConnection("local", "ws://fake", browser)
 
 	browser.hasDownloadResult = true
@@ -347,6 +345,7 @@ func newCachedFakePersistentService(t *testing.T) (*PersistentService, *fakePers
 		{ID: "page-2", URL: "https://example.test/two"},
 	}
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
 		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://fake": browser}),
 		Clock:     fixedPersistentClock,
@@ -358,4 +357,125 @@ func newCachedFakePersistentService(t *testing.T) (*PersistentService, *fakePers
 	})
 	service.cacheConnection("local", "ws://fake", browser)
 	return service, browser
+}
+
+type lifecycleOnlyConnection struct{}
+
+func (lifecycleOnlyConnection) Ping(context.Context) error       { return nil }
+func (lifecycleOnlyConnection) Close(context.Context) error      { return nil }
+func (lifecycleOnlyConnection) Disconnect(context.Context) error { return nil }
+
+type pageOnlyConnection struct {
+	pages []PageInfo
+}
+
+func (connection pageOnlyConnection) Ping(context.Context) error       { return nil }
+func (connection pageOnlyConnection) Close(context.Context) error      { return nil }
+func (connection pageOnlyConnection) Disconnect(context.Context) error { return nil }
+func (connection pageOnlyConnection) OpenPage(context.Context, OpenPageRequest) (PageInfo, error) {
+	return PageInfo{}, nil
+}
+func (connection pageOnlyConnection) ListPages(context.Context, SessionRequest) ([]PageInfo, error) {
+	return connection.pages, nil
+}
+func (connection pageOnlyConnection) SwitchPage(context.Context, PageSelection) (PageInfo, error) {
+	return PageInfo{}, nil
+}
+func (connection pageOnlyConnection) ClosePage(context.Context, PageSelection) error { return nil }
+
+type staticConnectionConnector struct {
+	connection BrowserConnection
+}
+
+func (connector staticConnectionConnector) ConnectBrowser(context.Context, string) (BrowserConnection, error) {
+	return connector.connection, nil
+}
+
+func newCapabilityService(t *testing.T, engine Engine, connection BrowserConnection) *PersistentService {
+	t.Helper()
+	stateDirs := newTestStateDirs(t)
+	writeTestState(t, stateDirs.Local, map[string]any{
+		"engine":         string(engine),
+		"debug_url":      "ws://capabilities",
+		"owned":          false,
+		"active_page_id": "page-1",
+	})
+	return NewPersistentService(PersistentServiceOptions{
+		Engine:    engine,
+		StateDirs: stateDirs,
+		Connector: staticConnectionConnector{connection: connection},
+		Policy:    InteractiveRequestPolicy(),
+	})
+}
+
+func assertCapabilityError(t *testing.T, err error, engine Engine, capability Capability) {
+	t.Helper()
+	if !errors.Is(err, ErrCapabilityUnsupported) {
+		t.Fatalf("error = %v, want ErrCapabilityUnsupported", err)
+	}
+	var capabilityErr *CapabilityUnsupportedError
+	if !errors.As(err, &capabilityErr) {
+		t.Fatalf("error type = %T, want *CapabilityUnsupportedError", err)
+	}
+	if capabilityErr.Engine != engine || capabilityErr.Capability != capability {
+		t.Fatalf("capability error = %#v, want engine %q capability %q", capabilityErr, engine, capability)
+	}
+	if !strings.Contains(err.Error(), string(engine)) || !strings.Contains(err.Error(), string(capability)) {
+		t.Fatalf("capability error = %q, want engine and capability", err)
+	}
+}
+
+func TestPersistentServiceReportsMissingConnectionCapabilities(t *testing.T) {
+	ctx := context.Background()
+	service := newCapabilityService(t, EngineObscura, lifecycleOnlyConnection{})
+
+	_, err := service.ListPages(ctx, SessionRequest{ProfileName: "research", SessionName: "live"})
+	assertCapabilityError(t, err, EngineObscura, CapabilityPersistentPages)
+	_, err = service.OpenPage(ctx, OpenPageRequest{
+		ProfileName: "research", SessionName: "live", URL: "https://example.test",
+	})
+	assertCapabilityError(t, err, EngineObscura, CapabilityPersistentPages)
+	err = service.Click(ctx, InteractionRequest{ProfileName: "research", SessionName: "live", Selector: "button"})
+	assertCapabilityError(t, err, EngineObscura, CapabilityInteraction)
+	err = service.Input(ctx, InputRequest{
+		ProfileName: "research", SessionName: "live", Selector: "input", Text: "query",
+	})
+	assertCapabilityError(t, err, EngineObscura, CapabilityInteraction)
+	err = service.Wait(ctx, WaitRequest{ProfileName: "research", SessionName: "live", Selector: "main"})
+	assertCapabilityError(t, err, EngineObscura, CapabilityInteraction)
+	_, err = service.Download(ctx, DownloadRequest{
+		ProfileName: "research", SessionName: "live", Selector: "a", Path: filepath.Join(t.TempDir(), "file.bin"),
+	})
+	assertCapabilityError(t, err, EngineObscura, CapabilityDownload)
+}
+
+func TestPersistentServiceReportsMissingCurrentAndInspectionCapabilities(t *testing.T) {
+	ctx := context.Background()
+	connection := pageOnlyConnection{pages: []PageInfo{
+		{ID: "page-1", URL: "https://example.test", Active: true},
+	}}
+	service := newCapabilityService(t, EngineMoli, connection)
+
+	_, err := service.AccessibilityTree(ctx, AccessibilityRequest{
+		ProfileName: "research", SessionName: "live", PageID: "page-1",
+	})
+	assertCapabilityError(t, err, EngineMoli, CapabilityAccessibility)
+	_, err = service.DetectManualChallenge(ctx, ManualChallengeRequest{
+		ProfileName: "research", SessionName: "live", PageID: "page-1",
+	})
+	assertCapabilityError(t, err, EngineMoli, CapabilityManualChallenge)
+	err = service.Screenshot(ctx, ScreenshotRequest{
+		Path:        filepath.Join(t.TempDir(), "shot.png"),
+		ProfileName: "research", SessionName: "live", PageID: "page-1",
+	})
+	assertCapabilityError(t, err, EngineMoli, CapabilityCurrentCapture)
+	err = service.PDF(ctx, PDFRequest{
+		Path:        filepath.Join(t.TempDir(), "page.pdf"),
+		ProfileName: "research", SessionName: "live", PageID: "page-1",
+	})
+	assertCapabilityError(t, err, EngineMoli, CapabilityCurrentCapture)
+	_, err = service.ResponseMetadata(ctx, ResponseMetadataRequest{
+		ProfileName: "research", SessionName: "live", PageID: "page-1",
+	})
+	assertCapabilityError(t, err, EngineMoli, CapabilityCurrentCapture)
 }

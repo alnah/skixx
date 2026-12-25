@@ -3,26 +3,13 @@ package browser
 import (
 	"context"
 	"fmt"
-	"time"
 )
-
-// interactionLookupTimeout bounds one click or input selector lookup so a
-// missing selector fails fast with a named error instead of consuming the
-// caller deadline. Waits use the caller context instead: their contract is to
-// wait until the caller deadline.
-const interactionLookupTimeout = 2 * time.Second
 
 // Expected element states named by interaction failures.
 const (
 	stateInteractable = "interactable"
 	stateWritable     = "writable"
 )
-
-// lookupContext bounds one click or input selector lookup under the caller
-// context. Waits must not use it.
-func lookupContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(ctx, interactionLookupTimeout)
-}
 
 // newSelectorNotFoundError reports a selector that never matched within the
 // bounded action lookup. A canceled or expired caller context wins over the

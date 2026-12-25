@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 
 	"github.com/alnah/skixx/internal/oci"
@@ -22,8 +21,10 @@ type ManagerOptions struct {
 	ProxyNetworkName    string
 	ProxySeccompProfile string
 	ProxyEnv            map[string]string
+	BrowserBinForEngine func(Engine) string
 	ServiceOptions      PersistentServiceOptions
 	ServiceFactory      func(PersistentServiceOptions) *PersistentService
+	ProcessGuard        ProcessGuard
 }
 
 // ProfileManager owns one PersistentService and state directory per profile.
@@ -44,9 +45,6 @@ func NewManager(options ManagerOptions) *ProfileManager {
 	if options.Isolation == "" {
 		options.Isolation = IsolationContainer
 	}
-	if options.Isolation == IsolationContainer && strings.TrimSpace(options.Image) == "" {
-		options.Image = DefaultBrowserImage
-	}
 	return &ProfileManager{
 		stateDirs: options.StateDirs,
 		options:   options,
@@ -57,12 +55,18 @@ func NewManager(options ManagerOptions) *ProfileManager {
 // Ensure starts or reuses the browser for key.
 func (manager *ProfileManager) Ensure(ctx context.Context, key InstanceKey) (Instance, error) {
 	key = normalizeInstanceKey(key)
+	if _, err := ProfileStateDirs(manager.stateDirs, key.Profile, key.Engine); err != nil {
+		return Instance{}, err
+	}
 	manager.mu.Lock()
 	defer manager.mu.Unlock()
 	if err := manager.migrateLocked(); err != nil {
 		return Instance{}, err
 	}
 	service := manager.serviceLocked(key)
+	if service == nil {
+		return Instance{}, ErrEngineUnavailable
+	}
 	status, err := service.Start(ctx, StartRequest{Scope: key.Scope, Profile: key.Profile})
 	if err != nil {
 		return Instance{}, err
@@ -79,7 +83,7 @@ func (manager *ProfileManager) Stop(ctx context.Context, key InstanceKey) error 
 	if service == nil {
 		return nil
 	}
-	_, err := service.Stop(ctx, StopRequest(key))
+	_, err := service.Stop(ctx, StopRequest{Scope: key.Scope, Profile: key.Profile})
 	if err == nil {
 		delete(manager.services, key)
 	}
@@ -99,7 +103,7 @@ func (manager *ProfileManager) List(ctx context.Context, scope string) ([]Instan
 		if key.Scope != scope {
 			continue
 		}
-		status, err := service.Status(ctx, StatusRequest(key))
+		status, err := service.Status(ctx, StatusRequest{Scope: key.Scope, Profile: key.Profile})
 		if err != nil {
 			return nil, err
 		}
@@ -109,24 +113,31 @@ func (manager *ProfileManager) List(ctx context.Context, scope string) ([]Instan
 }
 
 // ServiceForProfile returns the service for an existing profile or creates one.
-func (manager *ProfileManager) ServiceForProfile(profile string) *PersistentService {
+func (manager *ProfileManager) ServiceForProfile(profile string, engines ...Engine) *PersistentService {
 	profile = normalizedBrowserProfile(profile)
+	engine := DefaultEngine
+	if len(engines) > 0 {
+		engine = normalizedProfileEngine(engines[0])
+	}
 	manager.mu.Lock()
 	defer manager.mu.Unlock()
 	if err := manager.migrateLocked(); err != nil {
 		return nil
 	}
 	for key, service := range manager.services {
-		if key.Profile == profile {
+		if key.Profile == profile && key.Engine == engine {
 			return service
 		}
 	}
+	dirs, err := ProfileStateDirs(manager.stateDirs, profile, engine)
+	if err != nil {
+		return nil
+	}
 	scope := "local"
-	dirs := ProfileStateDirs(manager.stateDirs, profile)
 	if !stateFileExists(dirs.Local) && stateFileExists(dirs.Global) {
 		scope = "global"
 	}
-	return manager.serviceLocked(InstanceKey{Scope: scope, Profile: profile})
+	return manager.serviceLocked(InstanceKey{Scope: scope, Profile: profile, Engine: engine})
 }
 
 // ActiveBrowsers returns the number of tracked profile browsers.
@@ -169,10 +180,19 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 	if service := manager.services[key]; service != nil {
 		return service
 	}
+	dirs, err := ProfileStateDirs(manager.stateDirs, key.Profile, key.Engine)
+	if err != nil {
+		return nil
+	}
 	options := manager.options.ServiceOptions
-	options.StateDirs = ProfileStateDirs(manager.stateDirs, key.Profile)
+	options.Engine = key.Engine
+	options.StateDirs = dirs
+	if manager.options.BrowserBinForEngine != nil {
+		options.BrowserBin = manager.options.BrowserBinForEngine(key.Engine)
+	}
 	options.Runtime = manager.options.Runtime
 	options.Isolation = manager.options.Isolation
+	options.ProcessGuard = manager.options.ProcessGuard
 	if manager.options.Isolation == IsolationContainer && options.Launcher == nil {
 		options.Launcher = NewContainerLauncher(ContainerLauncherOptions{
 			Runtime:             manager.options.Runtime,
@@ -183,6 +203,7 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 			ProxyNetworkName:    manager.options.ProxyNetworkName,
 			ProxySeccompProfile: manager.options.ProxySeccompProfile,
 			ProxyEnv:            manager.options.ProxyEnv,
+			ProcessGuard:        manager.options.ProcessGuard,
 		})
 	}
 	var service *PersistentService
@@ -190,6 +211,9 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 		service = manager.options.ServiceFactory(options)
 	} else {
 		service = NewPersistentService(options)
+	}
+	if service == nil {
+		return nil
 	}
 	manager.services[key] = service
 	return service
@@ -220,5 +244,9 @@ func normalizeInstanceKey(key InstanceKey) InstanceKey {
 	if scope == "auto" {
 		scope = "local"
 	}
-	return InstanceKey{Scope: scope, Profile: normalizedBrowserProfile(key.Profile)}
+	return InstanceKey{
+		Scope:   scope,
+		Profile: normalizedBrowserProfile(key.Profile),
+		Engine:  normalizedProfileEngine(key.Engine),
+	}
 }

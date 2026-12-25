@@ -34,8 +34,10 @@ type Server struct {
 	clock             func() time.Time
 	lifecycle         browser.LifecycleOptions
 	logger            *slog.Logger
-	pool              *browser.Pool
+	pools             map[browser.Engine]*browser.Pool
 	browserBin        string
+	browserEngine     string
+	browserMode       string
 	browserImage      string
 	browserSeccomp    string
 	browserIsolation  browser.Isolation
@@ -43,12 +45,12 @@ type Server struct {
 	audit             audit.Recorder
 	proxyEnv          map[string]string
 	runtime           oci.Runtime
+	processGuard      browser.ProcessGuard
 	newBrowserService BrowserServiceFactory
 	newProfileManager func(browser.ManagerOptions) *browser.ProfileManager
 	handlers          map[string]methodHandler
 
 	browserMu sync.Mutex
-	browsers  map[browserServiceKey]*browser.PersistentService
 	managers  map[browserServiceKey]*browser.ProfileManager
 	lastReap  map[browserServiceKey]time.Time
 
@@ -98,7 +100,17 @@ func NewServer(options ServerOptions) *Server {
 			return browser.NewPersistentService(options)
 		}
 	}
+	browserMode := normalizedBrowserMode(options.BrowserMode)
+	if options.Policy.Mode != "" {
+		browserMode = string(options.Policy.Mode)
+	}
 	callCtx, cancelCalls := context.WithCancel(context.Background())
+	pools := make(map[browser.Engine]*browser.Pool, len(options.Pools)+1)
+	for engine, pool := range options.Pools {
+		if pool != nil {
+			pools[engine] = pool
+		}
+	}
 	server := &Server{
 		version:           options.Version,
 		token:             options.Token,
@@ -106,8 +118,10 @@ func NewServer(options ServerOptions) *Server {
 		clock:             clock,
 		lifecycle:         options.Lifecycle,
 		logger:            logger,
-		pool:              options.Pool,
+		pools:             pools,
 		browserBin:        options.BrowserBin,
+		browserEngine:     options.BrowserEngine,
+		browserMode:       browserMode,
 		browserImage:      options.BrowserImage,
 		browserSeccomp:    options.BrowserSeccompProfile,
 		browserIsolation:  isolation,
@@ -115,9 +129,9 @@ func NewServer(options ServerOptions) *Server {
 		audit:             options.Audit,
 		proxyEnv:          options.ProxyEnv,
 		runtime:           options.Runtime,
+		processGuard:      options.ProcessGuard,
 		newBrowserService: factory,
 		newProfileManager: options.ManagerFactory,
-		browsers:          make(map[browserServiceKey]*browser.PersistentService),
 		managers:          make(map[browserServiceKey]*browser.ProfileManager),
 		lastReap:          make(map[browserServiceKey]time.Time),
 		approvalSeen:      make(map[string]time.Time),
@@ -126,6 +140,9 @@ func NewServer(options ServerOptions) *Server {
 		callCtx:           callCtx,
 		cancelCalls:       cancelCalls,
 		shutdownCh:        make(chan struct{}),
+	}
+	if options.Pool != nil {
+		server.pools[server.browserEngineOrDefault()] = options.Pool
 	}
 	if server.newProfileManager == nil {
 		server.newProfileManager = browser.NewManager
@@ -304,15 +321,21 @@ func (server *Server) handleFetchRendered(
 	if strings.TrimSpace(params.URL) == "" {
 		return nil, fmt.Errorf("%w: url is required", errInvalidParams)
 	}
-	if server.pool == nil {
-		return nil, errors.New("browser pool unavailable")
+	engine, err := server.resolveBrowserEngine(params.Engine)
+	if err != nil {
+		return nil, err
+	}
+	pool, err := server.poolFor(engine)
+	if err != nil {
+		return nil, err
 	}
 
-	page, err := server.pool.FetchRenderedPage(ctx, browser.PageRequest{
+	page, err := pool.FetchRenderedPage(ctx, browser.PageRequest{
 		URL:       params.URL,
 		MaxBytes:  params.MaxBytes,
 		Headers:   params.Headers,
 		UserAgent: params.UserAgent,
+		Engine:    engine,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("fetch rendered page: %w", err)
@@ -342,6 +365,7 @@ func (server *Server) healthWithContext(ctx context.Context) Health {
 		StartedAt:      server.startedAt,
 		ActiveBrowsers: server.activeBrowsers(),
 		Metrics:        server.metrics.Snapshot(),
+		BrowserMode:    server.browserMode,
 		Browser:        &readiness,
 	}
 }

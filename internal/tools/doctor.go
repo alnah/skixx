@@ -23,13 +23,14 @@ const (
 	doctorProbeConcurrency = 4
 )
 
-// BrowserLauncher verifies a resolved browser executable without exposing Rod internals.
+// BrowserLauncher verifies a resolved browser executable without exposing CDP internals.
 type BrowserLauncher interface {
 	Launch(ctx context.Context, path string) error
 }
 
 // BrowserDoctorOptions configures Chromium/browser checks.
 type BrowserDoctorOptions struct {
+	Engine                   string
 	ExplicitPath             string
 	DeepLaunch               bool
 	Launcher                 BrowserLauncher
@@ -89,7 +90,7 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 		})
 	}
 
-	if includesTool(ToolChromium) {
+	if includesTool(ToolBrowser) {
 		probes = append(probes, func(ctx context.Context) ToolStatus {
 			return checkBrowser(ctx, options.Browser, browserDiscoveryPlatform, platform, runner, cache)
 		})
@@ -215,7 +216,7 @@ func checkTool(
 		ToolsDir: toolsDir,
 	})
 	if err != nil {
-		return missingStatus(spec.name, installHints(spec.name, platform, nil))
+		return missingStatus(spec.name, installHints(spec.name, platform, "", nil))
 	}
 
 	status := okStatus(resolved)
@@ -263,7 +264,7 @@ func checkTesseractLanguages(
 	status.Status = StatusWarning
 	status.Warnings = append(status.Warnings, content.Warning("tesseract_language_missing"))
 	status.MissingLanguages = missing
-	status.InstallHints = installHints(ToolTesseract, platform, missing)
+	status.InstallHints = installHints(ToolTesseract, platform, "", missing)
 	return status
 }
 

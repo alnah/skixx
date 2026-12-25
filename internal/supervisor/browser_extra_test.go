@@ -23,7 +23,7 @@ func TestServerBrowserConnectRoundTrip(t *testing.T) {
 		"ws://owned":    ownedBrowser,
 		"ws://external": externalBrowser,
 	})
-	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		PersistentServiceFactory: newBrowserTestFactory(launcher, connector, nil),
 	})

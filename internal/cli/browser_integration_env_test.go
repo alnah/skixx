@@ -16,8 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ysmood/leakless"
-
+	"github.com/alnah/skixx/internal/browser"
 	"github.com/alnah/skixx/internal/supervisor"
 	"github.com/alnah/skixx/internal/tools"
 )
@@ -60,7 +59,7 @@ type browserCLIProcess struct {
 
 type browserStateFile struct {
 	DebugURL     string `json:"debug_url"`
-	ChromePID    int    `json:"chrome_pid"`
+	BrowserPID   int    `json:"browser_pid"`
 	Owned        bool   `json:"owned"`
 	DataDir      string `json:"data_dir"`
 	ActivePageID string `json:"active_page_id"`
@@ -90,10 +89,6 @@ type daemonStatusEnvelope struct {
 func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 	t.Helper()
 
-	if !leakless.Support() {
-		t.Skipf("real browser integration requires leakless support on %s/%s", runtime.GOOS, runtime.GOARCH)
-	}
-
 	home := mustMkdirTemp(t)
 	if runtime.GOOS == "windows" {
 		// Chrome resolves its profile from USERPROFILE on Windows.
@@ -117,7 +112,7 @@ func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 	}
 
 	configPath := filepath.Join(work, "skixx.json")
-	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host"}}`), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host","engine":"chrome"}}`), 0o600); err != nil {
 		t.Fatalf("write host isolation config: %v", err)
 	}
 	env := &browserIntegrationEnv{
@@ -179,7 +174,7 @@ func (env *browserIntegrationEnv) requireBrowser(t *testing.T) {
 		t.Skipf("browser unavailable: %v", err)
 	}
 	env.BrowserBin = resolved.Path
-	env.env = setEnv(env.env, "ROD_BROWSER_BIN", resolved.Path)
+	env.env = setEnv(env.env, "SKIXX_BROWSER_BIN", resolved.Path)
 }
 
 func (env *browserIntegrationEnv) command(t *testing.T, args ...string) *exec.Cmd {
@@ -309,26 +304,34 @@ func (env *browserIntegrationEnv) cleanupProcesses(t *testing.T) {
 	}
 
 	state, err := readBrowserState(env.localStatePath())
-	if err != nil || !state.Owned || state.ChromePID <= 0 {
+	if err != nil || !state.Owned || state.BrowserPID <= 0 {
 		return
 	}
 	if !pathWithin(env.Work, state.DataDir) {
 		return
 	}
 	table := readProcessTable(t)
-	chrome, ok := table[state.ChromePID]
+	chrome, ok := table[state.BrowserPID]
 	if !ok || !strings.Contains(chrome.Command, state.DataDir) {
 		return
 	}
-	_ = terminateChrome(state.ChromePID)
+	_ = terminateChrome(state.BrowserPID)
 }
 
 func (env *browserIntegrationEnv) poolProfile() string {
-	return filepath.Join(env.Tmp, "rod", "user-data")
+	return filepath.Join(env.Tmp, "skixx-chrome-profile-")
 }
 
 func (env *browserIntegrationEnv) localStatePath() string {
-	return filepath.Join(env.Work, ".skixx", "browser", "state.json")
+	return filepath.Join(
+		env.Work,
+		".skixx",
+		"browser",
+		"profiles",
+		browser.ProfileHash("default"),
+		string(browser.EngineChrome),
+		"state.json",
+	)
 }
 
 func readBrowserState(path string) (browserStateFile, error) {

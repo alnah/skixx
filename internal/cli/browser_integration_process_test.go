@@ -21,7 +21,6 @@ type processEntry struct {
 
 type processTree struct {
 	Daemon processEntry
-	Guard  processEntry
 	Chrome processEntry
 }
 
@@ -54,8 +53,8 @@ func (env *browserIntegrationEnv) assertOwnedTree(
 ) processTree {
 	t.Helper()
 
-	if state.ChromePID <= 0 {
-		t.Fatalf("chrome pid = %d, want positive", state.ChromePID)
+	if state.BrowserPID <= 0 {
+		t.Fatalf("chrome pid = %d, want positive", state.BrowserPID)
 	}
 	if !pathWithin(env.Work, state.DataDir) {
 		t.Fatalf("chrome data dir = %q, want under %q", state.DataDir, env.Work)
@@ -63,23 +62,16 @@ func (env *browserIntegrationEnv) assertOwnedTree(
 
 	table := readProcessTable(t)
 	daemon := processEntryFor(t, table, runtimeState.PID)
-	chrome := processEntryFor(t, table, state.ChromePID)
-	guard := processEntryFor(t, table, chrome.PPID)
+	chrome := processEntryFor(t, table, state.BrowserPID)
 
 	assertProcessGroup(t, chrome)
-	if chrome.PPID != guard.PID {
-		t.Fatalf("chrome ppid = %d, want guard %d", chrome.PPID, guard.PID)
-	}
-	if guard.PPID != daemon.PID {
-		t.Fatalf("guard ppid = %d, want daemon %d", guard.PPID, daemon.PID)
-	}
-	if !strings.Contains(strings.ToLower(guard.Command), "leakless") {
-		t.Fatalf("guard command = %q, want leakless", guard.Command)
+	if chrome.PPID != daemon.PID {
+		t.Fatalf("chrome ppid = %d, want daemon %d", chrome.PPID, daemon.PID)
 	}
 	if !commandContainsPath(chrome.Command, state.DataDir) {
 		t.Fatalf("chrome command = %q, want data dir %q", chrome.Command, state.DataDir)
 	}
-	return processTree{Daemon: daemon, Guard: guard, Chrome: chrome}
+	return processTree{Daemon: daemon, Chrome: chrome}
 }
 
 func (env *browserIntegrationEnv) waitPoolTree(t *testing.T, daemonPID int) processTree {
@@ -89,20 +81,15 @@ func (env *browserIntegrationEnv) waitPoolTree(t *testing.T, daemonPID int) proc
 	waitFor(t, browserIntegrationStop, func() error {
 		table := readProcessTable(t)
 		daemon := processEntryFor(t, table, daemonPID)
-		for _, guard := range table {
-			if guard.PPID != daemonPID || !strings.Contains(strings.ToLower(guard.Command), "leakless") {
+		for _, chrome := range table {
+			if chrome.PPID != daemonPID {
 				continue
 			}
-			for _, chrome := range table {
-				if chrome.PPID != guard.PID {
-					continue
-				}
-				if !commandContainsPath(chrome.Command, env.poolProfile()) {
-					continue
-				}
-				tree = processTree{Daemon: daemon, Guard: guard, Chrome: chrome}
-				return nil
+			if !commandContainsPath(chrome.Command, env.poolProfile()) {
+				continue
 			}
+			tree = processTree{Daemon: daemon, Chrome: chrome}
+			return nil
 		}
 		return fmt.Errorf("pool Chrome not found under daemon %d: %s", daemonPID, processSummary(table))
 	})
@@ -112,7 +99,7 @@ func (env *browserIntegrationEnv) waitPoolTree(t *testing.T, daemonPID int) proc
 func (env *browserIntegrationEnv) assertNoTestChrome(t *testing.T) {
 	t.Helper()
 
-	persistentProfile := filepath.Join(env.Work, ".skixx", "browser", "chrome-data")
+	persistentProfile := filepath.Join(env.Work, ".skixx", "browser")
 	poolProfile := env.poolProfile()
 	waitFor(t, browserIntegrationStop, func() error {
 		var alive []string
@@ -141,7 +128,7 @@ func processSummary(table map[int]processEntry) string {
 	var summary strings.Builder
 	for _, entry := range table {
 		command := strings.ToLower(entry.Command)
-		if !strings.Contains(command, "chrome") && !strings.Contains(command, "leakless") {
+		if !strings.Contains(command, "chrome") && !strings.Contains(command, "chromium") {
 			continue
 		}
 		if summary.Len() > 0 {

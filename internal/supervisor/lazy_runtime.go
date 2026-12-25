@@ -70,6 +70,17 @@ func (runtime *lazyOCIRuntime) resolve(ctx context.Context) (oci.Runtime, error)
 	return selected, nil
 }
 
+// ContainerCleanupInfo reports the selected runtime cleanup CLI once selected.
+func (runtime *lazyOCIRuntime) ContainerCleanupInfo() (string, oci.Backend, bool) {
+	runtime.mu.Lock()
+	defer runtime.mu.Unlock()
+	provider, ok := runtime.runtime.(oci.CleanupProvider)
+	if !ok {
+		return "", "", false
+	}
+	return provider.ContainerCleanupInfo()
+}
+
 func (runtime *lazyOCIRuntime) Info(ctx context.Context) (oci.Info, error) {
 	selected, err := runtime.resolve(ctx)
 	if err != nil {

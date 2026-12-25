@@ -52,6 +52,9 @@ func (manager *ProfileManager) ReapWithOptions(
 			if profile != "" && key.Profile != profile {
 				continue
 			}
+			if options.Engine != "" && key.Engine != options.Engine {
+				continue
+			}
 			value, err := service.Reap(ctx, now)
 			report.Add(value)
 			if err != nil {
@@ -110,6 +113,9 @@ func (manager *ProfileManager) reapManagedContainers(
 			report.Decisions = append(report.Decisions, skipManagedDecision(state, "label_mismatch"))
 			continue
 		}
+		if options.Engine != "" && key.Engine != options.Engine {
+			continue
+		}
 		if options.Profile != "" && key.Profile != strings.TrimSpace(options.Profile) {
 			continue
 		}
@@ -137,6 +143,9 @@ func (manager *ProfileManager) reapManagedContainers(
 		if !ok || !manager.proxyNetworkMatches(state) {
 			report.Skipped++
 			report.Decisions = append(report.Decisions, skipManagedDecision(state, "label_mismatch"))
+			continue
+		}
+		if options.Engine != "" && key.Engine != options.Engine {
 			continue
 		}
 		if options.Profile != "" && key.Profile != strings.TrimSpace(options.Profile) {
@@ -169,13 +178,18 @@ func (manager *ProfileManager) reapBrowserContainer(
 	persisted, stateErr := service.loadState(key.Scope)
 	statePresent := stateErr == nil
 	if stateErr != nil && !errors.Is(stateErr, os.ErrNotExist) {
+		reason := "state_unreadable"
+		if errors.Is(stateErr, ErrEngineProfileMismatch) {
+			reason = "state_mismatch"
+		}
 		report.Skipped++
-		report.Decisions = append(report.Decisions, skipManagedDecision(state, "state_unreadable"))
+		report.Decisions = append(report.Decisions, skipManagedDecision(state, reason))
 		return false
 	}
 	if statePresent {
 		if persisted.ContainerID != state.ID ||
-			normalizedBrowserProfile(persisted.Profile) != key.Profile {
+			normalizedBrowserProfile(persisted.Profile) != key.Profile ||
+			normalizedProfileEngine(persisted.Engine) != key.Engine {
 			report.Skipped++
 			report.Decisions = append(report.Decisions, skipManagedDecision(state, "state_mismatch"))
 			return false
@@ -376,7 +390,14 @@ func (manager *ProfileManager) containerKey(labels map[string]string) (InstanceK
 	if profile == "" || profile != normalizedBrowserProfile(profile) {
 		return InstanceKey{}, false
 	}
-	return InstanceKey{Scope: scope, Profile: profile}, true
+	engine := EngineChrome
+	if raw := strings.TrimSpace(labels["skixx.engine"]); raw != "" {
+		engine = Engine(raw)
+	}
+	if _, err := NewEngineRegistry().Descriptor(engine); err != nil {
+		return InstanceKey{}, false
+	}
+	return InstanceKey{Scope: scope, Profile: profile, Engine: engine}, true
 }
 
 func (manager *ProfileManager) proxyNetworkMatches(state oci.ContainerState) bool {
@@ -425,7 +446,11 @@ func runningBrowserKeys(states map[string]oci.ContainerState) map[InstanceKey]bo
 		scope := strings.TrimSpace(state.Labels["skixx.scope"])
 		profile := strings.TrimSpace(state.Labels["skixx.profile"])
 		if (scope == "local" || scope == "global") && profile != "" {
-			used[InstanceKey{Scope: scope, Profile: profile}] = true
+			engine := EngineChrome
+			if raw := strings.TrimSpace(state.Labels["skixx.engine"]); raw != "" {
+				engine = Engine(raw)
+			}
+			used[InstanceKey{Scope: scope, Profile: profile, Engine: engine}] = true
 		}
 	}
 	return used

@@ -18,6 +18,7 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 	}
 	allowed := map[string]struct{}{
 		"bin":              {},
+		"engine":           {},
 		"backend":          {},
 		"isolation":        {},
 		"mode":             {},
@@ -45,6 +46,7 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 	if err := parseBrowserSecurityOptions(raw, &browser); err != nil {
 		return BrowserConfig{}, FileConfigPresence{}, err
 	}
+	present.BrowserEngine = rawHas(raw, "engine")
 	present.BrowserBackend = rawHas(raw, "backend")
 	present.BrowserIsolation = rawHas(raw, "isolation")
 	present.BrowserImage = rawHas(raw, "image")

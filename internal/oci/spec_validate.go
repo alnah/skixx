@@ -23,6 +23,9 @@ func validateContainerSpec(spec ContainerSpec) error {
 	if err := validateEnv(spec.Env); err != nil {
 		return err
 	}
+	if err := validateEnvFile(spec.EnvFile); err != nil {
+		return err
+	}
 	if err := validateLabels(spec.Labels); err != nil {
 		return err
 	}
@@ -101,6 +104,16 @@ func validateEnv(env map[string]string) error {
 		if strings.TrimSpace(key) == "" || strings.Contains(key, "=") || strings.ContainsAny(key+value, "\x00\r\n") {
 			return fmt.Errorf("%w: invalid environment entry %q", ErrInvalidSpec, key)
 		}
+	}
+	return nil
+}
+
+func validateEnvFile(path string) error {
+	if path == "" {
+		return nil
+	}
+	if strings.TrimSpace(path) == "" || strings.ContainsAny(path, "\x00\r\n") {
+		return fmt.Errorf("%w: invalid environment file path", ErrInvalidSpec)
 	}
 	return nil
 }

@@ -17,7 +17,7 @@ Use `implement-change` after the plan is ready.
 ## Protocol
 
 1. Read `AGENTS.md`, `docs/spec.md`, `docs/design/README.md`, relevant ADRs in `docs/adr/`, and `docs/architecture/README.md`.
-2. Read `docs/agents/go-repos.md` when the task depends on Go behavior, stdlib contracts, or toolchain behavior.
+2. Read `docs/agents/go-repos.md` when the task depends on Go behavior, stdlib contracts, toolchain behavior, external tool behavior, or browser engine behavior.
 3. Audit the codebase: package boundaries, contracts, existing tests, conventions, and release-note deltas. Use `rg`, `go doc`, `gopls symbols`, `gopls definition`, and `gopls references`.
 4. Write a one-page brief: problem, users, scope inside and outside, edge cases, constraints, and definition of done. Put it in an issue, `specs/`, or `docs/spec.md` when durable.
 5. Write an ADR for each expensive-to-reverse choice. Follow `docs/adr/README.md` and existing records.

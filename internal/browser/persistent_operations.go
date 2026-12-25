@@ -10,6 +10,14 @@ import (
 
 // Start launches an owned browser unless current state is still running.
 func (service *PersistentService) Start(ctx context.Context, request StartRequest) (BrowserStatus, error) {
+	if request.Show {
+		if err := service.requireCapability(CapabilityHeadful); err != nil {
+			return BrowserStatus{}, err
+		}
+	}
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	scope := service.resolveScope(request.Scope)
 	profile := normalizedBrowserProfile(request.Profile)
 	state, readErr := service.loadState(scope)
@@ -19,7 +27,12 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 			status.Profile = profile
 			return status, err
 		}
-	case !errors.Is(readErr, os.ErrNotExist) && !errors.Is(readErr, ErrBrowserStateCorrupt):
+	case errors.Is(readErr, os.ErrNotExist):
+		if err := service.missingStateProfileOwnership(normalizedScope(request.Scope) == "auto", scope); err != nil {
+			return BrowserStatus{}, err
+		}
+		service.invalidateConnection(scope)
+	case !errors.Is(readErr, ErrBrowserStateCorrupt):
 		return BrowserStatus{}, readErr
 	default:
 		service.invalidateConnection(scope)
@@ -27,6 +40,20 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 	status, err := service.launchBrowser(ctx, scope, profile, request.Show)
 	status.Profile = profile
 	return status, err
+}
+
+// missingStateProfileOwnership refuses to launch when another engine owns the
+// same profile in the requested scope. Auto scope checks local and global state.
+func (service *PersistentService) missingStateProfileOwnership(auto bool, scope string) error {
+	if auto {
+		for _, candidate := range []string{"local", "global"} {
+			if err := service.profileOwnershipError(candidate); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return service.profileOwnershipError(scope)
 }
 
 func (service *PersistentService) resumeBrowser(
@@ -57,11 +84,24 @@ func (service *PersistentService) resumeBrowser(
 			if err := service.stopContainerBrowser(ctx, state); err != nil {
 				return BrowserStatus{}, true, err
 			}
-		} else if err := service.terminateOwned(ctx, state.ChromePID); err != nil {
+		} else if err := service.terminateOwned(ctx, state.BrowserPID); err != nil {
 			return BrowserStatus{}, true, err
 		}
 	}
 	return BrowserStatus{}, false, nil
+}
+
+type readyConnection interface {
+	ValidateReady(context.Context) error
+}
+
+// validatePersistentConnection checks page readiness when the connection
+// supports it, falling back to Ping for lighter test and connector seams.
+func validatePersistentConnection(ctx context.Context, connection BrowserConnection) error {
+	if ready, ok := connection.(readyConnection); ok {
+		return ready.ValidateReady(ctx)
+	}
+	return connection.Ping(ctx)
 }
 
 func (service *PersistentService) launchBrowser(
@@ -74,10 +114,16 @@ func (service *PersistentService) launchBrowser(
 	if err != nil {
 		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
 	}
-	dataDir := filepath.Join(service.stateDir(scope), persistentChromeDirName)
+	dataDir := filepath.Join(service.stateDir(scope), profileDataDirName(service.engine))
+	if service.engine != EngineChrome {
+		if mkdirErr := os.MkdirAll(dataDir, 0o700); mkdirErr != nil {
+			return BrowserStatus{}, fmt.Errorf("create browser data directory: %w", mkdirErr)
+		}
+	}
 	result, err := service.launcher.LaunchBrowser(ctx, LaunchRequest{
 		Scope:      scope,
 		Profile:    profile,
+		Engine:     service.engine,
 		InstanceID: instanceID,
 		DataDir:    dataDir,
 		Show:       show,
@@ -92,31 +138,44 @@ func (service *PersistentService) launchBrowser(
 		isolation = service.isolation
 	}
 	state := persistentBrowserState{
+		Engine:      service.engine,
 		Scope:       scope,
 		Profile:     profile,
 		Isolation:   isolation,
 		ContainerID: result.ContainerID,
 		DebugURL:    result.DebugURL,
-		ChromePID:   result.ChromePID,
+		BrowserPID:  result.BrowserPID,
 		Owned:       true,
 		DataDir:     dataDir,
 		InstanceID:  instanceID,
 	}
-	if identity, identityErr := service.inspectProcess(result.ChromePID); identityErr == nil {
+	if identity, identityErr := service.inspectProcess(result.BrowserPID); identityErr == nil {
 		state.ProcessStartedAt = identity.StartedAt.UTC()
 		state.Executable = identity.Executable
 	}
 	connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
+	if connectErr == nil {
+		attachConnectionDiagnostics(connection, result.diagnostics)
+		if validateErr := validatePersistentConnection(ctx, connection); validateErr != nil {
+			connectErr = fmt.Errorf("validate %s connection: %w", engineLabel(service.engine), validateErr)
+		}
+	}
+	if connectErr != nil && (service.engine == EngineChrome || connection != nil) {
+		connectErr = fmt.Errorf("%w: %w", ErrEngineUnavailable, connectErr)
+		connectErr = appendChromeDiagnostics(connectErr, result.stderrOutput(), service.engine == EngineChrome)
+		abortErr := service.abortNewBrowser(ctx, scope, state, connection, connectErr)
+		return BrowserStatus{}, errors.Join(connectErr, abortErr)
+	}
 	if saveErr := service.saveState(state); saveErr != nil {
 		return BrowserStatus{}, errors.Join(saveErr, service.abortNewBrowser(ctx, scope, state, connection, connectErr))
 	}
 	service.resetBrowser(scope, service.clock(), true)
+	service.setScopeDiagnostics(scope, result.diagnostics)
 	service.browsers[scope].InstanceID = instanceID
 	if err := service.persistLifecycle(scope); err != nil {
 		_ = service.abortNewBrowser(ctx, scope, state, connection, connectErr)
 		return BrowserStatus{}, err
 	}
-	// A saved state is usable even when the eager cache fill failed.
 	return state.status("running"), nil
 }
 
@@ -130,19 +189,26 @@ func (service *PersistentService) abortNewBrowser(
 	service.invalidateConnection(scope)
 	service.deleteBrowser(scope)
 	var errs []error
-	if connectErr == nil && connection != nil {
-		errs = append(errs, connection.Close(ctx))
+	if connection != nil {
+		if connectErr == nil {
+			errs = append(errs, connection.Close(ctx))
+		} else {
+			errs = append(errs, connection.Disconnect(ctx))
+		}
 	}
 	if isContainerState(state) {
 		errs = append(errs, service.stopContainerBrowser(ctx, state))
 	} else if connectErr != nil {
-		errs = append(errs, service.terminateOwned(ctx, state.ChromePID))
+		errs = append(errs, service.terminateOwned(ctx, state.BrowserPID))
 	}
 	return errors.Join(errs...)
 }
 
 // Stop clears state and closes only owned browsers.
 func (service *PersistentService) Stop(ctx context.Context, request StopRequest) (BrowserStatus, error) {
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	scope := service.resolveScope(request.Scope)
 	profile := normalizedBrowserProfile(request.Profile)
 	state, err := service.loadState(scope)
@@ -178,7 +244,7 @@ func (service *PersistentService) stopMissingBrowser(scope string) (BrowserStatu
 	if err := service.removeLifecycle(scope); err != nil {
 		return BrowserStatus{}, err
 	}
-	return BrowserStatus{Status: "stopped", Scope: scope}, nil
+	return BrowserStatus{Status: "stopped", Engine: service.engine, Scope: scope}, nil
 }
 
 func (service *PersistentService) closeStoppedBrowser(
@@ -206,16 +272,16 @@ func (service *PersistentService) closeStoppedBrowser(
 		return nil
 	}
 	if !connected {
-		return service.terminateOwned(ctx, state.ChromePID)
+		return service.terminateOwned(ctx, state.BrowserPID)
 	}
 	closeErr := connection.Connection.Close(ctx)
 	if closeErr == nil {
-		return nil
+		return service.terminateOwned(ctx, state.BrowserPID)
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return fmt.Errorf("close owned browser: %w", ctxErr)
 	}
-	termErr := service.terminateOwned(ctx, state.ChromePID)
+	termErr := service.terminateOwned(ctx, state.BrowserPID)
 	if termErr != nil {
 		return errors.Join(fmt.Errorf("close owned browser: %w", closeErr), termErr)
 	}
@@ -240,6 +306,9 @@ func (service *PersistentService) removeStoppedState(scope string) error {
 // error for missing or stale state. The auto scope prefers a running local
 // browser, then a running global browser, and otherwise reports local state.
 func (service *PersistentService) Status(ctx context.Context, request StatusRequest) (BrowserStatus, error) {
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	if normalizedScope(request.Scope) == "auto" {
 		return service.autoStatus(ctx, request.Profile)
 	}
@@ -275,7 +344,12 @@ func (service *PersistentService) scopeStatus(
 	profile = normalizedBrowserProfile(profile)
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
-		return BrowserStatus{Status: "missing", Scope: scope, Profile: profile}, nil
+		return BrowserStatus{
+			Status:  "missing",
+			Engine:  service.engine,
+			Scope:   scope,
+			Profile: profile,
+		}, nil
 	}
 	if err != nil {
 		return BrowserStatus{}, err
@@ -300,6 +374,9 @@ func newStateStatus(state persistentBrowserState, status string, profile string)
 
 // Connect validates and stores an external browser debugger endpoint.
 func (service *PersistentService) Connect(ctx context.Context, request ConnectRequest) (BrowserStatus, error) {
+	if err := service.requireCapability(CapabilityPersistentSessions); err != nil {
+		return BrowserStatus{}, err
+	}
 	if err := service.allow(ctx, ActionConnect, policyHostFromHostPort(request.HostPort)); err != nil {
 		return BrowserStatus{}, err
 	}
@@ -324,6 +401,7 @@ func (service *PersistentService) Connect(ctx context.Context, request ConnectRe
 		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
 	}
 	state := persistentBrowserState{
+		Engine:     service.engine,
 		Scope:      scope,
 		DebugURL:   debugURL,
 		Owned:      false,

@@ -107,6 +107,7 @@ func TestContractSchemaExposesPublicSurface(t *testing.T) {
 		"browser.capture.download",
 		"browser.capture.pdf",
 		"browser.capture.screenshot",
+		"browser.engines",
 		"browser.inspect.accessibility",
 		"browser.inspect.challenge",
 		"browser.inspect.metadata",
@@ -537,6 +538,12 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"code":"approval_denied","description":"An interactive approval was denied."},` +
 	`{"code":"approval_required","description":"The command needs explicit approval."},` +
 	`{"code":"audit_unavailable","description":"The audit recorder is unavailable."},` +
+	`{"code":"browser_capability_unsupported","description":` +
+	`"The browser engine does not support the requested capability."},` +
+	`{"code":"browser_engine_not_installed","description":"The browser engine binary is not installed."},` +
+	`{"code":"browser_engine_profile_mismatch","description":"The browser profile state belongs to another engine."},` +
+	`{"code":"browser_engine_unavailable","description":"The browser engine failed to start."},` +
+	`{"code":"browser_engine_unknown","description":"The browser engine name is unknown."},` +
 	`{"code":"browser_isolation_unavailable","description":"The browser container runtime is unavailable."},` +
 	`{"code":"browser_lifecycle_corrupt","description":"The persistent browser lifecycle is corrupt."},` +
 	`{"code":"browser_lifecycle_unsupported","description":"The persistent browser lifecycle version is unsupported."},` +
@@ -544,6 +551,7 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"code":"browser_state_unavailable","description":"The persistent browser state is unavailable."},` +
 	`{"code":"command_failed","description":"The command failed without a more specific code."},` +
 	`{"code":"daemon_already_running","description":"A daemon is already running for this runtime directory."},` +
+	`{"code":"daemon_config_mismatch","description":"The daemon configuration does not match the client."},` +
 	`{"code":"daemon_method_failed","description":"The daemon rejected or failed a method call."},` +
 	`{"code":"daemon_protocol_error","description":"The daemon protocol response is invalid."},` +
 	`{"code":"daemon_unauthorized","description":"The daemon rejected the bearer token."},` +

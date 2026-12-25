@@ -6,7 +6,7 @@ This guide explains how to work with a coding agent in Skixx. The rules stay pro
 
 1. State the goal, scope, and acceptance criteria in an issue, specification, or short prompt.
 2. Give the agent `AGENTS.md`, the matching skill from `.agents/README.md`, relevant ADRs, `docs/spec.md`, and the files to change.
-3. Read `docs/agents/go-repos.md` when the task depends on Go behavior or stdlib contracts.
+3. Read `docs/agents/go-repos.md` when the task depends on Go behavior, stdlib contracts, external tool behavior, or browser engine behavior.
 4. Ask for a plan before code when the change affects several files or a public contract.
 5. Keep secrets, credentials, personal data, and production logs out of prompts and commits.
 
@@ -20,7 +20,7 @@ mkdir -p "$repo_root"
 git clone https://github.com/golang/go.git "$repo_root/golang.go"
 ```
 
-Follow `docs/agents/go-repos.md` for roles, truth order, and commands. Never add reference checkouts to Git, and never treat a shallow clone as proof of old wiki content.
+Follow `docs/agents/go-repos.md` for Go, external tool, and browser engine roles, truth order, and commands. Never add reference checkouts to Git, and never treat a shallow clone as proof of old wiki content.
 
 ## While you work
 

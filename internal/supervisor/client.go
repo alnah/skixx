@@ -182,6 +182,7 @@ func (client *Client) startDaemonLocked(ctx context.Context) (Health, error) {
 		RuntimeDir:             client.options.RuntimeDir,
 		Version:                client.options.Version,
 		BrowserBin:             client.options.BrowserBin,
+		BrowserEngine:          client.options.BrowserEngine,
 		BrowserBackend:         client.options.BrowserBackend,
 		BrowserIsolation:       client.options.BrowserIsolation,
 		BrowserMode:            client.options.BrowserMode,
@@ -264,6 +265,17 @@ func (client *Client) healthLocked(ctx context.Context) (Health, error) {
 			client.options.Version,
 		)
 	}
+	if !client.options.IgnoreDaemonConfig && health.BrowserMode != "" {
+		desired := normalizedBrowserMode(client.options.BrowserMode)
+		if health.BrowserMode != desired {
+			return Health{}, fmt.Errorf(
+				"%w: daemon browser.mode %q, client %q: run \"skixx daemon stop --yes\" to reload configuration",
+				ErrDaemonConfig,
+				health.BrowserMode,
+				desired,
+			)
+		}
+	}
 	return health, nil
 }
 
@@ -285,6 +297,7 @@ func (client *Client) FetchRenderedPage(
 		MaxBytes:  request.MaxBytes,
 		Headers:   request.Headers,
 		UserAgent: request.UserAgent,
+		Engine:    string(request.Engine),
 	}, &result); err != nil {
 		return browser.LoadedPage{}, err
 	}

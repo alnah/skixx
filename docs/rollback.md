@@ -39,7 +39,14 @@ binary. Never install a version whose checksum does not match.
 4. Smoke test one read command, for example `skixx web fetch https://example.com`.
 5. If browser state is incompatible, stop the daemon, move `$HOME/.skixx` aside,
    restore the backup, and start again. Do not mix state directories from two
-   versions.
+   versions. Browser profiles are namespaced by engine; an older release that
+   expects legacy Chrome state can use the migrated `chrome` namespace or the
+   restored backup. The default engine changed to Moli, so set
+   `browser.engine=chrome` explicitly when rolling back to a Chrome-only
+   release.
+6. Container engine images are versioned separately. Keep the previous
+   `browser-moli`, `browser-obscura`, or `browser-chrome` image and its pinned
+   checksum when rolling back browser runtime behavior.
 
 ## Failure policy
 

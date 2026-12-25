@@ -10,7 +10,7 @@ import (
 	"github.com/alnah/skixx/internal/egress"
 )
 
-func TestRodWorkerResponseMetadataUsesBoundedHTTPProbe(t *testing.T) {
+func TestResponseMetadataProbeUsesBoundedHTTPProbe(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			t.Fatalf("metadata method = %s, want GET", r.Method)
@@ -22,10 +22,13 @@ func TestRodWorkerResponseMetadataUsesBoundedHTTPProbe(t *testing.T) {
 	}))
 	defer server.Close()
 
-	worker := &rodWorker{egressPolicy: egress.TestPolicy()}
-	got, err := worker.ResponseMetadata(context.Background(), ResponseMetadataRequest{URL: server.URL + "/probe"})
+	got, err := probeResponseMetadata(
+		context.Background(),
+		server.URL+"/probe",
+		egress.TestPolicy(),
+	)
 	if err != nil {
-		t.Fatalf("ResponseMetadata() error = %v, want nil", err)
+		t.Fatalf("probeResponseMetadata() error = %v, want nil", err)
 	}
 	if got.URL != server.URL+"/probe" {
 		t.Fatalf("metadata URL = %q, want probe URL", got.URL)
@@ -41,10 +44,9 @@ func TestRodWorkerResponseMetadataUsesBoundedHTTPProbe(t *testing.T) {
 	}
 }
 
-func TestRodWorkerResponseMetadataReportsRequestErrors(t *testing.T) {
-	worker := &rodWorker{}
-	_, err := worker.ResponseMetadata(context.Background(), ResponseMetadataRequest{URL: "http://[::1"})
+func TestResponseMetadataProbeReportsRequestErrors(t *testing.T) {
+	_, err := probeResponseMetadata(context.Background(), "http://[::1", nil)
 	if err == nil {
-		t.Fatal("ResponseMetadata(invalid URL) error = nil, want error")
+		t.Fatal("probeResponseMetadata(invalid URL) error = nil, want error")
 	}
 }

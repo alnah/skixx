@@ -17,7 +17,7 @@ func TestPersistentReapClosesExpiredPagesSessionsAndOwnedBrowser(t *testing.T) {
 	defer cancel()
 	stateDirs := newTestStateDirs(t)
 	browser := newFakePersistentBrowser()
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned", BrowserPID: 4242}}
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
 		Launcher:  launcher,

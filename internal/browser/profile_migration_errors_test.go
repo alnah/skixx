@@ -19,7 +19,7 @@ func TestMigrateLegacyProfileReportsFilesystemErrors(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dirs.Local, persistentStateFileName), legacyData, 0o600); err != nil {
 			t.Fatalf("write legacy state: %v", err)
 		}
-		target := filepath.Join(dirs.Local, profileRootName, ProfileHash("default"))
+		target := filepath.Join(dirs.Local, profileRootName, ProfileHash("default"), string(EngineChrome))
 		if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
 			t.Fatalf("create profile root: %v", err)
 		}
@@ -52,7 +52,7 @@ func TestMigrateLegacyProfileReportsFilesystemErrors(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dirs.Local, persistentStateFileName), legacyData, 0o600); err != nil {
 			t.Fatalf("write legacy state: %v", err)
 		}
-		target := filepath.Join(dirs.Local, profileRootName, ProfileHash("default"))
+		target := filepath.Join(dirs.Local, profileRootName, ProfileHash("default"), string(EngineChrome))
 		if err := os.MkdirAll(target, 0o750); err != nil {
 			t.Fatalf("create target: %v", err)
 		}

@@ -31,12 +31,18 @@ var daemonErrorMappings = []struct {
 }{
 	{err: browser.ErrPolicyDenied, code: codePolicyDenied},
 	{err: browser.ErrApprovalRequired, code: "approval_required"},
+	{err: browser.ErrEngineUnknown, code: codeBrowserEngineUnknown},
+	{err: browser.ErrEngineNotInstalled, code: codeBrowserEngineNotInstalled},
+	{err: browser.ErrEngineUnavailable, code: codeBrowserEngineUnavailable},
+	{err: browser.ErrCapabilityUnsupported, code: codeBrowserCapabilityUnsupported},
+	{err: browser.ErrEngineProfileMismatch, code: codeBrowserEngineProfileMismatch},
 	{err: audit.ErrApprovalDenied, code: "approval_denied"},
 	{err: audit.ErrApprovalNotTTY, code: "approval_required"},
 	{err: audit.ErrUnavailable, code: "audit_unavailable"},
 	{err: supervisor.ErrBrowserIsolationUnavailable, code: codeBrowserIsolationUnavailable},
 	{err: supervisor.ErrDaemonUnavailable, code: "daemon_unavailable"},
 	{err: supervisor.ErrDaemonVersion, code: "daemon_version_mismatch"},
+	{err: supervisor.ErrDaemonConfig, code: "daemon_config_mismatch"},
 	{err: supervisor.ErrDaemonAuth, code: "daemon_unauthorized"},
 	{err: supervisor.ErrDaemonProtocol, code: "daemon_protocol_error"},
 	{err: supervisor.ErrNavigationFailed, code: "navigation_failed"},
@@ -76,9 +82,10 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				return err
 			}
 			isolation := daemonConfigValue(spec.BrowserIsolation, rootOptions.Runtime.BrowserIsolation)
+			engine := daemonConfigValue(spec.BrowserEngine, rootOptions.Runtime.BrowserEngine)
 			configuredBrowserBin := ""
 			if !isContainerIsolation(isolation) {
-				configuredBrowserBin = daemonBrowserBin(browserBin, rootOptions)
+				configuredBrowserBin = daemonBrowserBinForEngine(engine, browserBin, rootOptions)
 			} else if browserBin != "" {
 				configuredBrowserBin = browserBin
 			}
@@ -86,6 +93,7 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				RuntimeDir:             daemonOptions.runtimeDir(),
 				Version:                version,
 				BrowserBin:             configuredBrowserBin,
+				BrowserEngine:          engine,
 				BrowserBackend:         daemonConfigValue(spec.BrowserBackend, rootOptions.Runtime.BrowserBackend),
 				BrowserIsolation:       isolation,
 				BrowserMode:            daemonConfigValue(spec.BrowserMode, rootOptions.Runtime.BrowserMode),
@@ -97,6 +105,7 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				BrowserSeccompProfile:  daemonConfigValue(spec.BrowserSeccompProfile, rootOptions.Runtime.BrowserSeccompProfile),
 				AuditDir:               audit.DefaultDir(),
 				LogPath:                supervisor.DefaultLogPath(),
+				ProcessGuard:           true,
 			})
 		},
 	}
@@ -174,8 +183,9 @@ func inspectDaemon(ctx context.Context, runtimeDir string) (string, *supervisor.
 	}
 
 	client := supervisor.NewClient(supervisor.ClientOptions{
-		RuntimeDir: runtimeDir,
-		Version:    version,
+		RuntimeDir:         runtimeDir,
+		Version:            version,
+		IgnoreDaemonConfig: true,
 	})
 	defer func() { _ = client.Close() }()
 
@@ -249,11 +259,15 @@ func daemonConfigValue(configured string, configValue string) string {
 }
 
 func daemonBrowserBin(configured string, rootOptions *rootFlags) string {
+	return daemonBrowserBinForEngine(rootOptions.Runtime.BrowserEngine, configured, rootOptions)
+}
+
+func daemonBrowserBinForEngine(engine string, configured string, rootOptions *rootFlags) string {
 	if configured != "" {
 		return configured
 	}
 	_, environmentSettings, _ := config.LoadFromEnv(nil)
-	return resolvedBrowserBin(rootOptions.Runtime.BrowserBin, environmentSettings.RodBrowserBin)
+	return resolvedBrowserBinForEngine(engine, rootOptions.Runtime.BrowserBin, environmentSettings)
 }
 
 func markCommandWithoutDependencies(cmd *cobra.Command) {

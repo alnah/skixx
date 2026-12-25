@@ -41,6 +41,12 @@ func TestPolicy() *Policy {
 	return &policy
 }
 
+// AllowsPrivateNetwork reports whether the policy explicitly permits loopback
+// and private destinations. Only the test policy opts in.
+func (policy Policy) AllowsPrivateNetwork() bool {
+	return policy.allowAll
+}
+
 // PolicyOrDefault returns the supplied policy or the production default.
 func PolicyOrDefault(policy *Policy) Policy {
 	if policy == nil {

@@ -30,17 +30,18 @@ import (
 
 // Dependencies contains the narrow services the CLI orchestrates.
 type Dependencies struct {
-	WebSearch     WebSearchService
-	WebFetch      WebFetchService
-	YouTube       YouTubeService
-	YTDLP         YTDLPService
-	Podcast       PodcastService
-	PodcastAudio  PodcastAudioService
-	PDF2Text      PDF2TextService
-	Audio         AudioService
-	Transcription TranscriptionService
-	Tools         ToolsService
-	Browser       BrowserService
+	WebSearch      WebSearchService
+	WebFetch       WebFetchService
+	YouTube        YouTubeService
+	YTDLP          YTDLPService
+	Podcast        PodcastService
+	PodcastAudio   PodcastAudioService
+	PDF2Text       PDF2TextService
+	Audio          AudioService
+	Transcription  TranscriptionService
+	Tools          ToolsService
+	Browser        BrowserService
+	BrowserEngines BrowserEngineService
 }
 
 // WebSearchService searches web, image, and video indexes.
@@ -110,7 +111,30 @@ type ToolsService interface {
 	Doctor(context.Context, tools.DoctorOptions) (tools.DoctorReport, error)
 }
 
-// BrowserService exposes stable browser capabilities without Rod details.
+// BrowserEngineCatalog is the engine registry plus resolved host binaries.
+type BrowserEngineCatalog struct {
+	Default browser.Engine
+	Engines []BrowserEngineInfo
+}
+
+// BrowserEngineInfo describes one engine, its capabilities, and host binary.
+type BrowserEngineInfo struct {
+	Engine       browser.Engine
+	Default      bool
+	Capabilities browser.EngineCapabilities
+	Limitations  []string
+	Image        string
+	Path         string
+	Source       string
+	Version      string
+}
+
+// BrowserEngineService lists supported engines without starting the daemon.
+type BrowserEngineService interface {
+	Engines(context.Context) (BrowserEngineCatalog, error)
+}
+
+// BrowserService exposes stable browser capabilities without transport details.
 // It composes narrow capability interfaces so each command group depends only
 // on the methods it calls; the composition root still injects one service.
 type BrowserService interface {
@@ -196,10 +220,17 @@ func (deps *Dependencies) resolveBrowserCapture() BrowserCaptureService {
 	return deps.Browser
 }
 
+// resolveBrowserEngines returns the injected engine catalog service.
+func (deps *Dependencies) resolveBrowserEngines() BrowserEngineService {
+	return deps.BrowserEngines
+}
+
 type defaultDependencyOptions struct {
 	Limits                 limits.Options
 	NoInput                bool
 	BrowserBin             string
+	BrowserEngine          string
+	DaemonBrowserEngine    string
 	BrowserBackend         string
 	BrowserIsolation       string
 	BrowserMode            string
@@ -234,6 +265,8 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 		Limits:                 runtime.options.Runtime.Limits,
 		NoInput:                runtime.options.Terminal.NoInput,
 		BrowserBin:             runtime.options.Runtime.BrowserBin,
+		BrowserEngine:          runtime.options.Runtime.BrowserEngine,
+		DaemonBrowserEngine:    runtime.options.daemonBrowserEngine,
 		BrowserBackend:         runtime.options.Runtime.BrowserBackend,
 		BrowserIsolation:       runtime.options.Runtime.BrowserIsolation,
 		BrowserMode:            runtime.options.Runtime.BrowserMode,
@@ -277,6 +310,9 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 	if deps.Browser == nil {
 		deps.Browser = runtime.set.Browser
 	}
+	if deps.BrowserEngines == nil {
+		deps.BrowserEngines = runtime.set.BrowserEngines
+	}
 }
 
 func (runtime *defaultDependencyRuntime) closeDependencies() error {
@@ -292,9 +328,17 @@ var defaultDependencyFactory = defaultDependencies
 func defaultDependencies(options defaultDependencyOptions) defaultDependencySet {
 	credentials, environmentSettings, _ := config.LoadFromEnv(nil)
 	retryingHTTPClient := defaultRetryingHTTPClient(options.Limits)
+	daemonEngine := strings.TrimSpace(options.DaemonBrowserEngine)
+	if daemonEngine == "" {
+		daemonEngine = options.BrowserEngine
+	}
 	browserBin := ""
 	if !isContainerIsolation(options.BrowserIsolation) {
-		browserBin = resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
+		browserBin = resolvedBrowserBinForEngine(
+			daemonEngine,
+			options.BrowserBin,
+			environmentSettings,
+		)
 	}
 	var approver audit.Approver
 	if !options.NoInput {
@@ -306,6 +350,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	supervisorClient := supervisor.NewClient(supervisor.ClientOptions{
 		Version:                version,
 		BrowserBin:             browserBin,
+		BrowserEngine:          daemonEngine,
 		BrowserBackend:         options.BrowserBackend,
 		BrowserIsolation:       options.BrowserIsolation,
 		BrowserMode:            options.BrowserMode,
@@ -346,12 +391,16 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 			TranscriptMaxBytes: options.Limits.MaxBytes,
 			TranscriptTimeout:  options.Limits.Timeout,
 		}),
-		PodcastAudio:     podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
-		PDF2Text:         pdf2TextAdapter{},
-		Audio:            audio.NewPreparer(audio.PreparerOptions{}),
-		Transcription:    newTranscriptionRouter(credentials, retryingHTTPClient),
-		Tools:            toolsAdapter{},
-		Browser:          supervisorClient,
+		PodcastAudio:  podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
+		PDF2Text:      pdf2TextAdapter{},
+		Audio:         audio.NewPreparer(audio.PreparerOptions{}),
+		Transcription: newTranscriptionRouter(credentials, retryingHTTPClient),
+		Tools:         toolsAdapter{},
+		Browser:       supervisorClient,
+		BrowserEngines: browserEngineCatalogService{
+			engine:       browser.Engine(daemonEngine),
+			explicitPath: options.BrowserBin,
+		},
 		supervisorClient: supervisorClient,
 	}
 }
@@ -393,13 +442,42 @@ func resolvedTrafilaturaPython(configuredPath string) string {
 var resolveHostBrowser = tools.ResolveBrowser
 
 func resolvedBrowserBin(configuredPath string, environmentPath string) string {
+	return resolvedBrowserBinForEngine(
+		string(browser.EngineChrome),
+		configuredPath,
+		config.EnvironmentSettings{RodBrowserBin: environmentPath},
+	)
+}
+
+func resolvedBrowserBinForEngine(
+	engine string,
+	configuredPath string,
+	settings config.EnvironmentSettings,
+) string {
 	if configuredPath != "" {
 		return configuredPath
 	}
-	if environmentPath != "" {
-		return environmentPath
+	if settings.SkixxBrowserBin != "" {
+		return settings.SkixxBrowserBin
 	}
+	normalized := browser.Engine(strings.TrimSpace(engine))
+	if normalized == "" {
+		normalized = browser.DefaultEngine
+	}
+	if normalized == browser.EngineChrome {
+		if settings.RodBrowserBin != "" {
+			return settings.RodBrowserBin
+		}
+		return discoverHostChrome()
+	}
+	resolved, err := tools.Resolve(context.Background(), tools.ResolveOptions{Name: tools.ToolName(normalized)})
+	if err != nil {
+		return ""
+	}
+	return resolved.Path
+}
 
+func discoverHostChrome() string {
 	resolved, err := resolveHostBrowser(context.Background(), tools.BrowserDoctorOptions{
 		SearchCommonInstallPaths: true,
 	}, tools.Platform{OS: runtime.GOOS})
@@ -463,7 +541,8 @@ func dependenciesComplete(deps Dependencies) bool {
 		deps.Audio != nil &&
 		deps.Transcription != nil &&
 		deps.Tools != nil &&
-		deps.Browser != nil
+		deps.Browser != nil &&
+		deps.BrowserEngines != nil
 }
 
 type pdf2TextAdapter struct{}

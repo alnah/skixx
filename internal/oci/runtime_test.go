@@ -288,3 +288,15 @@ func TestCommandErrorsAndCanceledContext(t *testing.T) {
 		t.Fatalf("CreateContainer(canceled) error = %v, want context.Canceled", err)
 	}
 }
+
+func TestCLIRuntimeReportsCleanupCommand(t *testing.T) {
+	runtime := newTestRuntime(t, BackendDocker, &fakeRunner{}, Info{})
+	path, backend, ok := runtime.ContainerCleanupInfo()
+	if !ok || path != "/usr/bin/docker" || backend != BackendDocker {
+		t.Fatalf("ContainerCleanupInfo() = (%q, %q, %v), want docker path and backend", path, backend, ok)
+	}
+	var missing *cliRuntime
+	if _, _, ok := missing.ContainerCleanupInfo(); ok {
+		t.Fatal("nil runtime ContainerCleanupInfo() ok = true, want false")
+	}
+}

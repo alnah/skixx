@@ -16,9 +16,9 @@ func TestWithRequestPolicyPropagatesToPoolAndWorkerOptions(t *testing.T) {
 func TestPersistentServiceDefaultConnectorCarriesPolicy(t *testing.T) {
 	policy := InteractiveRequestPolicy()
 	service := NewPersistentService(PersistentServiceOptions{Policy: policy})
-	connector, ok := service.connector.(rodPersistentConnector)
+	connector, ok := service.connector.(moliPersistentConnector)
 	if !ok {
-		t.Fatalf("default connector type = %T", service.connector)
+		t.Fatalf("default connector type = %T, want moliPersistentConnector", service.connector)
 	}
 	if connector.RequestPolicy.Mode != policy.Mode {
 		t.Fatalf("connector policy = %#v", connector.RequestPolicy)

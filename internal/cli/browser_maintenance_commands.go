@@ -53,6 +53,7 @@ func newBrowserMaintenancePruneCommand(
 			report, err := resolve().Prune(ctx, browser.MaintenanceOptions{
 				Profile: profile,
 				DryRun:  interaction.DryRun,
+				Engine:  selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err
@@ -93,6 +94,7 @@ func newBrowserMaintenanceReapCommand(
 				All:     all,
 				DryRun:  interaction.DryRun,
 				Profile: profile,
+				Engine:  selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err

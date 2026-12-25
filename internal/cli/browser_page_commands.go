@@ -52,6 +52,7 @@ func newBrowserPageOpenCommand(
 				URL:         args[0],
 				ProfileName: flags.Profile,
 				SessionName: flags.Session,
+				Engine:      selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err
@@ -81,6 +82,7 @@ func newBrowserPageListCommand(
 			pages, err := resolve().ListPages(ctx, browser.SessionRequest{
 				ProfileName: flags.Profile,
 				SessionName: flags.Session,
+				Engine:      selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err
@@ -109,7 +111,7 @@ func newBrowserPageSelectCommand(
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			page, err := resolve().SwitchPage(ctx, pageSelection(flags, args[0]))
+			page, err := resolve().SwitchPage(ctx, pageSelection(flags, args[0], selectedRequestEngine(rootOptions)))
 			if err != nil {
 				return nil, err
 			}
@@ -142,7 +144,7 @@ func newBrowserPageCloseCommand(
 			if interaction.DryRun {
 				return browserOperationDryRunResult(), nil
 			}
-			if err := resolve().ClosePage(ctx, pageSelection(flags, args[0])); err != nil {
+			if err := resolve().ClosePage(ctx, pageSelection(flags, args[0], selectedRequestEngine(rootOptions))); err != nil {
 				return nil, err
 			}
 			return browserOperationResult(), nil

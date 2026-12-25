@@ -19,9 +19,10 @@ func checkBrowser(
 	runner Runner,
 	cache *probeCache,
 ) ToolStatus {
+	engine := browserDoctorEngine(options)
 	resolved, err := ResolveBrowser(ctx, options, discoveryPlatform)
 	if err != nil {
-		return missingStatus(ToolChromium, installHints(ToolChromium, hintPlatform, nil))
+		return missingStatus(ToolBrowser, installHints(ToolBrowser, hintPlatform, engine, nil))
 	}
 
 	status := okStatus(resolved)
@@ -33,55 +34,129 @@ func checkBrowser(
 	return status
 }
 
-// ResolveBrowser finds a Chromium-compatible browser executable without launching it.
+func browserDoctorEngine(options BrowserDoctorOptions) string {
+	if options.Engine == "" {
+		return "chrome"
+	}
+	return options.Engine
+}
+
+// ResolveBrowser finds a browser executable for the configured engine without launching it.
 func ResolveBrowser(ctx context.Context, options BrowserDoctorOptions, platform Platform) (ResolvedTool, error) {
 	if err := ctx.Err(); err != nil {
 		return ResolvedTool{}, fmt.Errorf("resolve browser: %w", err)
 	}
+	engine := browserDoctorEngine(options)
+	if err := validateBrowserEngine(engine); err != nil {
+		return ResolvedTool{}, err
+	}
 	platform = normalizeBrowserPlatform(platform)
-
 	executableExists := browserExecutableExists(options)
 	if options.ExplicitPath != "" {
 		if executableExists(options.ExplicitPath) {
-			return resolvedTool(ToolChromium, options.ExplicitPath, SourceExplicitPath), nil
+			return resolvedTool(ToolBrowser, options.ExplicitPath, SourceExplicitPath), nil
 		}
 		return ResolvedTool{}, fmt.Errorf("resolve explicit browser path %q: %w", options.ExplicitPath, ErrToolMissing)
 	}
-
-	if envPath := os.Getenv("ROD_BROWSER_BIN"); envPath != "" {
-		if executableExists(envPath) {
-			return resolvedTool(ToolChromium, envPath, SourceEnvPath), nil
-		}
-		return ResolvedTool{}, fmt.Errorf("resolve browser from ROD_BROWSER_BIN=%q: %w", envPath, ErrToolMissing)
+	if resolved, found, err := resolveBrowserEnv(executableExists, engine); found {
+		return resolved, err
 	}
-
-	if options.SearchCommonInstallPaths || options.ExecutableExists != nil {
-		for _, path := range commonBrowserInstallPaths(platform) {
-			if err := ctx.Err(); err != nil {
-				return ResolvedTool{}, fmt.Errorf("resolve browser: %w", err)
-			}
-			if executableExists(path) {
-				return resolvedTool(ToolChromium, path, SourceCommonInstallPath), nil
-			}
+	if engine == "chrome" {
+		resolved, found, err := resolveCommonBrowserPath(ctx, options, platform, executableExists)
+		if found || err != nil {
+			return resolved, err
 		}
 	}
+	if resolved, found := resolveBrowserOnPath(ctx, engine); found {
+		return resolved, nil
+	}
+	if engine == "chrome" {
+		return resolveManagedBrowser(options, executableExists)
+	}
+	return ResolvedTool{}, fmt.Errorf("resolve browser: %w", ErrToolMissing)
+}
 
-	for _, name := range browserExecutableNames() {
+func validateBrowserEngine(engine string) error {
+	switch engine {
+	case "moli", "obscura", "chrome":
+		return nil
+	default:
+		return fmt.Errorf("resolve browser engine %q: %w", engine, ErrToolMissing)
+	}
+}
+
+func resolveCommonBrowserPath(
+	ctx context.Context,
+	options BrowserDoctorOptions,
+	platform Platform,
+	executableExists func(string) bool,
+) (ResolvedTool, bool, error) {
+	if !options.SearchCommonInstallPaths && options.ExecutableExists == nil {
+		return ResolvedTool{}, false, nil
+	}
+	for _, path := range commonBrowserInstallPaths(platform) {
+		if err := ctx.Err(); err != nil {
+			return ResolvedTool{}, false, fmt.Errorf("resolve browser: %w", err)
+		}
+		if executableExists(path) {
+			return resolvedTool(ToolBrowser, path, SourceCommonInstallPath), true, nil
+		}
+	}
+	return ResolvedTool{}, false, nil
+}
+
+func resolveBrowserOnPath(ctx context.Context, engine string) (ResolvedTool, bool) {
+	for _, name := range browserExecutableNames(engine) {
 		resolved, err := Resolve(ctx, ResolveOptions{Name: ToolName(name)})
 		if err == nil {
-			resolved.Name = ToolChromium
-			return resolved, nil
+			resolved.Name = ToolBrowser
+			return resolved, true
 		}
 	}
+	return ResolvedTool{}, false
+}
 
-	if options.ManagedBrowserPath != "" {
-		if executableExists(options.ManagedBrowserPath) {
-			return resolvedTool(ToolChromium, options.ManagedBrowserPath, SourceRodManagedCache), nil
-		}
-		return ResolvedTool{}, fmt.Errorf("resolve Rod managed browser %q: %w", options.ManagedBrowserPath, ErrToolMissing)
+func resolveManagedBrowser(
+	options BrowserDoctorOptions,
+	executableExists func(string) bool,
+) (ResolvedTool, error) {
+	if options.ManagedBrowserPath == "" {
+		return ResolvedTool{}, fmt.Errorf("resolve browser: %w", ErrToolMissing)
 	}
+	if executableExists(options.ManagedBrowserPath) {
+		return resolvedTool(ToolBrowser, options.ManagedBrowserPath, SourceRodManagedCache), nil
+	}
+	return ResolvedTool{}, fmt.Errorf(
+		"resolve Rod managed browser %q: %w",
+		options.ManagedBrowserPath,
+		ErrToolMissing,
+	)
+}
 
-	return ResolvedTool{}, fmt.Errorf("resolve browser: %w", ErrToolMissing)
+func resolveBrowserEnv(
+	executableExists func(string) bool,
+	engine string,
+) (ResolvedTool, bool, error) {
+	envVars := []string{"SKIXX_BROWSER_BIN"}
+	if engine == "chrome" {
+		envVars = append(envVars, "ROD_BROWSER_BIN")
+	}
+	for _, envName := range envVars {
+		envPath := os.Getenv(envName)
+		if envPath == "" {
+			continue
+		}
+		if executableExists(envPath) {
+			return resolvedTool(ToolBrowser, envPath, SourceEnvPath), true, nil
+		}
+		return ResolvedTool{}, true, fmt.Errorf(
+			"resolve browser from %s=%q: %w",
+			envName,
+			envPath,
+			ErrToolMissing,
+		)
+	}
+	return ResolvedTool{}, false, nil
 }
 
 func normalizeBrowserPlatform(platform Platform) Platform {
@@ -98,8 +173,15 @@ func browserExecutableExists(options BrowserDoctorOptions) func(string) bool {
 	return isExistingExecutable
 }
 
-func browserExecutableNames() []string {
-	return []string{"chromium", "chromium-browser", "google-chrome", "chrome", "msedge", "microsoft-edge"}
+func browserExecutableNames(engine string) []string {
+	switch engine {
+	case "moli":
+		return []string{"moli"}
+	case "obscura":
+		return []string{"obscura"}
+	default:
+		return []string{"chromium", "chromium-browser", "google-chrome", "chrome", "msedge", "microsoft-edge"}
+	}
 }
 
 func commonBrowserInstallPaths(platform Platform) []string {

@@ -117,7 +117,7 @@ func TestContainerLauncherDefaultImage(t *testing.T) {
 	})
 	dataDir := filepath.Join(t.TempDir(), "profile", "chrome-data")
 	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
-		Scope: "local", Profile: "default", InstanceID: "id", DataDir: dataDir,
+		Scope: "local", Profile: "default", Engine: EngineMoli, InstanceID: "id", DataDir: dataDir,
 	}); err != nil {
 		t.Fatalf("LaunchBrowser(default image) error = %v", err)
 	}
@@ -125,8 +125,8 @@ func TestContainerLauncherDefaultImage(t *testing.T) {
 		if spec.Labels["skixx.role"] == "egress-proxy" {
 			continue
 		}
-		if spec.Image != DefaultBrowserImage {
-			t.Fatalf("image = %q, want %q", spec.Image, DefaultBrowserImage)
+		if spec.Image != "localhost/skixx/browser-moli:latest" {
+			t.Fatalf("image = %q, want Moli default image", spec.Image)
 		}
 	}
 }

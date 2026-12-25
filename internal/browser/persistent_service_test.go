@@ -26,12 +26,13 @@ func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
 	stateDirs := newTestStateDirs(t)
 	firstBrowser := newFakePersistentBrowser()
 	secondBrowser := newFakePersistentBrowser()
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-one", ChromePID: 4242}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-one", BrowserPID: 4242}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{
 		"ws://owned-one": firstBrowser,
 		"ws://owned-two": secondBrowser,
 	})
 	service := NewPersistentService(PersistentServiceOptions{
+		Engine:    EngineChrome,
 		StateDirs: stateDirs,
 		Launcher:  launcher,
 		Connector: connector,
@@ -43,12 +44,13 @@ func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
 		t.Fatalf("PersistentService.Start(first) error = %v, want nil", err)
 	}
 	assertBrowserStatus(t, started, BrowserStatus{
-		Status:    "running",
-		Scope:     "local",
-		DebugURL:  "ws://owned-one",
-		ChromePID: 4242,
-		Owned:     true,
-		DataDir:   filepath.Join(stateDirs.Local, "chrome-data"),
+		Status:     "running",
+		Engine:     EngineChrome,
+		Scope:      "local",
+		DebugURL:   "ws://owned-one",
+		BrowserPID: 4242,
+		Owned:      true,
+		DataDir:    filepath.Join(stateDirs.Local, "chrome-data"),
 	})
 	if launcher.calls != 1 {
 		t.Fatalf("launcher calls after first Start = %d, want 1", launcher.calls)
@@ -66,12 +68,12 @@ func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
 	}
 
 	connector.failures["ws://owned-one"] = errors.New("browser went away")
-	launcher.result = LaunchResult{DebugURL: "ws://owned-two", ChromePID: 5252}
+	launcher.result = LaunchResult{DebugURL: "ws://owned-two", BrowserPID: 5252}
 	replaced, err := service.Start(ctx, StartRequest{Scope: "local"})
 	if err != nil {
 		t.Fatalf("PersistentService.Start(replace stale) error = %v, want nil", err)
 	}
-	if replaced.DebugURL != "ws://owned-two" || replaced.ChromePID != 5252 {
+	if replaced.DebugURL != "ws://owned-two" || replaced.BrowserPID != 5252 {
 		t.Fatalf("Start(replace stale) = %#v, want second launched browser", replaced)
 	}
 	if launcher.calls != 2 {
@@ -89,7 +91,7 @@ func TestPersistentServiceReopensStoredBrowserAndPersistsActivePages(t *testing.
 
 	stateDirs := newTestStateDirs(t)
 	persistentBrowser := newFakePersistentBrowser()
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-browser", ChromePID: 4242}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-browser", BrowserPID: 4242}}
 	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://owned-browser": persistentBrowser})
 
 	firstService := NewPersistentService(PersistentServiceOptions{
@@ -327,12 +329,12 @@ func TestDefaultStateDirsUseHomeSkixxBrowserForGlobalState(t *testing.T) {
 	}
 }
 
-func TestPersistentServiceStartAutoWritesGlobalWhenNoLocalStateExists(t *testing.T) {
+func TestPersistentServiceStartAutoWritesLocalWhenNoStateExists(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 
 	stateDirs := newTestStateDirs(t)
-	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-auto", ChromePID: 4242}}
+	launcher := &fakePersistentLauncher{result: LaunchResult{DebugURL: "ws://owned-auto", BrowserPID: 4242}}
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs: stateDirs,
 		Launcher:  launcher,
@@ -344,19 +346,19 @@ func TestPersistentServiceStartAutoWritesGlobalWhenNoLocalStateExists(t *testing
 	if err != nil {
 		t.Fatalf("PersistentService.Start(auto) error = %v, want nil", err)
 	}
-	if started.Scope != "global" {
-		t.Fatalf("Start(auto).Scope = %q, want global", started.Scope)
+	if started.Scope != "local" {
+		t.Fatalf("Start(auto).Scope = %q, want local", started.Scope)
 	}
-	stored := readTestState(t, stateDirs.Global)
+	stored := readTestState(t, stateDirs.Local)
 	if stored["debug_url"] != "ws://owned-auto" || stored["owned"] != true {
-		t.Fatalf("global state = %#v, want owned auto browser", stored)
+		t.Fatalf("local state = %#v, want owned auto browser", stored)
 	}
-	if _, err := os.Stat(filepath.Join(stateDirs.Local, "state.json")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("local state exists err = %v, want absent", err)
+	if _, err := os.Stat(filepath.Join(stateDirs.Global, "state.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("global state exists err = %v, want absent", err)
 	}
 }
 
-func TestPersistentServiceConnectAutoWritesGlobalWhenNoLocalStateExists(t *testing.T) {
+func TestPersistentServiceConnectAutoWritesLocalWhenNoStateExists(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 
@@ -377,15 +379,15 @@ func TestPersistentServiceConnectAutoWritesGlobalWhenNoLocalStateExists(t *testi
 	if err != nil {
 		t.Fatalf("PersistentService.Connect(auto) error = %v, want nil", err)
 	}
-	if connected.Scope != "global" || connected.DebugURL != "ws://external-auto" || connected.Owned {
-		t.Fatalf("Connect(auto) = %#v, want global external browser", connected)
+	if connected.Scope != "local" || connected.DebugURL != "ws://external-auto" || connected.Owned {
+		t.Fatalf("Connect(auto) = %#v, want local external browser", connected)
 	}
-	stored := readTestState(t, stateDirs.Global)
+	stored := readTestState(t, stateDirs.Local)
 	if stored["debug_url"] != "ws://external-auto" || stored["owned"] != false {
-		t.Fatalf("global state = %#v, want external auto browser", stored)
+		t.Fatalf("local state = %#v, want external auto browser", stored)
 	}
-	if _, err := os.Stat(filepath.Join(stateDirs.Local, "state.json")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("local state exists err = %v, want absent", err)
+	if _, err := os.Stat(filepath.Join(stateDirs.Global, "state.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("global state exists err = %v, want absent", err)
 	}
 }
 
@@ -553,7 +555,7 @@ func TestPersistentServiceStatusAndPageCommandsHandleMissingStaleAndCorruptState
 	if err != nil {
 		t.Fatalf("PersistentService.Status(stale) error = %v, want nil", err)
 	}
-	if stale.Status != "stale" || stale.ChromePID != 5151 {
+	if stale.Status != "stale" || stale.BrowserPID != 5151 {
 		t.Fatalf("Status(stale) = %#v, want stale status with PID", stale)
 	}
 	if _, err := service.ListPages(ctx, SessionRequest{}); !errors.Is(err, ErrBrowserStateUnavailable) {
@@ -587,7 +589,8 @@ func fixedPersistentClock() time.Time {
 func assertBrowserStatus(t *testing.T, got BrowserStatus, want BrowserStatus) {
 	t.Helper()
 	if got.Status != want.Status || got.Scope != want.Scope || got.DebugURL != want.DebugURL ||
-		got.ChromePID != want.ChromePID || got.Owned != want.Owned || got.DataDir != want.DataDir {
+		got.Engine != want.Engine || got.BrowserPID != want.BrowserPID ||
+		got.Owned != want.Owned || got.DataDir != want.DataDir {
 		t.Fatalf("browser status = %#v, want fields %#v", got, want)
 	}
 }

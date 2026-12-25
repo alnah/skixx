@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -9,9 +10,11 @@ import (
 )
 
 const (
-	browserScopeAuto   = "auto"
-	browserScopeLocal  = "local"
-	browserScopeGlobal = "global"
+	browserEngineFlagName  = "engine"
+	browserEngineFlagUsage = "browser engine: moli, obscura, chrome"
+	browserScopeAuto       = "auto"
+	browserScopeLocal      = "local"
+	browserScopeGlobal     = "global"
 )
 
 // browserScopeRefusal explains why a command publishes --scope without
@@ -35,9 +38,14 @@ type browserSessionFlags struct {
 	PageID  string
 }
 
-// addBrowserScopeFlag registers the validated state scope flag.
+// addBrowserScopeFlag registers the validated state scope flag with the auto default.
 func addBrowserScopeFlag(cmd *cobra.Command, scope *string) {
-	cmd.Flags().StringVar(scope, "scope", browserScopeAuto, "state scope: auto, local, global")
+	addBrowserScopeFlagDefault(cmd, scope, browserScopeAuto)
+}
+
+// addBrowserScopeFlagDefault registers the state scope flag with an explicit default.
+func addBrowserScopeFlagDefault(cmd *cobra.Command, scope *string, defaultValue string) {
+	cmd.Flags().StringVar(scope, "scope", defaultValue, "state scope: auto, local, global")
 }
 
 // addRejectedBrowserScopeFlag registers --scope on a command that refuses it.
@@ -72,6 +80,37 @@ func addBrowserHostFlag(cmd *cobra.Command, host *string) {
 // addBrowserA11yIDFlag registers the accessibility node target flag.
 func addBrowserA11yIDFlag(cmd *cobra.Command, a11yID *string) {
 	cmd.Flags().StringVar(a11yID, browserA11yIDFlagName, "", browserA11yIDFlagUsage)
+}
+
+// selectedRequestEngine returns the engine selected for this invocation, or
+// empty when the daemon default applies.
+func selectedRequestEngine(options *rootFlags) browser.Engine {
+	if options == nil || !options.browserEngineSelected {
+		return ""
+	}
+	engine, err := parseBrowserEngine(options.Runtime.BrowserEngine)
+	if err != nil {
+		return browser.Engine(strings.TrimSpace(options.Runtime.BrowserEngine))
+	}
+	return engine
+}
+
+// parseBrowserEngine validates one browser engine value and returns it.
+func parseBrowserEngine(raw string) (browser.Engine, error) {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return browser.DefaultEngine, nil
+	}
+	engine := browser.Engine(value)
+	if _, err := browser.NewEngineRegistry().Descriptor(engine); err != nil {
+		return "", newCommandError(
+			codeBrowserEngineUnknown,
+			fmt.Sprintf("invalid browser engine %q", value),
+			err,
+			"write browser engine error",
+		)
+	}
+	return engine, nil
 }
 
 // parseBrowserScope validates one state scope value and returns it.
@@ -140,19 +179,21 @@ func requireBrowserOutputFile(id CommandID, path string) error {
 
 // captureRequest builds the persistent page selection carried by every capture
 // request; a URL-less capture uses it to target the live page.
-func captureRequest(flags browserSessionFlags) browser.CaptureRequest {
+func captureRequest(flags browserSessionFlags, engine browser.Engine) browser.CaptureRequest {
 	return browser.CaptureRequest{
 		ProfileName: flags.Profile,
 		SessionName: flags.Session,
 		PageID:      flags.PageID,
+		Engine:      engine,
 	}
 }
 
 // pageSelection builds the page selection shared by page commands.
-func pageSelection(flags browserSessionFlags, pageID string) browser.PageSelection {
+func pageSelection(flags browserSessionFlags, pageID string, engine browser.Engine) browser.PageSelection {
 	return browser.PageSelection{
 		ProfileName: flags.Profile,
 		SessionName: flags.Session,
 		PageID:      pageID,
+		Engine:      engine,
 	}
 }

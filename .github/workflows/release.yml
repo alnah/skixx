@@ -37,7 +37,7 @@ jobs:
         run: go run ./scripts/ensure-v0-release-tag "$RELEASE_TAG"
 
       - name: Lint workflows
-        run: go tool actionlint .github/workflows/ci.yml .github/workflows/release.yml
+        run: go tool actionlint .github/workflows/ci.yml .github/workflows/release.yml .github/workflows/browser-engine-releases.yml
 
       - name: Check modules
         run: |

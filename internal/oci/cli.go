@@ -40,6 +40,14 @@ func (runtime *cliRuntime) Info(ctx context.Context) (Info, error) {
 	return runtime.info, nil
 }
 
+// ContainerCleanupInfo reports the runtime CLI used by the process guard.
+func (runtime *cliRuntime) ContainerCleanupInfo() (string, Backend, bool) {
+	if runtime == nil || strings.TrimSpace(runtime.path) == "" {
+		return "", "", false
+	}
+	return runtime.path, runtime.backend, true
+}
+
 // EnsureNetwork creates a network or reuses one with matching labels.
 func (runtime *cliRuntime) EnsureNetwork(ctx context.Context, spec NetworkSpec) (Network, error) {
 	if err := validateNetworkSpec(spec); err != nil {

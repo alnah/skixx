@@ -10,27 +10,25 @@ import (
 )
 
 func TestSetDownloadDirAndContainerConfiguration(t *testing.T) {
-	worker := &rodWorker{}
-	connection := &rodBrowserConnection{worker: worker}
-	connection.SetDownloadDir("/host/downloads", "/container/downloads")
+	worker := &moliConnection{}
+	worker.SetDownloadDir("/host/downloads", "/container/downloads")
 	if worker.downloadHostDir != "/host/downloads" || worker.downloadContainerDir != "/container/downloads" {
 		t.Fatalf("download dirs = %q %q", worker.downloadHostDir, worker.downloadContainerDir)
 	}
-	connection.SetDownloadDir("", "")
+	worker.SetDownloadDir("", "")
 	if worker.downloadHostDir != "" || worker.downloadContainerDir != "" {
 		t.Fatal("empty download dirs not cleared")
 	}
 
 	service := &PersistentService{isolation: IsolationContainer}
-	service.configureConnectionDownloads(connection, "/profile/chrome-data")
+	service.configureConnectionDownloads(worker, "/profile/chrome-data")
 	if worker.downloadHostDir != filepath.Join("/profile", "downloads") ||
 		worker.downloadContainerDir != "/home/skixx/downloads" {
 		t.Fatalf("service download dirs = %q %q", worker.downloadHostDir, worker.downloadContainerDir)
 	}
-	hostWorker := &rodWorker{}
-	hostConnection := &rodBrowserConnection{worker: hostWorker}
+	hostWorker := &moliConnection{}
 	host := &PersistentService{isolation: IsolationHost}
-	host.configureConnectionDownloads(hostConnection, "/profile/chrome-data")
+	host.configureConnectionDownloads(hostWorker, "/profile/chrome-data")
 	if hostWorker.downloadHostDir != "" {
 		t.Fatal("host isolation configured a container download dir")
 	}
@@ -52,7 +50,7 @@ func TestPrepareLaunchDirectories(t *testing.T) {
 }
 
 func TestSetDownloadDirIgnoresNilConnection(t *testing.T) {
-	var connection *rodBrowserConnection
+	var connection *moliConnection
 	connection.SetDownloadDir("a", "b")
 	(&PersistentService{isolation: IsolationContainer}).configureConnectionDownloads(nil, "")
 }
@@ -96,9 +94,12 @@ func TestWaitForDownloadFileHonorsContext(t *testing.T) {
 }
 
 func TestDownloadErrorPaths(t *testing.T) {
-	worker := &rodWorker{sessions: make(map[string]*rodSession)}
-	if _, err := worker.CaptureDownload(context.Background(), DownloadRequest{}); err == nil {
-		t.Fatal("CaptureDownload(no page) error = nil")
+	worker := &moliConnection{
+		pages:    make(map[string]*moliPage),
+		sessions: map[string]*moliSession{"\x00": {active: -1}},
+	}
+	if _, err := worker.Download(context.Background(), DownloadRequest{}); err == nil {
+		t.Fatal("Download(no page) error = nil")
 	}
 	missing := filepath.Join(t.TempDir(), "missing")
 	if _, err := readDownloadFile(missing); err == nil {
@@ -143,5 +144,30 @@ func TestPrepareLaunchDirectoriesReportsDownloadBlockers(t *testing.T) {
 	}
 	if _, err := prepareLaunchDirectories(dataDir); err == nil {
 		t.Fatal("prepareLaunchDirectories(download blocker) error = nil")
+	}
+}
+
+func TestWaitForDownloadFileIgnoresIncompleteDownloads(t *testing.T) {
+	for _, suffix := range []string{".crdownload", ".part"} {
+		t.Run(suffix, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "report.pdf"+suffix), []byte("partial"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			go func() {
+				time.Sleep(30 * time.Millisecond)
+				_ = os.WriteFile(filepath.Join(dir, "report.pdf"), []byte("complete"), 0o600)
+			}()
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			download, err := waitForDownloadFile(ctx, dir, "a.save", time.Second)
+			if err != nil {
+				t.Fatalf("waitForDownloadFile(%s) error = %v", suffix, err)
+			}
+			data, ok := download.Bytes.([]byte)
+			if !ok || string(data) != "complete" {
+				t.Fatalf("download bytes = %#v, want final file", download.Bytes)
+			}
+		})
 	}
 }

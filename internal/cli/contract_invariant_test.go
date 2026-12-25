@@ -87,6 +87,12 @@ func invariantCases() []invariantCase {
 			},
 		},
 		{
+			id: "browser.engines",
+			args: func(invariantPaths) []string {
+				return []string{"browser", "engines"}
+			},
+		},
+		{
 			id: "browser.capture.download",
 			args: func(paths invariantPaths) []string {
 				return []string{
@@ -575,7 +581,8 @@ func invariantFlagArgument(flag contractSchemaFlag, paths invariantPaths) string
 	case "state":
 		return "--state=hidden"
 	case "scope":
-		return "--scope=local"
+		// session start defaults to local, so global proves the flag changes the request.
+		return "--scope=global"
 	case "format":
 		return "--format=vtt"
 	case "language":

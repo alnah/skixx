@@ -83,7 +83,7 @@ func newBrowserCaptureScreenshotCommand(
 				FullPage:       fullPage,
 				Scale:          scale,
 				MaxBytes:       rootOptions.Runtime.Limits.MaxBytes,
-				CaptureRequest: captureRequest(flags),
+				CaptureRequest: captureRequest(flags, selectedRequestEngine(rootOptions)),
 			}
 			if err := resolve().Screenshot(ctx, request); err != nil {
 				return nil, err
@@ -147,7 +147,7 @@ func newBrowserCapturePDFCommand(
 				URL:            firstBrowserURL(args),
 				Path:           path,
 				MaxBytes:       rootOptions.Runtime.Limits.MaxBytes,
-				CaptureRequest: captureRequest(flags),
+				CaptureRequest: captureRequest(flags, selectedRequestEngine(rootOptions)),
 			}
 			if err := resolve().PDF(ctx, request); err != nil {
 				return nil, err
@@ -186,6 +186,7 @@ func newBrowserCaptureDownloadCommand(
 			}
 			result, err := resolve().Download(ctx, browser.DownloadRequest{
 				PageID: pageID, Selector: args[0], Path: path, Host: host,
+				Engine: selectedRequestEngine(rootOptions),
 			})
 			if err != nil {
 				return nil, err

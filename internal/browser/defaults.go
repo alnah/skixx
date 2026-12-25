@@ -8,8 +8,27 @@ import (
 	"strings"
 )
 
-// DefaultBrowserImage is the hardened browser image expected by container mode.
-const DefaultBrowserImage = "localhost/skixx/browser:latest"
+// Hardened container images for each supported browser engine.
+const (
+	DefaultMoliImage    = "localhost/skixx/browser-moli:latest"
+	DefaultObscuraImage = "localhost/skixx/browser-obscura:latest"
+	DefaultChromeImage  = "localhost/skixx/browser-chrome:latest"
+)
+
+// DefaultBrowserImage aliases the default engine image for container mode.
+const DefaultBrowserImage = DefaultMoliImage
+
+// DefaultImageForEngine returns the hardened image for engine.
+func DefaultImageForEngine(engine Engine) string {
+	switch normalizedProfileEngine(engine) {
+	case EngineObscura:
+		return DefaultObscuraImage
+	case EngineChrome:
+		return DefaultChromeImage
+	default:
+		return DefaultMoliImage
+	}
+}
 
 const defaultSeccompFileName = "seccomp.json"
 
