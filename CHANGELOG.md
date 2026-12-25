@@ -83,6 +83,9 @@ by `go run ./scripts/release-notes`.
 - Redact URL credentials from verbose errors, hide tool command lines in diagnostics, and strip credentials from tool environments.
 - Validate config input, the tools directory, and browser profile names before use.
 - Filter container maintenance by the requested browser engine and ignore incomplete `.crdownload` and `.part` download files during polling.
+- Prevent fetch policy event bursts from overflowing the CDP event buffer and stalling page opens.
+- Terminate owned browser process groups after a successful CDP close during stop and shutdown.
+- Use an IPv4 loopback fixture host on all platforms and parse Windows tasklist memory separators.
 
 ### Security
 
