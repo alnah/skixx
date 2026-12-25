@@ -11,6 +11,8 @@ rename the section to `## [X.Y.Z] - YYYY-MM-DD` and add a fresh empty
 `## [Unreleased]` after publication. Relative links are rewritten to tag URLs
 by `go run ./scripts/release-notes`.
 
+## [Unreleased]
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
