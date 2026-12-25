@@ -258,7 +258,11 @@ func (connection *moliConnection) eventLoop() {
 	for event := range connection.client.Events() {
 		switch event.Method {
 		case "Fetch.requestPaused":
-			connection.handleFetchPaused(event)
+			connection.wg.Add(1)
+			go func(event cdp.Event) {
+				defer connection.wg.Done()
+				connection.handleFetchPaused(event)
+			}(event)
 		case "Network.responseReceived":
 			connection.handleResponseReceived(event)
 		}

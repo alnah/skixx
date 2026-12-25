@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -43,6 +44,9 @@ func TestMoliFetchDebugURLValidationPaths(t *testing.T) {
 func TestMoliBinaryResolutionValidation(t *testing.T) {
 	temp := t.TempDir()
 	script := filepath.Join(temp, "moli")
+	if runtime.GOOS == "windows" {
+		script += ".exe"
+	}
 	//nolint:gosec // Test fixture executable.
 	if err := os.WriteFile(script, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
 		t.Fatalf("write fake moli: %v", err)
@@ -77,6 +81,9 @@ func TestMoliBinaryResolutionValidation(t *testing.T) {
 func TestMoliLauncherValidationPaths(t *testing.T) {
 	temp := t.TempDir()
 	script := filepath.Join(temp, "moli")
+	if runtime.GOOS == "windows" {
+		script += ".exe"
+	}
 	//nolint:gosec // Test fixture executable.
 	if err := os.WriteFile(script, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
 		t.Fatalf("write fake moli: %v", err)

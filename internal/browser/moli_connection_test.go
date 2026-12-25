@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -426,5 +427,36 @@ func TestMoliConnectionReportsNavigationStatusFromNetworkEvent(t *testing.T) {
 	}
 	if len(pages) != 1 || pages[0].Status != 201 {
 		t.Fatalf("ListPages() = %#v, want page status 201", pages)
+	}
+}
+
+func TestMoliConnectionHandlesFetchEventBurst(t *testing.T) {
+	server := startFakeMoliServer(t)
+	server.onFetchEnable = func(ctx context.Context, conn *websocket.Conn) {
+		_ = writeMoliEvent(ctx, conn, "", "Fetch.requestPaused", map[string]any{
+			"requestId":    "burst-request",
+			"request":      map[string]any{"url": "https://example.test/", "method": "GET"},
+			"resourceType": "Document",
+		})
+		for index := range 256 {
+			_ = writeMoliEvent(ctx, conn, "", "Network.loadingFinished", map[string]any{
+				"requestId": fmt.Sprintf("burst-event-%d", index),
+			})
+		}
+	}
+	connection := connectMoliTestConnection(t, server.url, browser.ReadOnlyRequestPolicy())
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if _, err := connection.OpenPage(ctx, browser.OpenPageRequest{
+		ProfileName: "research", SessionName: "live", URL: server.http.URL + "/burst",
+	}); err != nil {
+		t.Fatalf("OpenPage(event burst) error = %v", err)
+	}
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) && server.commandCount("Fetch.continueRequest") == 0 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if server.commandCount("Fetch.continueRequest") == 0 {
+		t.Fatal("Fetch.continueRequest not called after event burst")
 	}
 }

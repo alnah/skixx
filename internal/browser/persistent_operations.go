@@ -276,7 +276,7 @@ func (service *PersistentService) closeStoppedBrowser(
 	}
 	closeErr := connection.Connection.Close(ctx)
 	if closeErr == nil {
-		return nil
+		return service.terminateOwned(ctx, state.BrowserPID)
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return fmt.Errorf("close owned browser: %w", ctxErr)

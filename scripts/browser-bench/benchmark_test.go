@@ -18,6 +18,16 @@ import (
 	"github.com/alnah/skixx/internal/browser"
 )
 
+func TestParseOptionsDefaultsFixtureHost(t *testing.T) {
+	opts, err := parseOptions(nil)
+	if err != nil {
+		t.Fatalf("parseOptions(defaults) error = %v", err)
+	}
+	if opts.FixtureHost != "127.0.0.1" {
+		t.Fatalf("FixtureHost = %q, want 127.0.0.1", opts.FixtureHost)
+	}
+}
+
 func TestParseOptionsRejectsEmptyFixtureHost(t *testing.T) {
 	if _, err := parseOptions([]string{"--fixture-host", "  "}); err == nil {
 		t.Fatal("parseOptions(empty fixture host) error = nil, want failure")
@@ -510,7 +520,7 @@ func TestMeasureStatelessStartsFailure(t *testing.T) {
 		timeout: time.Second,
 	}
 	_, _, err := measureStatelessStarts(
-		context.Background(), runner, 1, browser.EngineObscura, "http://127.1:1",
+		context.Background(), runner, 1, browser.EngineObscura, "http://127.0.0.1:1",
 	)
 	if err == nil {
 		t.Fatal("measureStatelessStarts(failure) error = nil, want failure")

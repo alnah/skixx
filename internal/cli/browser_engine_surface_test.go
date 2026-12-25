@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -325,6 +326,9 @@ func assertSurfaceEngineDocument(t *testing.T, document surfaceEngineDocument, m
 
 func writeSurfaceExecutable(t *testing.T, path string) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		path += ".exe"
+	}
 	//nolint:gosec // Test fixture must be executable for PATH resolution.
 	if err := os.WriteFile(path, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatalf("write executable %s: %v", path, err)

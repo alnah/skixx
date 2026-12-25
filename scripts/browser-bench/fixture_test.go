@@ -120,13 +120,13 @@ func TestFixtureServerServesDeterministicRoutes(t *testing.T) {
 }
 
 func TestFixtureServerBodiesAreDeterministic(t *testing.T) {
-	server, err := startFixtureServer("127.1")
+	server, err := startFixtureServer("127.0.0.1")
 	if err != nil {
 		t.Fatalf("startFixtureServer() error = %v", err)
 	}
 	t.Cleanup(func() { _ = server.Close() })
-	if !strings.HasPrefix(server.BaseURL(), "http://127.1:") {
-		t.Fatalf("BaseURL() = %q, want 127.1 host", server.BaseURL())
+	if !strings.HasPrefix(server.BaseURL(), "http://127.0.0.1:") {
+		t.Fatalf("BaseURL() = %q, want 127.0.0.1 host", server.BaseURL())
 	}
 	for _, path := range []string{"/static", "/spa", "/layout", "/accessibility", "/screenshot", "/pdf"} {
 		first := fixtureBody(t, server.BaseURL()+path)

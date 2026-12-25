@@ -71,7 +71,7 @@ func (service *PersistentService) closeStateBrowser(
 	}
 	closeErr := connection.Connection.Close(ctx)
 	if closeErr == nil {
-		return nil
+		return service.terminateOwned(ctx, state.BrowserPID)
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return closeErr

@@ -65,7 +65,7 @@ func readProcProcess(name string) (processInfo, error) {
 		CPUSeconds: (utime + stime) / 100,
 	}
 	if status, statusErr := os.ReadFile(filepath.Join("/proc", name, "status")); statusErr == nil { //nolint:gosec // /proc PID path.
-		for _, line := range strings.Split(string(status), "\n") {
+		for line := range strings.SplitSeq(string(status), "\n") {
 			if strings.HasPrefix(line, "VmRSS:") {
 				fields := strings.Fields(line)
 				if len(fields) >= 2 {
@@ -78,7 +78,7 @@ func readProcProcess(name string) (processInfo, error) {
 		}
 	}
 	if rollup, rollupErr := os.ReadFile(filepath.Join("/proc", name, "smaps_rollup")); rollupErr == nil { //nolint:gosec // /proc PID path.
-		for _, line := range strings.Split(string(rollup), "\n") {
+		for line := range strings.SplitSeq(string(rollup), "\n") {
 			if strings.HasPrefix(line, "Pss:") {
 				fields := strings.Fields(line)
 				if len(fields) >= 2 {

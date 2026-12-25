@@ -59,8 +59,15 @@ func parseTasklistMemory(raw string) int64 {
 		value = strings.TrimSpace(value[:len(value)-1])
 		multiplier = 1024 * 1024
 	}
-	value = strings.ReplaceAll(value, " ", "")
-	value = strings.ReplaceAll(value, "\u00a0", "")
+	value = strings.Map(func(character rune) rune {
+		if character >= '0' && character <= '9' {
+			return character
+		}
+		return -1
+	}, value)
+	if value == "" {
+		return -1
+	}
 	parsed, err := strconv.ParseInt(value, 10, 64)
 	if err != nil {
 		return -1

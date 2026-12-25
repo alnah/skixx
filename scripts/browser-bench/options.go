@@ -35,7 +35,7 @@ func parseOptions(args []string) (options, error) {
 	flags.StringVar(&opts.MoliBin, "moli-bin", "", "Moli host binary path")
 	flags.StringVar(&opts.ObscuraBin, "obscura-bin", "", "Obscura host binary path")
 	flags.StringVar(&opts.ChromeBin, "chrome-bin", "", "Chrome or Chromium host binary path")
-	flags.StringVar(&opts.FixtureHost, "fixture-host", "127.1", "host published by the fixture server URL")
+	flags.StringVar(&opts.FixtureHost, "fixture-host", "127.0.0.1", "host published by the fixture server URL")
 	flags.DurationVar(&opts.Timeout, "timeout", 60*time.Second, "per-command timeout")
 	if err := flags.Parse(args); err != nil {
 		return options{}, fmt.Errorf("parse benchmark flags: %w", err)

@@ -358,3 +358,61 @@ func TestDefaultStateDirsExposesUsableRoots(t *testing.T) {
 		t.Fatalf("DefaultStateDirs() = %#v, want local and global roots", dirs)
 	}
 }
+
+func TestPersistentServiceStopTerminatesOwnedAfterCloseSuccess(t *testing.T) {
+	ctx := context.Background()
+	stateDirs := newTestStateDirs(t)
+	persistentBrowser := newFakePersistentBrowser()
+	terminated := 0
+	service := NewPersistentService(PersistentServiceOptions{
+		StateDirs: stateDirs,
+		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{
+			"ws://owned": persistentBrowser,
+		}),
+		TerminateProcess: func(pid int) error {
+			terminated = pid
+			return nil
+		},
+	})
+	writeTestState(t, stateDirs.Local, map[string]any{
+		"debug_url":   "ws://owned",
+		"browser_pid": 4242,
+		"owned":       true,
+	})
+	service.cacheConnection("local", "ws://owned", persistentBrowser)
+	if _, err := service.Stop(ctx, StopRequest{Scope: "local"}); err != nil {
+		t.Fatalf("Stop() error = %v", err)
+	}
+	if terminated != 4242 {
+		t.Fatalf("terminate pid = %d, want 4242 after successful CDP close", terminated)
+	}
+}
+
+func TestPersistentServiceShutdownTerminatesOwnedAfterCloseSuccess(t *testing.T) {
+	ctx := context.Background()
+	stateDirs := newTestStateDirs(t)
+	persistentBrowser := newFakePersistentBrowser()
+	terminated := 0
+	service := NewPersistentService(PersistentServiceOptions{
+		StateDirs: stateDirs,
+		Connector: newFakePersistentConnector(map[string]*fakePersistentBrowser{
+			"ws://owned": persistentBrowser,
+		}),
+		TerminateProcess: func(pid int) error {
+			terminated = pid
+			return nil
+		},
+	})
+	writeTestState(t, stateDirs.Local, map[string]any{
+		"debug_url":   "ws://owned",
+		"browser_pid": 4242,
+		"owned":       true,
+	})
+	service.cacheConnection("local", "ws://owned", persistentBrowser)
+	if err := service.Shutdown(ctx); err != nil {
+		t.Fatalf("Shutdown() error = %v", err)
+	}
+	if terminated != 4242 {
+		t.Fatalf("terminate pid = %d, want 4242", terminated)
+	}
+}
