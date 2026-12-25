@@ -28,7 +28,7 @@ jobs:
           go-version-file: go.mod
 
       - name: Lint workflows
-        run: go tool actionlint .github/workflows/ci.yml .github/workflows/release.yml
+        run: go tool actionlint .github/workflows/ci.yml .github/workflows/release.yml .github/workflows/browser-engine-releases.yml
 
   govulncheck:
     runs-on: ubuntu-latest

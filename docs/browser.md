@@ -110,6 +110,30 @@ owner-only into each browser profile state directory. Set
 `browser.seccomp_profile` to override it. The profile allows the thread and
 process syscalls used by Chrome, Moli, Obscura, and V8, including `clone3`.
 
+### Engine image updates
+
+A release watch runs every Monday at 06:17 UTC and on manual dispatch. It
+resolves the latest stable Moli and Obscura releases from fixed GitHub
+endpoints, downloads the x86_64 Linux archives, computes their SHA-256, checks
+Obscura against its published `SHA256SUMS`, and updates
+`docker/moli.Containerfile`, `docker/obscura.Containerfile`, and
+`docker/THIRD_PARTY_NOTICES.md`. It opens or updates one pull request on branch
+`chore/browser-engine-images` with commit message
+`build: bump browser engine images`. The pull request body includes the
+computed versions, checksums, and release notes links.
+
+Run the same update locally and preview changes without writing files:
+
+```sh
+go run ./scripts/refresh-browser-images --dry-run
+go run ./scripts/refresh-browser-images
+```
+
+The script rejects invalid release tags, missing assets, oversized or malformed
+downloads, and checksum mismatches without partial writes. A pull request
+opened with `GITHUB_TOKEN` may not trigger other workflows; a maintainer must
+re-run CI or configure a GitHub App token before merging.
+
 The Moli image includes Liberation fonts and fontconfig for text rendering.
 Moli takes a profile lock under `/home/skixx/moli-profile`, which stays
 writable through the profile bind mount while the root filesystem remains

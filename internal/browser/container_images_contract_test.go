@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	goruntime "runtime"
 	"slices"
 	"strings"
@@ -188,11 +189,57 @@ func readRepoContractFile(t *testing.T, path string) string {
 	return string(data)
 }
 
+var (
+	engineReleaseTagPattern = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
+	engineChecksumPattern   = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+func parseEngineContainerPins(t *testing.T, content, prefix string) (string, string) {
+	t.Helper()
+	versionPrefix := "ARG " + prefix + "_VERSION="
+	checksumPrefix := "ARG " + prefix + "_SHA256="
+	var versions, checksums []string
+	for line := range strings.SplitSeq(content, "\n") {
+		if after, ok := strings.CutPrefix(line, versionPrefix); ok {
+			versions = append(versions, after)
+		}
+		if after, ok := strings.CutPrefix(line, checksumPrefix); ok {
+			checksums = append(checksums, after)
+		}
+	}
+	if len(versions) != 1 || len(checksums) != 1 {
+		t.Fatalf("%s container pins = versions %#v, checksums %#v, want one each",
+			prefix, versions, checksums)
+	}
+	if !engineReleaseTagPattern.MatchString(versions[0]) {
+		t.Fatalf("%s version = %q, want stable vX.Y.Z", prefix, versions[0])
+	}
+	if !engineChecksumPattern.MatchString(checksums[0]) {
+		t.Fatalf("%s checksum = %q, want 64 lowercase hex characters", prefix, checksums[0])
+	}
+	return versions[0], checksums[0]
+}
+
+func noticeSection(t *testing.T, notices, heading string) string {
+	t.Helper()
+	marker := "## " + heading + "\n"
+	start := strings.Index(notices, marker)
+	if start < 0 {
+		t.Fatalf("notices missing section %q", heading)
+	}
+	rest := notices[start+len(marker):]
+	if end := strings.Index(rest, "\n## "); end >= 0 {
+		rest = rest[:end]
+	}
+	return rest
+}
+
 func TestEngineContainerfileContracts(t *testing.T) {
 	moli := readRepoContractFile(t, "../../docker/moli.Containerfile")
+	moliVersion, moliChecksum := parseEngineContainerPins(t, moli, "MOLI")
 	for _, want := range []string{
-		"ARG MOLI_VERSION=v1.1.35",
-		"ARG MOLI_SHA256=e159031746519639418e8f608d7fd5eb87000832e8298bdd3ba1896f106b7df0",
+		"ARG MOLI_VERSION=" + moliVersion,
+		"ARG MOLI_SHA256=" + moliChecksum,
 		"sha256sum -c -",
 		"fonts-liberation",
 		"fontconfig",
@@ -207,9 +254,10 @@ func TestEngineContainerfileContracts(t *testing.T) {
 		}
 	}
 	obscura := readRepoContractFile(t, "../../docker/obscura.Containerfile")
+	obscuraVersion, obscuraChecksum := parseEngineContainerPins(t, obscura, "OBSCURA")
 	for _, want := range []string{
-		"ARG OBSCURA_VERSION=v0.2.9",
-		"ARG OBSCURA_SHA256=4404ed0ca6f96152a1f57aae2dc3dd41e138da16ac5182d03cdec97a2de28d2f",
+		"ARG OBSCURA_VERSION=" + obscuraVersion,
+		"ARG OBSCURA_SHA256=" + obscuraChecksum,
 		"sha256sum -c -",
 		"obscura-x86_64-linux-stealth.tar.gz",
 		"chmod 0700",
@@ -306,12 +354,34 @@ func TestSeccompProfileCoversEngineProcessesAndV8Threads(t *testing.T) {
 
 func TestEngineNoticesDocumentImagesAndLicenses(t *testing.T) {
 	notices := readRepoContractFile(t, "../../docker/THIRD_PARTY_NOTICES.md")
+	moli := readRepoContractFile(t, "../../docker/moli.Containerfile")
+	moliVersion, moliChecksum := parseEngineContainerPins(t, moli, "MOLI")
+	obscura := readRepoContractFile(t, "../../docker/obscura.Containerfile")
+	obscuraVersion, obscuraChecksum := parseEngineContainerPins(t, obscura, "OBSCURA")
 	for _, want := range []string{
-		"lexmount/moli", "v1.1.35", "MIT", "Apache",
-		"h4ckf0r0day/obscura", "v0.2.9",
+		"lexmount/moli", "MIT", "Apache",
+		"h4ckf0r0day/obscura",
 	} {
 		if !strings.Contains(notices, want) {
 			t.Fatalf("THIRD_PARTY_NOTICES missing %q", want)
+		}
+	}
+	moliSection := noticeSection(t, notices, "Moli")
+	for _, want := range []string{
+		"Release pinned: `" + moliVersion + "`",
+		"Archive SHA-256: `" + moliChecksum + "`",
+	} {
+		if !strings.Contains(moliSection, want) {
+			t.Fatalf("Moli notices missing %q", want)
+		}
+	}
+	obscuraSection := noticeSection(t, notices, "Obscura")
+	for _, want := range []string{
+		"Release pinned: `" + obscuraVersion + "`",
+		"Archive SHA-256: `" + obscuraChecksum + "`",
+	} {
+		if !strings.Contains(obscuraSection, want) {
+			t.Fatalf("Obscura notices missing %q", want)
 		}
 	}
 	notice := readRepoContractFile(t, "../../NOTICE")

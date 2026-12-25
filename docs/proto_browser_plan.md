@@ -1295,27 +1295,27 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 12: automated browser engine release watch
 
-- [ ] Red test: release watch resolves the latest stable Moli and Obscura releases from the GitHub API.
-- [ ] Red test: checksum computation downloads the pinned x86_64 Linux archive and matches the SHA-256 of its bytes.
-- [ ] Red test: Obscura checksum cross-checks the published `SHA256SUMS` entry and rejects a mismatch.
-- [ ] Red test: Moli checksum works without an upstream checksum file and rejects empty or malformed downloads.
-- [ ] Red test: update rewrites only `ARG MOLI_VERSION`, `ARG MOLI_SHA256`, `ARG OBSCURA_VERSION`, and `ARG OBSCURA_SHA256` defaults, plus version and checksum references in `docker/THIRD_PARTY_NOTICES.md`.
-- [ ] Red test: no-op run leaves Containerfiles and notices unchanged when versions and checksums already match.
-- [ ] Red test: dry-run prints the planned version and checksum changes without writing files.
-- [ ] Red test: invalid release tags, unsupported assets, oversized downloads, and checksum mismatches fail without partial writes.
-- [ ] Add `scripts/refresh-browser-images/main.go` with fixed GitHub release endpoints, bounded downloads, tag validation, checksum calculation, and atomic file updates.
-- [ ] Make `internal/browser/container_images_contract_test.go` validate pinned version and checksum consistency from Containerfiles and notices instead of hardcoded release literals.
-- [ ] Add `.github/workflows/browser-engine-releases.yml` with weekly schedule and `workflow_dispatch`, job-level `contents: write` and `pull-requests: write`, and no persisted checkout credentials.
-- [ ] Trigger the workflow on a PR branch only when Containerfile defaults change; use branch `chore/browser-engine-images` and commit message `build: bump browser engine images`.
-- [ ] Open or update one pull request per bump with computed version, checksum, and release notes link; do not expose tokens in logs, labels, branch names, or commit messages.
-- [ ] Run `make docs-check` in the watch job after updates and record the limitation that PRs opened with `GITHUB_TOKEN` need maintainer CI re-run or a GitHub App token.
-- [ ] Update `docs/browser.md` with the update cadence, manual command, and dry-run usage.
-- [ ] Update `CHANGELOG.md` with the automated engine image update workflow.
-- [ ] Run `go test ./scripts/refresh-browser-images ./internal/browser`.
-- [ ] Run `make quick`.
-- [ ] Run `make check`.
-- [ ] Run `make ci`.
-- [ ] Commit as `ci: add browser engine release watch`.
+- [x] Red test: release watch resolves the latest stable Moli and Obscura releases from the GitHub API.
+- [x] Red test: checksum computation downloads the pinned x86_64 Linux archive and matches the SHA-256 of its bytes.
+- [x] Red test: Obscura checksum cross-checks the published `SHA256SUMS` entry and rejects a mismatch.
+- [x] Red test: Moli checksum works without an upstream checksum file and rejects empty or malformed downloads.
+- [x] Red test: update rewrites only `ARG MOLI_VERSION`, `ARG MOLI_SHA256`, `ARG OBSCURA_VERSION`, and `ARG OBSCURA_SHA256` defaults, plus version and checksum references in `docker/THIRD_PARTY_NOTICES.md`.
+- [x] Red test: no-op run leaves Containerfiles and notices unchanged when versions and checksums already match.
+- [x] Red test: dry-run prints the planned version and checksum changes without writing files.
+- [x] Red test: invalid release tags, unsupported assets, oversized downloads, and checksum mismatches fail without partial writes.
+- [x] Add `scripts/refresh-browser-images/main.go` with fixed GitHub release endpoints, bounded downloads, tag validation, checksum calculation, and atomic file updates.
+- [x] Make `internal/browser/container_images_contract_test.go` validate pinned version and checksum consistency from Containerfiles and notices instead of hardcoded release literals.
+- [x] Add `.github/workflows/browser-engine-releases.yml` with weekly schedule and `workflow_dispatch`, job-level `contents: write` and `pull-requests: write`, and no persisted checkout credentials.
+- [x] Trigger the workflow on a PR branch only when Containerfile defaults change; use branch `chore/browser-engine-images` and commit message `build: bump browser engine images`.
+- [x] Open or update one pull request per bump with computed version, checksum, and release notes link; do not expose tokens in logs, labels, branch names, or commit messages.
+- [x] Run `make docs-check` in the watch job after updates and record the limitation that PRs opened with `GITHUB_TOKEN` need maintainer CI re-run or a GitHub App token.
+- [x] Update `docs/browser.md` with the update cadence, manual command, and dry-run usage.
+- [x] Update `CHANGELOG.md` with the automated engine image update workflow.
+- [x] Run `go test ./scripts/refresh-browser-images ./internal/browser`.
+- [x] Run `make quick`.
+- [x] Run `make check`.
+- [x] Run `make ci`.
+- [x] Commit as `ci: add browser engine release watch`.
 
 ### Phase 13: merge gate checklist
 

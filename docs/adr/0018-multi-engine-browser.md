@@ -106,6 +106,10 @@ than a large interface that pretends every engine supports every command.
 - A reproducible Skixx benchmark measures functional success, p50 and p95
   latency, cold and warm start, RSS or PSS, CPU, image and binary size, profile
   size, error codes, and artifact hashes before defaults are locked.
+- A weekly release watch and local script refresh Moli and Obscura image pins
+  through fixed GitHub endpoints, bounded archive downloads, archive validation,
+  and published Obscura checksums. Pull requests opened with `GITHUB_TOKEN`
+  require a maintainer CI re-run or a GitHub App token.
 
 ## Consequences
 

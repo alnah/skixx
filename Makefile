@@ -108,7 +108,7 @@ install: ## Install skixx into GOPATH/bin or GOBIN.
 
 .PHONY: actionlint
 actionlint: ## Lint GitHub Actions workflows.
-	$(GO) tool actionlint .github/workflows/ci.yml .github/workflows/release.yml
+	$(GO) tool actionlint .github/workflows/ci.yml .github/workflows/release.yml .github/workflows/browser-engine-releases.yml
 
 .PHONY: govulncheck
 govulncheck: ## Check reachable Go vulnerabilities.
