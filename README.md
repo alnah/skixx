@@ -400,6 +400,21 @@ podcast episodes with publisher SRT references. It needs network access and both
 provider keys; no CI job calls these paid APIs. Treat both benchmarks as smoke
 checks, not general rankings.
 
+The browser benchmark runs the same local fixture workload across Moli, Obscura,
+and Chrome with process metrics and artifact hashes:
+
+```sh
+go build -o /tmp/skixx ./cmd/skixx
+go run ./scripts/browser-bench --skixx /tmp/skixx --runs 10 \
+  --moli-bin /path/to/moli --obscura-bin /path/to/obscura \
+  --chrome-bin "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --output /tmp/browser-bench.json
+```
+
+The recorded baseline is in
+[`docs/benchmarks/browser-engines.json`](docs/benchmarks/browser-engines.json)
+and the method and limits are in the ADR 0018 appendix.
+
 ## Documentation
 
 | Document | Purpose |

@@ -167,6 +167,15 @@ If the whole service cgroup, container, or machine dies with the guard, no
 cleanup process survives; the next daemon reaps stale state, and maintenance
 reap removes verified orphan containers.
 
+## Benchmark
+
+Run `go run ./scripts/browser-bench` against a built `skixx` binary to measure
+Moli, Obscura, and Chrome on the deterministic local fixture workload. The
+recorded baseline is `docs/benchmarks/browser-engines.json`, and the method and
+limits are in the ADR 0018 appendix. The harness runs in host isolation because
+the production egress policy blocks the loopback fixture for direct HTTP and
+metadata paths; those cases record the expected `egress_blocked` policy result.
+
 ## Profiles
 
 Profiles use separate state and data directories per engine in host and

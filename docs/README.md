@@ -15,6 +15,7 @@ these notes cover the details that would make it too long.
 | [`agents/skill-evaluation.md`](agents/skill-evaluation.md) | Skill selection and outcome checks. |
 | [`quality/review.md`](quality/review.md) | Review flow, checklist, and AI review rules. |
 | [`browser.md`](browser.md) | Browser isolation, state, daemon, maintenance, troubleshooting. |
+| [`benchmarks/browser-engines.json`](benchmarks/browser-engines.json) | Recorded browser engine benchmark baseline. |
 | [`youtube-metadata.md`](youtube-metadata.md) | YouTube metadata provider contract and field mapping. |
 | [`risks.md`](risks.md) | Threat model, risks, mitigations, and limits. |
 | [`rollback.md`](rollback.md) | Restore an earlier release without losing state. |

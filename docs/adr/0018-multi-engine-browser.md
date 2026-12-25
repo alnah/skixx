@@ -146,3 +146,52 @@ than a large interface that pretends every engine supports every command.
   benefit.
 - Trust vendor benchmarks for the default choice: rejected. Skixx needs its own
   workload and reproducible measurements.
+
+## Appendix: measured browser benchmark baseline
+
+Measured on 2026-12-25 with host isolation on the same machine
+(`darwin/arm64`), 10 repetitions per command, and pinned engine binaries:
+Moli `1.1.35`, Obscura `0.2.9`, Chrome `159.0.8154.113`. The machine had no
+compatible running container runtime for the amd64 engine images, so
+`image_size_bytes` is recorded as `null` and container image validation stays a
+Phase 13 Linux merge-gate check. The raw report is
+`docs/benchmarks/browser-engines.json`.
+
+| Engine | Binary bytes | Daemon start | Cold start | Warm start | Profile bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Moli | 107,978,416 | 27.6 ms | 165.1 ms | 88.6 ms | 8,192 |
+| Obscura | 76,308,672 | 26.3 ms | 126.3 ms | 53.7 ms | 0 |
+| Chrome | 349,152 executable | 27.4 ms | 416.9 ms | 325.8 ms | 7,376,932 |
+
+Chrome binary size is the launcher executable path; its app bundle and image
+are larger.
+
+| Command | Moli p50/p95 | Moli peak RSS | Obscura p50/p95 | Obscura peak RSS | Chrome p50/p95 | Chrome peak RSS |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| `web_fetch` | 7.6/8.3 ms | 70.5 MiB | 7.1/8.2 ms | 67.7 MiB | 7.5/16.7 ms | 984.5 MiB |
+| `web_fetch_render` | 61.7/160.8 ms | 124.3 MiB | 53.9/57.5 ms | 68.0 MiB | 71.2/360.5 ms | 2,045.4 MiB |
+| `browser_page_open` | 47.8/64.5 ms | 140.3 MiB | capability error | 69.0 MiB | 45.4/77.2 ms | 2,471.8 MiB |
+| `browser_screenshot` | 49.0/117.7 ms | 159.8 MiB | 24.4/33.7 ms | 83.6 MiB | 65.3/95.0 ms | 2,477.8 MiB |
+| `browser_pdf` | 32.6/35.5 ms | 161.0 MiB | 27.1/27.4 ms | 83.9 MiB | 46.1/50.3 ms | 2,390.6 MiB |
+| `browser_metadata` | 7.6/8.0 ms | 161.0 MiB | capability error | 83.9 MiB | 8.3/9.6 ms | 2,391.9 MiB |
+| `browser_accessibility` | 17.7/43.2 ms | 172.2 MiB | capability error | 83.9 MiB | 18.0/18.5 ms | 2,491.5 MiB |
+| `browser_interaction` | 16.6/46.4 ms | 172.9 MiB | capability error | 83.9 MiB | 17.0/19.8 ms | 2,489.2 MiB |
+| `browser_download` | 76.7/94.6 ms | 173.8 MiB | capability error | 84.0 MiB | 72.3/74.6 ms | 2,492.4 MiB |
+
+All command cases met their expected outcome for 10 of 10 repetitions. The
+`web_fetch` and `browser_metadata` loopback cases record `egress_blocked` because
+production egress policy rejects the local fixture for direct HTTP and metadata
+probes; browser-rendered, screenshot, PDF, accessibility, interaction, and
+download cases exercised the fixture directly. Obscura served only supported
+stateless render, screenshot, and raster PDF operations and returned
+`browser_capability_unsupported` for every other benchmarked command.
+
+Moli startup and peak memory stayed below the Chrome baseline, and its profile
+stayed small. Article artifact hashes were stable per engine for screenshot
+(`b72f1a3b8dc9...` Moli, `12ee4f0c1cb6...` Obscura, `1da4312b5bea...` Chrome)
+and download (`27245f356850...`); PDF hashes varied with generated document
+metadata. The macOS process table lacks PSS, so `peak_pss_bytes` is `null` and
+`peak_rss_bytes` sums per-process RSS, which double counts shared Chrome pages.
+Repeated page opens completed with 100 percent success and no orphan process;
+Moli page-open RSS delta was 2.8 MiB, while Chrome summed RSS moved with its
+multi-process renderer lifecycle.

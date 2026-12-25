@@ -17,6 +17,7 @@ by `go run ./scripts/release-notes`.
 
 - Add `skixx browser engines`, per-command `--engine` selection, and engine-aware `tools check`.
 - Add an internal daemon process guard that cleans up tracked browser processes and containers after an abrupt daemon exit.
+- Add a reproducible browser engine benchmark harness with deterministic local fixtures, crash-safe process metrics, and a recorded baseline report.
 
 ### Changed
 

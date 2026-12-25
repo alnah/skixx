@@ -1277,20 +1277,20 @@ Baseline on `feat/browsers` at `1b2139f`, 2026-12-24:
 
 ### Phase 11: benchmark and verification
 
-- [ ] Write `scripts/browser-bench/main.go` with deterministic local fixture server.
-- [ ] Add fixture pages: static HTML, JS SPA, CSS layout, form, iframe, slow response, 404, redirect, cookie page, accessibility page, screenshot page, PDF page.
-- [ ] Benchmark commands: `web fetch`, `web fetch --render`, `browser page open`, screenshot, PDF, metadata, accessibility, interaction, download where supported.
-- [ ] Record cold start, warm start, p50, p95, peak RSS/PSS, CPU, image size, binary size, profile size, success rate, error code, and artifact hash.
-- [ ] Run each engine with pinned versions, same machine, same container runtime, at least ten repetitions.
-- [ ] Record baseline and after numbers in plan or ADR appendix.
-- [ ] Check result: no critical capability failure, no regression in policy tests, no memory leak over repeated page opens.
-- [ ] Check result: Moli startup and memory below Chrome baseline.
-- [ ] Check result: Obscura only serves supported stateless operations and returns capability errors elsewhere.
-- [ ] Update ADR 0018 with measured results and notes.
-- [ ] Run `make check`.
-- [ ] Run `make ci`.
-- [ ] Run `make cover` and confirm changed packages above 90 percent or waiver rationale.
-- [ ] Run `go test -race ./...`.
+- [x] Write `scripts/browser-bench/main.go` with deterministic local fixture server.
+- [x] Add fixture pages: static HTML, JS SPA, CSS layout, form, iframe, slow response, 404, redirect, cookie page, accessibility page, screenshot page, PDF page.
+- [x] Benchmark commands: `web fetch`, `web fetch --render`, `browser page open`, screenshot, PDF, metadata, accessibility, interaction, download where supported.
+- [x] Record cold start, warm start, p50, p95, peak RSS/PSS, CPU, image size, binary size, profile size, success rate, error code, and artifact hash.
+- [x] Run each engine with pinned versions, same machine, host isolation, at least ten repetitions. Pinned binaries: Moli 1.1.35, Obscura 0.2.9, Chrome 159.0.8154.113. Image sizes recorded as null because no compatible amd64 container runtime was available in the sandbox; see ADR 0018 appendix.
+- [x] Record baseline and after numbers in plan or ADR appendix (`docs/adr/0018-multi-engine-browser.md`, raw report `docs/benchmarks/browser-engines.json`).
+- [x] Check result: no critical capability failure, no regression in policy tests, no memory leak over repeated page opens. Direct HTTP `web fetch` and metadata record the expected `egress_blocked` policy result on the loopback fixture; Moli page-open RSS delta 2.8 MiB, Chrome summed RSS fluctuates with renderer lifecycle.
+- [x] Check result: Moli startup and memory below Chrome baseline (cold 165.1 ms vs 416.9 ms; peak RSS 124-174 MiB vs 2,045-2,492 MiB).
+- [x] Check result: Obscura only serves supported stateless operations and returns capability errors elsewhere.
+- [x] Update ADR 0018 with measured results and notes.
+- [x] Run `make check`.
+- [x] Run `make ci`.
+- [x] Run `make cover` and confirm changed packages above 90 percent or waiver rationale.
+- [x] Run `go test -race ./...`.
 - [ ] Commit benchmark harness and report as `test: add browser engine benchmark`.
 
 ### Phase 12: automated browser engine release watch
