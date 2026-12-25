@@ -86,6 +86,7 @@ by `go run ./scripts/release-notes`.
 - Prevent fetch policy event bursts from overflowing the CDP event buffer and stalling page opens.
 - Terminate owned browser process groups after a successful CDP close during stop and shutdown.
 - Use an IPv4 loopback fixture host on all platforms and parse Windows tasklist memory separators.
+- Use a mock keychain for Chrome launches so unattended macOS runs do not block on Keychain access.
 
 ### Security
 

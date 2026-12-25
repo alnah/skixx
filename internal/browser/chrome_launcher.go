@@ -93,6 +93,7 @@ func chromeArgs(request LaunchRequest, port int, proxyURL string) []string {
 		"--disable-gpu",
 		"--no-first-run",
 		"--no-default-browser-check",
+		"--use-mock-keychain",
 		"--user-data-dir=" + request.DataDir,
 		"--remote-debugging-address=127.0.0.1",
 		"--remote-debugging-port=" + strconv.Itoa(port),

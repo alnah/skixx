@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 )
 
@@ -179,5 +180,12 @@ func TestMoliFactoryAndConnectionNilAndErrorPaths(t *testing.T) {
 	var worker *moliWorker
 	if err := worker.Close(); err != nil {
 		t.Fatalf("moliWorker.Close(nil) error = %v", err)
+	}
+}
+
+func TestChromeArgsIncludeMockKeychain(t *testing.T) {
+	args := chromeArgs(LaunchRequest{}, 1933, "")
+	if !slices.Contains(args, "--use-mock-keychain") {
+		t.Fatalf("chromeArgs() = %#v, want --use-mock-keychain for unattended macOS launches", args)
 	}
 }
