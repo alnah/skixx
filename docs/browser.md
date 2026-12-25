@@ -148,9 +148,10 @@ enabled. Browser host workers terminate through their owned process group on
 normal stop. Chrome failures include a bounded stderr tail, and a closed Chrome
 CDP connection reports `browser_engine_unavailable` with a sandbox hint in the
 separate `error.hint` field naming `ROD_NO_SANDBOX=1` and the daemon log for
-confined hosts. The launcher retains the bounded stderr tail in memory for the
-browser lifetime so later page and capture failures keep it; the tail is not
-stored in `state.json` and is lost on daemon restart. A persistent session
+confined hosts. The launcher retains a bounded 4 KiB stderr tail in memory for
+the browser lifetime so later page and capture failures keep it, while the
+inline error message keeps at most 512 bytes with a leading `...` truncation
+marker; the tail is not stored in `state.json` and is lost on daemon restart. A persistent session
 validates browser CDP and a temporary configured page, including the Network
 and Page domains, before reporting `running`, so a renderer or sandbox failure
 fails `session start` instead of surfacing on the first page command. The pool

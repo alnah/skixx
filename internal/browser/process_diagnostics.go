@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	maxProcessDiagnosticsBytes = 4096
-	chromeSandboxHint          = "if Chrome runs in a confined sandbox or container, set ROD_NO_SANDBOX=1; " +
+	maxProcessDiagnosticsBytes        = 4096
+	maxProcessDiagnosticsMessageBytes = 512
+	processDiagnosticsTruncated       = "..."
+	chromeSandboxHint                 = "if Chrome runs in a confined sandbox or container, set ROD_NO_SANDBOX=1; " +
 		"inspect the daemon log for launch stderr"
 )
 
@@ -48,10 +50,11 @@ func (tail *processOutputTail) String() string {
 
 func collapseProcessOutput(output string) string {
 	text := strings.Join(strings.Fields(output), " ")
-	if len(text) > maxProcessDiagnosticsBytes {
-		text = text[len(text)-maxProcessDiagnosticsBytes:]
+	if len(text) <= maxProcessDiagnosticsMessageBytes {
+		return text
 	}
-	return text
+	suffixBytes := maxProcessDiagnosticsMessageBytes - len(processDiagnosticsTruncated)
+	return processDiagnosticsTruncated + text[len(text)-suffixBytes:]
 }
 
 // ErrorHint returns the structured recovery hint carried by err, or the empty
