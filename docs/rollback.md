@@ -7,7 +7,7 @@ configuration. It applies to one local user.
 
 1. Record the current version: `skixx version`.
 2. Record the target version and keep its release archive and checksum.
-3. Stop the daemon: `skixx daemon stop`.
+3. Stop the daemon: `skixx daemon stop --yes`.
 4. Back up local state and configuration:
 
 ```sh
@@ -16,6 +16,9 @@ mkdir -p "$backup"
 cp -R "$HOME/.skixx" "$backup/skixx" 2>/dev/null || true
 cp "$HOME/.config/skixx/config.json" "$backup/config.json" 2>/dev/null || true
 ```
+
+Local-scope browser state lives in `.skixx/browser` under the project
+directory. Back up each project `.skixx` directory used by active sessions too.
 
 5. Verify the backup exists before replacing the binary.
 

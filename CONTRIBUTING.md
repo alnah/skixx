@@ -7,7 +7,8 @@ documentation rules.
 
 - Go 1.27.5 or newer, matching `go.mod`.
 - `make`.
-- Podman or Docker for browser integration tests.
+- Chrome or Chromium for browser integration tests.
+- Podman or Docker for container-mode browser development and image builds.
 - Optional external tools for integration tests: `yt-dlp`, `ffmpeg`, `ffprobe`,
   `pdftotext`, `ocrmypdf`, `tesseract`, and Trafilatura. Run
   `skixx tools check` to inspect what is available.

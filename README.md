@@ -151,7 +151,7 @@ A missing tool keeps the report on stdout and exits 0, with `ok: false`,
 | podcast | `search`, `episodes`, `audio`, `transcribe`, `transcript` | Podcast Index search and episode work |
 | pdf | `extract-text` | Local PDF text, optional OCR, page ranges |
 | audio | `transcribe` | Local audio through AssemblyAI or OpenAI |
-| browser | `session`, `page`, `interact`, `capture`, `inspect`, `maintenance` | Persistent browser control |
+| browser | `session`, `page`, `interact`, `capture`, `inspect`, `maintenance`, `engines` | Persistent browser control and engine capabilities |
 | daemon | `status`, `stop` | Local daemon (background service) lifecycle |
 | tools | `check` | External tool availability |
 | schema, help, version | | Contract, human help, version |
