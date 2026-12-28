@@ -21,9 +21,9 @@ The Moli container image downloads the Moli release binary:
 
 - Project: Moli
 - Source: https://github.com/lexmount/moli
-- Release pinned: `v1.1.35`
+- Release pinned: `v1.1.37`
 - Archive: `moli-x86_64-unknown-linux-gnu.tar.gz`
-- Archive SHA-256: `e159031746519639418e8f608d7fd5eb87000832e8298bdd3ba1896f106b7df0`
+- Archive SHA-256: `ed63ac9dcb83c8a0513fa6f3c5e0bf573eaf7e749555c8fe5dc42b9a48fa0203`
 - License: MIT OR Apache License 2.0
 
 The image keeps the Moli license files under `/usr/share/doc/moli/`.
@@ -35,9 +35,9 @@ render support:
 
 - Project: Obscura
 - Source: https://github.com/h4ckf0r0day/obscura
-- Release pinned: `v0.2.9`
+- Release pinned: `v0.3.0`
 - Archive: `obscura-x86_64-linux-stealth.tar.gz`
-- Archive SHA-256: `4404ed0ca6f96152a1f57aae2dc3dd41e138da16ac5182d03cdec97a2de28d2f`
+- Archive SHA-256: `193a552e1a50cdc440bd126d6c1aaa71126b11cb4395bd3b579daa81b320f2a0`
 - License: Apache License 2.0
 
 ## Chromium

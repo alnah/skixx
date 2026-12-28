@@ -13,8 +13,8 @@
 # Do not add --privileged, --network host, runtime socket mounts, or --no-sandbox.
 FROM debian:bookworm-slim
 
-ARG OBSCURA_VERSION=v0.2.9
-ARG OBSCURA_SHA256=4404ed0ca6f96152a1f57aae2dc3dd41e138da16ac5182d03cdec97a2de28d2f
+ARG OBSCURA_VERSION=v0.3.0
+ARG OBSCURA_SHA256=193a552e1a50cdc440bd126d6c1aaa71126b11cb4395bd3b579daa81b320f2a0
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \

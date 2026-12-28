@@ -13,8 +13,8 @@
 # Do not add --privileged, --network host, runtime socket mounts, or --no-sandbox.
 FROM debian:bookworm-slim
 
-ARG MOLI_VERSION=v1.1.35
-ARG MOLI_SHA256=e159031746519639418e8f608d7fd5eb87000832e8298bdd3ba1896f106b7df0
+ARG MOLI_VERSION=v1.1.37
+ARG MOLI_SHA256=ed63ac9dcb83c8a0513fa6f3c5e0bf573eaf7e749555c8fe5dc42b9a48fa0203
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \
